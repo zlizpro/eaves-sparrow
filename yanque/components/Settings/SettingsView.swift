@@ -740,12 +740,6 @@ struct Media: View {
             
             Section {
                 MusicSlotConfigurationView()
-                Defaults.Toggle(key: .enableLyrics) {
-                    HStack {
-                        Text("Show lyrics below artist name")
-                        customBadge(text: "Beta")
-                    }
-                }
             } header: {
                 Text("Media controls")
             }  footer: {
@@ -787,7 +781,7 @@ struct LyricsSettings: View {
         Form {
             Section {
                 Defaults.Toggle(key: .enableLyrics) {
-                    Text("Show lyrics below artist name")
+                    Text("Enable lyrics")
                 }
                 Picker("Lyrics font size", selection: $lyricsFontSize) {
                     Text("Small").tag(11.0)

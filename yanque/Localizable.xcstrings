@@ -25668,6 +25668,23 @@
           }
         }
       }
+    },
+    "Enable lyrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable lyrics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用歌词"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

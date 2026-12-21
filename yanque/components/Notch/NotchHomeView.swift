@@ -121,32 +121,29 @@ struct MusicControlsView: View {
 
     var body: some View {
         GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        MarqueeText(
-                            $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
-                            frameWidth: max(geo.size.width - slotAreaWidth - 10, 60))
-                        MarqueeText(
-                            $musicManager.artistName,
-                            font: .headline,
-                            nsFont: .headline,
-                            textColor: Defaults[.playerColorTinting]
-                                ? Color(nsColor: musicManager.avgColor)
-                                    .ensureMinimumBrightness(factor: 0.6) : .gray,
-                            frameWidth: max(geo.size.width - slotAreaWidth - 10, 120)
-                        )
-                        .fontWeight(.medium)
-                    }
-                    Spacer(minLength: 0)
-                    slotToolbar
-                        .frame(width: slotAreaWidth, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 5) {
+                // 最上面：歌名 + 歌手
+                VStack(alignment: .leading, spacing: 0) {
+                    MarqueeText(
+                        $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
+                        frameWidth: max(geo.size.width - 10, 60))
+                    MarqueeText(
+                        $musicManager.artistName,
+                        font: .headline,
+                        nsFont: .headline,
+                        textColor: Defaults[.playerColorTinting]
+                            ? Color(nsColor: musicManager.avgColor)
+                                .ensureMinimumBrightness(factor: 0.6) : .gray,
+                        frameWidth: max(geo.size.width - 10, 60)
+                    )
+                    .fontWeight(.medium)
                 }
 
-                if Defaults[.enableLyrics] {
-                    NotchLyricsView(width: geo.size.width)
-                }
+                // 播放按钮行（居中）
+                slotToolbar
+                    .frame(maxWidth: .infinity, alignment: .center)
 
+                // 最下面：进度条 + 时间
                 musicSlider
                 Spacer(minLength: 0)
             }
@@ -155,18 +152,6 @@ struct MusicControlsView: View {
             .padding(.trailing, 4)
         }
         .buttonStyle(PlainButtonStyle())
-    }
-
-    /// 右侧槽位区宽度：按当前实际槽位计算（播放键 40、音量 80、其余 30，间距 6）
-    private var slotAreaWidth: CGFloat {
-        let widths: [CGFloat] = activeSlots.map { slot in
-            switch slot {
-            case .playPause: return 40
-            case .volume: return 80
-            default: return 30
-            }
-        }
-        return widths.reduce(0, +) + CGFloat(max(activeSlots.count - 1, 0)) * 6
     }
 
     private var musicSlider: some View {
@@ -208,9 +193,8 @@ struct MusicControlsView: View {
         let result = Array(padded.prefix(sanitizedLimit))
         // Calendar and/or camera alongside music squeeze the track info → hide the edge slots
         // (keep the middle ⏮ ⏸ ⏭ … ) so the title never overlaps the toolbar.
-        let cameraShown = Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded
-        let compact = Defaults[.showCalendar] || cameraShown
-        if compact && result.count >= 5 {
+        let shouldHideEdges = Defaults[.showCalendar] && Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded
+        if shouldHideEdges && result.count >= 5 {
             return Array(result.dropFirst().dropLast())
         }
 
