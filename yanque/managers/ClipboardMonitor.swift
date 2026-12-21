@@ -16,6 +16,7 @@ struct ClipboardItem: Identifiable, Codable, Equatable {
     var text: String? = nil
     var files: [String]? = nil
     var imageFile: String? = nil
+    var pinned: Bool = false
 
     var snippet: String {
         switch kind {
@@ -40,6 +41,11 @@ final class ClipboardMonitor: ObservableObject {
 
     @Published private(set) var items: [ClipboardItem] = []
     let maxItems = 200
+
+    /// 显示顺序：置顶在前（各自按最近顺序），其余按时间倒序
+    var displayItems: [ClipboardItem] {
+        items.filter { $0.pinned } + items.filter { !$0.pinned }
+    }
 
     private var timer: Timer?
     private var lastChangeCount = NSPasteboard.general.changeCount
@@ -112,8 +118,16 @@ final class ClipboardMonitor: ObservableObject {
         }
         its.insert(item, at: 0)
         if its.count > maxItems {
-            for old in its[maxItems...] { removeImageFile(old) }
-            its = Array(its.prefix(maxItems))
+            var excess = its.count - maxItems
+            var i = its.count - 1
+            while excess > 0 && i >= 0 {
+                if !its[i].pinned {
+                    removeImageFile(its[i])
+                    its.remove(at: i)
+                    excess -= 1
+                }
+                i -= 1
+            }
         }
         items = its
         save()
@@ -157,9 +171,17 @@ final class ClipboardMonitor: ObservableObject {
         save()
     }
 
+    /// 置顶 / 取消置顶
+    func togglePin(_ item: ClipboardItem) {
+        guard let idx = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[idx].pinned.toggle()
+        save()
+    }
+
+    /// 清空（保留置顶项）
     func clearAll() {
-        for it in items { removeImageFile(it) }
-        items = []
+        for it in items where !it.pinned { removeImageFile(it) }
+        items = items.filter { $0.pinned }
         save()
     }
 

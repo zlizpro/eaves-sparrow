@@ -530,6 +530,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        KeyboardShortcuts.onKeyDown(for: .clipboardHistory) { [weak self] in
+            Task { @MainActor in
+                guard let self = self else { return }
+                self.coordinator.currentView = .clipboard
+                self.vm.open()
+            }
+        }
+
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }
             if Defaults[.sneakPeekStyles] == .inline {

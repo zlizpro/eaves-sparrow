@@ -10,6 +10,14 @@ import SwiftUI
 
 struct ClipboardView: View {
     @ObservedObject private var monitor = ClipboardMonitor.shared
+    @State private var query = ""
+
+    private var visibleItems: [ClipboardItem] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let list = monitor.displayItems
+        guard !q.isEmpty else { return list }
+        return list.filter { $0.snippet.localizedCaseInsensitiveContains(q) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -30,6 +38,18 @@ struct ClipboardView: View {
                     .disabled(monitor.items.isEmpty)
             }
 
+            HStack(spacing: 5) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                TextField(L.t("搜索…", "Search…"), text: $query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11))
+            }
+            .padding(.horizontal, 6)
+            .frame(height: 22)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Color.white.opacity(0.07)))
+
             if monitor.items.isEmpty {
                 Spacer()
                 VStack(spacing: 6) {
@@ -43,10 +63,19 @@ struct ClipboardView: View {
                 .frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(spacing: 3) {
-                        ForEach(monitor.items.prefix(80)) { item in
-                            row(item)
+                if visibleItems.isEmpty {
+                    Spacer()
+                    Text(L.t("没有匹配的条目", "No matching items"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                    Spacer()
+                } else {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 3) {
+                            ForEach(visibleItems.prefix(80)) { item in
+                                row(item)
+                            }
                         }
                     }
                 }
@@ -80,6 +109,15 @@ struct ClipboardView: View {
             Text(Self.timeString(item.date))
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(.secondary)
+            Button {
+                monitor.togglePin(item)
+            } label: {
+                Image(systemName: item.pinned ? "pin.fill" : "pin")
+                    .font(.system(size: 10))
+                    .foregroundStyle(item.pinned ? Color.yellow : Color.white.opacity(0.35))
+            }
+            .buttonStyle(.plain)
+            .help(item.pinned ? L.t("取消置顶", "Unpin") : L.t("置顶", "Pin"))
             Button {
                 monitor.delete(item)
             } label: {
