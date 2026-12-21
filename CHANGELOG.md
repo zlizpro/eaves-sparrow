@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.15（2026-12-21 修应用中心中文字名不生效的根因）
+- 根因：Spotlight 的 Application importer 只有在「基础 CFBundleDisplayName == App 文件名（Yanque）」时才采信各语言 InfoPlist.strings 的本地化名；之前 CFBundleDisplayName 直接写成「檐雀」≠ 文件名 Yanque → 本地化名整体被忽略，只显示 Yanque
+- 改法：基础 `INFOPLIST_KEY_CFBundleDisplayName = Yanque`（en 显示名由 en.lproj 给 Eaves Sparrow，zh-Hans 由 zh-Hans.lproj 给 檐雀），配合 0.1.14 的 LSHasLocalizedDisplayName + CFBundleLocalizations
+- 实测：mdimport -t 输出 kMDItemDisplayName = {""=Yanque, en="Eaves Sparrow", zh-Hans="檐雀"} ✓
+- 版本 0.1.15 / build 16
+
 ## v0.1.14（2026-12-21 应用中心/Spotlight 显示中文名）
 - Info.plist 补 `LSHasLocalizedDisplayName = true` 与 `CFBundleLocalizations`（同幕演/幕投的配置），让系统应用列表/Spotlight 用 zh-Hans 的 `檐雀` 名字而不是 `Yanque`
 - 版本 0.1.14 / build 15
