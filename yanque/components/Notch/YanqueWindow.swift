@@ -41,7 +41,7 @@ class YanqueWindow: NSPanel {
     }
     
     override var canBecomeKey: Bool {
-        false
+        true    // 需要接收键盘输入（新建待办 / 记事 TextField）
     }
     
     override var canBecomeMain: Bool {

@@ -109,6 +109,6 @@ class YanqueSkyLightWindow: NSPanel {
     
     private var observers: Set<AnyCancellable> = []
     
-    override var canBecomeKey: Bool { false }
+    override var canBecomeKey: Bool { true }   // 需要接收键盘输入（新建待办 / 记事 TextField）
     override var canBecomeMain: Bool { false }
 }
