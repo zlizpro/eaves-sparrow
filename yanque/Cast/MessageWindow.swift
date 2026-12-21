@@ -250,7 +250,9 @@ final class MessageWindowController {
             win.center()
             window = win
         }
+        NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        window?.orderFrontRegardless()
         Log.shared.info("messages window shown")
     }
 

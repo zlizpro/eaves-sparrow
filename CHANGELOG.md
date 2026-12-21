@@ -53,6 +53,7 @@
 - 反馈修正（哥 16:17）：设置→投屏里的 LocalSend/文件传送项挪到 设置→**互传**：投屏页移除「文件传送」区块与「LocalSend 端口」行、说明改为纯投屏；互传页新增「LocalSend」区块（LocalSend 文件传送开关、LocalSend 端口 53317、地址、说明）。
 - 反馈修正（哥 16:20）：① 刘海投屏面板去掉「文件传送」行，改在**文件架（收件箱 tab）右上角**加「文件快传」胶囊按钮（LocalSend 开关 + 绿点，紧邻「互传」二维码按钮）；② 投屏面板再放大：设备名 16pt、状态 13、地址 12、按钮 regular 13pt、卡片标题 17pt/副标题 13/times 12、标签 15pt、picker regular 13pt 宽 172、右列 326 宽、间距 4；实测内容止于 y≈320/420 不裁切
 - 反馈修正（哥 16:21）：「消息 / 发文件」也从投屏面板挪到**文件架**右上角（消息胶囊 → MessageWindowController.shared.show()，带中文「消息」；徽标化的 help「消息 · 发文件」）；投屏面板快捷列只剩 接收协议 / 播放器 / 直播 三行
+- 反馈修正（哥 16:23）：① 消息按钮「打不开」——窗口其实已创建（日志 messages window shown、窗口在屏），但檐雀是菜单栏配件 app 未激活、窗口留在其他 app 后面 → `MessageWindowController.show()` 加 `NSApp.activate(ignoringOtherApps: true)` + `orderFrontRegardless()`；真实鼠标点击验证：窗口出现在 Hermes 之上、檐雀成为 frontmost ✓；② 投屏面板第三次放大：设备名 18/状态 14/地址 13/按钮 14/标题 19/副标题 14/时间 13/标签 17/picker 14pt 宽 190/右列 344/间距 5/卡片 padding 14；内容止于 y≈280-300/420
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
