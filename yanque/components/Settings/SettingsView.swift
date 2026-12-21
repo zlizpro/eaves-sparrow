@@ -772,6 +772,14 @@ struct LyricsSettings: View {
     @Default(.lyricsUseLRCLIB) var useLRCLIB
     @Default(.lyricsLocalFolderName) var localFolderName
     @Default(.lyricsDesktopFontSize) var desktopFontSize
+    // [yanque] 歌词三项
+    @Default(.lyricsOffsetMs) var lyricsOffsetMs
+    @Default(.lyricsDesktopShowTranslation) var showTranslation
+    @Default(.lyricsDesktopFontDesign) var fontDesign
+    @Default(.lyricsDesktopColorHex) var colorHex
+    @Default(.lyricsDesktopOutline) var outline
+    @Default(.lyricsDesktopOpacity) var opacity
+    @Default(.lyricsDesktopBackground) var showBackground
     @State private var cacheCount = LyricsManager.diskCacheCount()
     @State private var manualTitle = ""
     @State private var manualArtist = ""
@@ -887,6 +895,33 @@ struct LyricsSettings: View {
                 }
                 Defaults.Toggle(key: .lyricsDesktopHideInScreenShot) {
                     Text("Hide from screen recording")
+                }
+                Defaults.Toggle(key: .lyricsDesktopShowTranslation) {
+                    Text("Show translation line")
+                }
+                Stepper(value: $lyricsOffsetMs, in: -5000...5000, step: 50) {
+                    Text("Lyrics offset: \(lyricsOffsetMs) ms")
+                }
+                Button("Reset offset") { lyricsOffsetMs = 0 }
+                Picker("Font", selection: $fontDesign) {
+                    Text("System").tag("default")
+                    Text("Rounded").tag("rounded")
+                    Text("Serif").tag("serif")
+                    Text("Monospaced").tag("monospaced")
+                    Text("Kaiti").tag("kaiti")
+                }
+                ColorPicker("Text color", selection: Binding(
+                    get: { Color(hexString: colorHex) ?? .white },
+                    set: { colorHex = $0.hexString ?? "#FFFFFF" }
+                ))
+                Defaults.Toggle(key: .lyricsDesktopOutline) {
+                    Text("Text outline")
+                }
+                Slider(value: $opacity, in: 0.3...1.0) {
+                    Text("Opacity: \(Int(opacity * 100))%")
+                }
+                Defaults.Toggle(key: .lyricsDesktopBackground) {
+                    Text("Background capsule")
                 }
                 Button("Reset position") {
                     DesktopLyricsWindowController.shared.resetPosition()

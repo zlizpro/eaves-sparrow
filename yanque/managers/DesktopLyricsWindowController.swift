@@ -57,7 +57,7 @@ final class DesktopLyricsWindowController: NSObject {
     private func ensureWindow() -> NSWindow {
         if let w = window { return w }
         let hosting = NSHostingView(rootView: DesktopLyricsHostView())
-        hosting.frame = NSRect(x: 0, y: 0, width: 600, height: 110)
+        hosting.frame = NSRect(x: 0, y: 0, width: 600, height: 150)
         let w = NSWindow(
             contentRect: hosting.frame,
             styleMask: [.borderless],
@@ -69,7 +69,9 @@ final class DesktopLyricsWindowController: NSObject {
         w.backgroundColor = .clear
         w.hasShadow = false
         w.level = .floating
-        w.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        // .fullScreenAuxiliary: 全屏 App 的空间里也能显示（LyricsX 同样处理）
+        w.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
+        w.hidesOnDeactivate = false
         w.isMovableByWindowBackground = true
         w.isReleasedWhenClosed = false
         w.acceptsMouseMovedEvents = true
@@ -118,6 +120,14 @@ private struct DesktopLyricsHostView: View {
     @Default(.lyricsDesktopFontSize) private var fontSize: Double
     @Default(.lyricsDesktopShowNext) private var showNext: Bool
     @Default(.lyricsDesktopMouseHide) private var mouseHide: Bool
+    // [yanque] 歌词三项增强
+    @Default(.lyricsOffsetMs) private var offsetMs: Int
+    @Default(.lyricsDesktopShowTranslation) private var showTranslation: Bool
+    @Default(.lyricsDesktopFontDesign) private var fontDesign: String
+    @Default(.lyricsDesktopColorHex) private var colorHex: String
+    @Default(.lyricsDesktopOutline) private var outline: Bool
+    @Default(.lyricsDesktopOpacity) private var opacity: Double
+    @Default(.lyricsDesktopBackground) private var showBackground: Bool
     @State private var hovering = false
 
     private var size: CGFloat { CGFloat(fontSize) }
@@ -132,19 +142,22 @@ private struct DesktopLyricsHostView: View {
         TimelineView(.animation(minimumInterval: 0.1)) { timeline in
             Group {
                 if hasContent {
-                    content(elapsed: elapsedTime(at: timeline.date))
+                    content(elapsed: elapsedTime(at: timeline.date) + Double(offsetMs) / 1000.0)
                         .padding(.horizontal, 28)
                         .padding(.vertical, 12)
-                        .background(
-                            RoundedRectangle(cornerRadius: max(12, size / 2), style: .continuous)
-                                .fill(Color.black.opacity(0.62))
-                        )
+                        .background {
+                            if showBackground {
+                                RoundedRectangle(cornerRadius: max(12, size / 2), style: .continuous)
+                                    .fill(Color.black.opacity(0.62))
+                            }
+                        }
                 } else {
                     Color.clear
                 }
             }
-            .frame(width: 600, height: 110, alignment: .center)
+            .frame(width: 600, height: 150, alignment: .center)
         }
+        .opacity(opacity)
         .opacity(mouseHide && hovering ? 0 : 1)
         .animation(.easeInOut(duration: 0.15), value: hovering)
         .onHover { hovering = $0 }
@@ -158,11 +171,18 @@ private struct DesktopLyricsHostView: View {
             let next: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
             VStack(spacing: size / 3.2) {
                 karaokeLine(line, elapsed: elapsed, next: next)
+                if showTranslation, let tr = line.attachments.translation(),
+                   !tr.trimmingCharacters(in: .whitespaces).isEmpty {
+                    outlined(Text(tr)
+                        .font(font(size * 0.55))
+                        .foregroundStyle(mainColor.opacity(0.78))
+                        .lineLimit(1))
+                }
                 if showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Text(next.content)
-                        .font(.system(size: size * 0.62, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .lineLimit(1)
+                    outlined(Text(next.content)
+                        .font(font(size * 0.62))
+                        .foregroundStyle(mainColor.opacity(0.55))
+                        .lineLimit(1))
                 }
             }
         } else {
@@ -175,20 +195,50 @@ private struct DesktopLyricsHostView: View {
     @ViewBuilder
     private func karaokeLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
         let progress = lineProgress(line, elapsed: elapsed, next: next)
-        ZStack(alignment: .leading) {
-            Text(line.content)
-                .foregroundStyle(.white.opacity(0.45))
-            Text(line.content)
-                .foregroundStyle(progressColor)
-                .mask(alignment: .leading) {
-                    GeometryReader { g in
-                        Rectangle()
-                            .frame(width: g.size.width * progress, height: g.size.height, alignment: .leading)
+        outlined(
+            ZStack(alignment: .leading) {
+                Text(line.content)
+                    .foregroundStyle(mainColor.opacity(0.4))
+                Text(line.content)
+                    .foregroundStyle(progressColor)
+                    .mask(alignment: .leading) {
+                        GeometryReader { g in
+                            Rectangle()
+                                .frame(width: g.size.width * progress, height: g.size.height, alignment: .leading)
+                        }
                     }
-                }
-        }
-        .font(.system(size: size, weight: .bold))
+            }
+        )
+        .font(font(size, bold: true))
         .lineLimit(1)
+    }
+
+    // MARK: - 外观（[yanque] 字体族 / 颜色 / 描边）
+
+    private func font(_ s: CGFloat, bold: Bool = false) -> Font {
+        let w: Font.Weight = bold ? .bold : .medium
+        switch fontDesign {
+        case "rounded": return .system(size: s, weight: w, design: .rounded)
+        case "serif": return .system(size: s, weight: w, design: .serif)
+        case "monospaced": return .system(size: s, weight: w, design: .monospaced)
+        case "kaiti": return .custom("Kaiti SC", size: s).weight(w)
+        default: return .system(size: s, weight: w)
+        }
+    }
+
+    private var mainColor: Color { Color(hexString: colorHex) ?? .white }
+
+    @ViewBuilder
+    private func outlined<V: View>(_ view: V) -> some View {
+        if outline {
+            view
+                .shadow(color: .black.opacity(0.95), radius: 0.5, x: 1, y: 1)
+                .shadow(color: .black.opacity(0.95), radius: 0.5, x: -1, y: 1)
+                .shadow(color: .black.opacity(0.95), radius: 0.5, x: 1, y: -1)
+                .shadow(color: .black.opacity(0.95), radius: 0.5, x: -1, y: -1)
+        } else {
+            view
+        }
     }
 
     /// 当前行进度 0…1：有逐字时间标签时逐字推进，否则整行线性填充（到下一行为止）
@@ -226,7 +276,9 @@ private struct DesktopLyricsHostView: View {
     }
 
     private var progressColor: Color {
-        guard Defaults[.playerColorTinting] else { return .white }
+        // 显式设置了文字颜色（非默认白）→ 优先用自定义色；否则跟随专辑取色开关
+        if colorHex.uppercased() != "#FFFFFF" { return mainColor }
+        guard Defaults[.playerColorTinting] else { return mainColor }
         return Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.85)
     }
 
@@ -251,5 +303,29 @@ private struct DesktopLyricsHostView: View {
         let delta = date.timeIntervalSince(musicManager.timestampDate)
         let progressed = musicManager.elapsedTime + delta * musicManager.playbackRate
         return min(max(progressed, 0), max(musicManager.songDuration, 0))
+    }
+}
+
+// MARK: - Color hex 互转（设置里 ColorPicker ⇆ Defaults 字符串）
+
+extension Color {
+    init?(hexString: String) {
+        var s = hexString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        self.init(
+            .sRGB,
+            red: Double((v >> 16) & 0xFF) / 255.0,
+            green: Double((v >> 8) & 0xFF) / 255.0,
+            blue: Double(v & 0xFF) / 255.0,
+            opacity: 1)
+    }
+
+    var hexString: String? {
+        guard let c = NSColor(self).usingColorSpace(.sRGB) else { return nil }
+        return String(format: "#%02X%02X%02X",
+                      Int(round(c.redComponent * 255)),
+                      Int(round(c.greenComponent * 255)),
+                      Int(round(c.blueComponent * 255)))
     }
 }

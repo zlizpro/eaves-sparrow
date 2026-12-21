@@ -194,6 +194,10 @@ final class LyricsManager: ObservableObject {
         lyrics = lrc
         source = src
         isLoading = false
+        #if DEBUG
+        let trCount = lrc.lines.filter { ($0.attachments.translation() ?? "").isEmpty == false }.count
+        NSLog("[lyrics] loaded source=%@ lines=%d withTranslation=%d", src, lrc.lines.count, trCount)
+        #endif
     }
 
     // MARK: - provider 选择

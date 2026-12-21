@@ -68,6 +68,16 @@
 - 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 - 反馈（哥 16:51）：去掉灵动岛主页歌词，改为竖排三段：**最上歌名+歌手 → 中间一行播放按钮（居中）→ 最下进度条+时间**；删 `NotchLyricsView.swift`（pbxproj 同步），歌词只在桌面逐行歌词窗显示；「日历/摄像头时隐藏两端槽位」改回仅日历+摄像头同时开才隐藏（新布局里按钮行独占整行，日历不再挤），设置里「启用歌词」toggle 从媒体页移除、歌词页改名 Enable lyrics/启用歌词（仍控制歌词抓取供桌面歌词窗）
 - **F3 回归（2026-12-21 18:47）**：自动化检查全过 —— app 运行 ✓ / cast-receiver started + 8009 监听 ✓ / ⌘⇧I 开刘海 + tab 栏 ✓ / 文件架(文件快传) ✓ / 剪贴板(剪贴板历史) ✓ / 待办 ✓ / 记事 ✓ / 投屏面板(接收协议) ✓ / 主页(12月) ✓ / 设置窗口(700 宽) ✓ / pbcopy → Clipboard/items.json 捕获 ✓。Release 构建成功，`Yanque.app` 109M（Frameworks 70M · Resources 20M 含 bin/cast-receiver 17M · MacOS 19M）
+- **歌词三项（LyricsX 差距补齐）**：
+  - 歌词偏移：`Defaults.lyricsOffsetMs`（±5000ms，步进 50），桌面歌词渲染 elapsed 加 offset；设置→歌词 Stepper + 重置
+  - 翻译/双语行：`line.attachments.translation()`（LyricsKit 已带，NetEase/QQ/Kugou 解析），设置 Toggle「Show translation line」，桌面歌词当前行下方小一号显示译文
+  - 桌面歌词外观：字体族 Picker（System/Rounded/Serif/Monospaced/Kaiti）、ColorPicker 文字色（hex 存 Defaults；自定义色优先于专辑取色）、描边开关（4 向 1px 黑阴影）、不透明度滑块（0.3–1.0）、背景胶囊开关；窗口 collectionBehavior 加 `.fullScreenAuxiliary`（全屏 App 也能显示），窗口高 110→150
+  - 实测（DEMO 播放 Lemon/米津玄師，netease）：`[lyrics] loaded source=netease lines=46 withTranslation=42`；桌面歌词窗截图 3 条文字带（当前行/翻译/下一行），自定义色 #FFD54A 生效（max rgb 241,208,97）
+- **Sparkle appcast 脚手架**：
+  - 生成檐雀自有 EdDSA 密钥对（Sparkle `generate_keys`）→ 公钥 `v/3UwrSomZ6tNh1oxpwf4zN/QEVNCHF0sqTNlM4iBGU=` 写入 `yanque/Info.plist` SUPublicEDKey（替换掉 Boring Notch 的旧 key）；私钥存登录钥匙串 + 备份 `~/.config/yanque/sparkle_private_key`（600）
+  - `Scripts/sparkle_appcast.py`：调用 Sparkle `sign_update` 生成 edSignature/length，把 `<item>` 插入 `updater/appcast.xml`（同版本可重发），支持 `--dry-run` / `--key-file` / `--notes-url`
+  - 实测：测试 zip 签名 → 写入 appcast → `sign_update --verify` 通过；无 key 文件时走钥匙串同样签名成功
+  - 发布步骤（待发版）：Release 构建 → 打 zip → GitHub Release 上传 → 跑脚本生成 appcast item → 把 updater/appcast.xml 发布到 https://zlizpro.github.io/yanque/appcast.xml（GitHub Pages）
 - **幕投品牌残留清理（F2 收尾）**：`Descriptions.swift` DLNA/UPnP 设备描述 manufacturer/modelName/modelDescription 由 "Macast Next" 改为 `AppIdentity.name`（檐雀 / Eaves Sparrow；NVA 哔哩分支保持 Bilibili 品牌不动）；清理 Cast 目录下过时注释（Localization/FileInbox/LocalSendService/Router/MessageWindow/CastSettingsView）。实测 SSDP M-SEARCH → description.xml：friendlyName=檐雀(i MacBook Pro) / manufacturer=檐雀 / modelName=檐雀 / modelDescription=檐雀 DLNA MediaRenderer ✓
 - 反馈（哥 17:24）：待办小窗带提醒设置 + 待办/记事都提供快捷键 →
   - 待办小窗（460×210）：提醒行 chips「不提醒 / 今天 18:00 / 明天 9:00 / 明天 18:00 / 自定义…（DatePicker 日期+时间）」，保存时作为 `due` 传给 `TodoManager.add(_:due:)`（explicitDue 有值时不再解析标题里的时间；无则照旧 parseDue）

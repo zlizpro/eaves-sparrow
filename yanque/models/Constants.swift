@@ -152,6 +152,15 @@ extension Defaults.Keys {
     /// 窗口中心位置（相对屏幕 visibleFrame 的 0…1 比例）
     static let lyricsDesktopXFactor = Key<Double>("lyricsDesktopXFactor", default: 0.5)
     static let lyricsDesktopYFactor = Key<Double>("lyricsDesktopYFactor", default: 0.16)
+
+    // [yanque] 歌词三项增强：偏移 / 翻译 / 外观
+    static let lyricsOffsetMs = Key<Int>("lyricsOffsetMs", default: 0)
+    static let lyricsDesktopShowTranslation = Key<Bool>("lyricsDesktopShowTranslation", default: true)
+    static let lyricsDesktopFontDesign = Key<String>("lyricsDesktopFontDesign", default: "default")
+    static let lyricsDesktopColorHex = Key<String>("lyricsDesktopColorHex", default: "#FFFFFF")
+    static let lyricsDesktopOutline = Key<Bool>("lyricsDesktopOutline", default: false)
+    static let lyricsDesktopOpacity = Key<Double>("lyricsDesktopOpacity", default: 1.0)
+    static let lyricsDesktopBackground = Key<Bool>("lyricsDesktopBackground", default: true)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout
