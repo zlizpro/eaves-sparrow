@@ -131,7 +131,7 @@ done
 if [ -n "$OK" ]; then
   echo "   feed 已包含 $VERSION ✓"
 else
-  echo "   ⚠️ feed 未在 60s 内出现 $VERSION（Pages 可能还在部署，稍后手动 curl $FEED 确认）"
+  echo "   ⚠️ feed 未在 60s 内出现 ${VERSION}（Pages 可能还在部署，稍后手动 curl $FEED 确认）"
 fi
 
 if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
