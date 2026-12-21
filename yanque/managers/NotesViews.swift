@@ -38,7 +38,7 @@ struct NotesView: View {
             }
 
             Button {
-                QuickInputWindowController.shared.show(kind: .note) { text in
+                QuickInputWindowController.shared.show(kind: .note) { text, _ in
                     _ = store.add(text)
                 }
             } label: {

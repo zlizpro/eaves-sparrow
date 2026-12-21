@@ -85,8 +85,8 @@ struct TodoView: View {
 
     private var addRow: some View {
         Button {
-            QuickInputWindowController.shared.show(kind: .todo) { text in
-                _ = todo.add(text)
+            QuickInputWindowController.shared.show(kind: .todo) { text, due in
+                _ = todo.add(text, due: due)
             }
         } label: {
             HStack(spacing: 6) {

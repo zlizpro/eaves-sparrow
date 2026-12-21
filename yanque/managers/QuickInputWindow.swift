@@ -2,7 +2,8 @@
 //  QuickInputWindow.swift
 //  yanque
 //
-//  小型输入浮窗：新建待办 / 快速记事用（Spotlight 风格，出现在灵动岛下方；回车保存、Esc 取消）。
+//  小型输入浮窗：新建待办 / 快速记事用（出现在灵动岛下方；回车保存、Esc 取消）。
+//  待办窗带提醒时间选项（快捷 chips + 自定义 DatePicker）。
 //
 
 import AppKit
@@ -23,16 +24,17 @@ final class QuickInputWindowController {
 
     private init() {}
 
-    func show(kind: Kind, onSubmit: @escaping (String) -> Void) {
+    /// onSubmit(text, due)：due 仅待办可能有（小窗里选的提醒时间）；记事为 nil
+    func show(kind: Kind, onSubmit: @escaping (String, Date?) -> Void) {
         hide()
-        let width: CGFloat = 440
-        let height: CGFloat = 138
+        let width: CGFloat = 460
+        let height: CGFloat = kind == .todo ? 210 : 138
 
         let view = QuickInputView(
             kind: kind,
-            onSubmit: { [weak self] text in
+            onSubmit: { [weak self] text, due in
                 self?.hide()
-                onSubmit(text)
+                onSubmit(text, due)
             },
             onCancel: { [weak self] in
                 self?.hide()
@@ -55,7 +57,7 @@ final class QuickInputWindowController {
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
 
-        // SwiftUI FocusState 在这个小浮窗里不接键盘焦点 → 直接把 AppKit 层的 NSTextField 设为 first responder（带重试）
+        // SwiftUI 的焦点状态在这个小浮窗里不一定生效 → 把 AppKit 层的 NSTextField 设为 first responder（带重试）
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
             self?.focusTextField(attempt: 0)
         }
@@ -68,10 +70,8 @@ final class QuickInputWindowController {
             let editing = (p.firstResponder as? NSTextView)?.delegate as? NSTextField === tf
             if !editing {
                 p.makeFirstResponder(tf)
-                NSLog("[quickInput] makeFirstResponder attempt=%d", attempt)
             }
         }
-        // SwiftUI 可能在下一轮渲染时把焦点改回去 → 多试几次（约 0.8s）
         guard attempt < 8 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
             self?.focusTextField(attempt: attempt + 1)
@@ -86,14 +86,6 @@ final class QuickInputWindowController {
         return nil
     }
 
-    private static func describe(_ view: NSView) -> String {
-        var out = String(describing: type(of: view))
-        if !view.subviews.isEmpty {
-            out += "[" + view.subviews.map { describe($0) }.joined(separator: ",") + "]"
-        }
-        return out
-    }
-
     func hide() {
         panel?.orderOut(nil)
         panel = nil
@@ -104,7 +96,7 @@ final class QuickInputWindowController {
     private func makePanel(width: CGFloat, height: CGFloat) -> NSPanel {
         let p = QuickInputPanel(
             contentRect: NSRect(x: 0, y: 0, width: width, height: height),
-            styleMask: [.borderless, .nonactivatingPanel],
+            styleMask: [.borderless],
             backing: .buffered,
             defer: false
         )
@@ -117,18 +109,20 @@ final class QuickInputWindowController {
         p.isReleasedWhenClosed = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.appearance = NSAppearance(named: .darkAqua)
-        p.titleVisibility = .hidden
-        p.titlebarAppearsTransparent = true
         return p
     }
 }
 
 struct QuickInputView: View {
     let kind: QuickInputWindowController.Kind
-    let onSubmit: (String) -> Void
+    let onSubmit: (String, Date?) -> Void
     let onCancel: () -> Void
 
+    enum ReminderChoice: Hashable { case none, todayEvening, tomorrowMorning, tomorrowEvening, custom }
+
     @State private var text = ""
+    @State private var choice: ReminderChoice = .none
+    @State private var customDate: Date = QuickInputView.nextMorning()
     @FocusState private var focused: Bool
 
     private var trimmed: String {
@@ -141,7 +135,7 @@ struct QuickInputView: View {
     }
     private var placeholder: String {
         kind == .todo
-            ? L.t("待办内容，可带时间：明天 9:00、12/25 9:00、18:30", "To-do text, optional time: tomorrow 9:00")
+            ? L.t("待办内容…", "To-do text…")
             : L.t("记一条，保存后同步到系统备忘录", "Write a note — saves to Notes")
     }
     private var hint: String {
@@ -175,6 +169,10 @@ struct QuickInputView: View {
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.09)))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
 
+            if kind == .todo {
+                reminderRow
+            }
+
             HStack(spacing: 8) {
                 Spacer()
                 Button(L.t("取消", "Cancel")) { onCancel() }
@@ -194,7 +192,7 @@ struct QuickInputView: View {
             }
         }
         .padding(16)
-        .frame(width: 440, height: 138, alignment: .topLeading)
+        .frame(width: 460, height: kind == .todo ? 210 : 138, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(white: 0.11))
@@ -204,10 +202,90 @@ struct QuickInputView: View {
                 .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
         )
         .onExitCommand { onCancel() }
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { focused = true }
+        }
+    }
+
+    // MARK: - 提醒设置（仅待办）
+
+    private var reminderRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "bell")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                Text(L.t("提醒", "Remind"))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+                reminderChip(L.t("不提醒", "None"), .none)
+                reminderChip(L.t("今天 18:00", "Today 18:00"), .todayEvening)
+                reminderChip(L.t("明天 9:00", "Tomorrow 9:00"), .tomorrowMorning)
+                reminderChip(L.t("明天 18:00", "Tomorrow 18:00"), .tomorrowEvening)
+                reminderChip(L.t("自定义…", "Custom…"), .custom)
+                Spacer(minLength: 0)
+            }
+            if choice == .custom {
+                DatePicker("", selection: $customDate, displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .padding(.leading, 2)
+            }
+        }
+    }
+
+    private func reminderChip(_ label: String, _ value: ReminderChoice) -> some View {
+        Button {
+            choice = value
+        } label: {
+            Text(label)
+                .font(.system(size: 11, weight: choice == value ? .semibold : .regular))
+                .foregroundStyle(choice == value ? Color.white : Color.white.opacity(0.75))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3.5)
+                .background(
+                    Capsule().fill(choice == value
+                        ? Color.accentColor.opacity(0.85)
+                        : Color.white.opacity(0.08))
+                )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    // MARK: - due 计算
+
+    private static func nextMorning() -> Date {
+        let cal = Calendar.current
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date())) ?? Date()
+        return cal.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+    }
+
+    private func resolvedDue() -> Date? {
+        let cal = Calendar.current
+        let now = Date()
+        let today = cal.startOfDay(for: now)
+        switch choice {
+        case .none:
+            return nil
+        case .todayEvening:
+            return cal.date(bySettingHour: 18, minute: 0, second: 0, of: now)
+        case .tomorrowMorning:
+            if let t = cal.date(byAdding: .day, value: 1, to: today) {
+                return cal.date(bySettingHour: 9, minute: 0, second: 0, of: t)
+            }
+            return nil
+        case .tomorrowEvening:
+            if let t = cal.date(byAdding: .day, value: 1, to: today) {
+                return cal.date(bySettingHour: 18, minute: 0, second: 0, of: t)
+            }
+            return nil
+        case .custom:
+            return customDate
+        }
     }
 
     private func submit() {
         guard !trimmed.isEmpty else { return }
-        onSubmit(text)
+        onSubmit(text, kind == .todo ? resolvedDue() : nil)
     }
 }

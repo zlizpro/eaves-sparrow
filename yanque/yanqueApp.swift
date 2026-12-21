@@ -524,8 +524,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyDown(for: .quickNote) {
             Task { @MainActor in
-                QuickInputWindowController.shared.show(kind: .note) { text in
+                QuickInputWindowController.shared.show(kind: .note) { text, _ in
                     _ = QuickNoteStore.shared.add(text)
+                }
+            }
+        }
+
+        KeyboardShortcuts.onKeyDown(for: .quickTodo) {
+            Task { @MainActor in
+                QuickInputWindowController.shared.show(kind: .todo) { text, due in
+                    _ = TodoManager.shared.add(text, due: due)
                 }
             }
         }

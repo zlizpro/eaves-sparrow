@@ -196,8 +196,16 @@ final class TodoManager: ObservableObject {
 
     /// 快速添加一条待办（默认列表 = 系统「默认提醒事项列表」）；带时间则写 dueDate + EKAlarm 提醒
     @discardableResult
-    func add(_ rawTitle: String) -> Bool {
-        let (title, due) = Self.parseDue(from: rawTitle)
+    func add(_ rawTitle: String, due explicitDue: Date? = nil) -> Bool {
+        // explicitDue 来自小窗里的提醒选择（有则原样用，不再从标题里解析时间）
+        let parsed: (title: String, due: Date?)
+        if explicitDue != nil {
+            parsed = (rawTitle, explicitDue)
+        } else {
+            parsed = Self.parseDue(from: rawTitle)
+        }
+        let title = parsed.title
+        let due = parsed.due
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, hasAccess else { return false }
         let r = EKReminder(eventStore: store)
