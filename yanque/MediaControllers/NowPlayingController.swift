@@ -292,7 +292,24 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         )
         
         newPlaybackState.volume = payload.volume ?? (diff ? self.playbackState.volume : 0.5)
-        
+
+        // 空壳会话清理：播放器退出后，MediaRemote 可能仍保留一个 playing=true 但没有任何
+        // 元数据的会话（如 --idle 的 mpv、视频播放器的遗留条目）。这种「空壳」不能算在播放，
+        // 否则刘海会卡在播放态、一直显示上一首的封面/标题。统一归一化为 idle 状态。
+        let hasMetadata = !newPlaybackState.title.isEmpty
+            || !newPlaybackState.artist.isEmpty
+            || !newPlaybackState.album.isEmpty
+        if !hasMetadata {
+            newPlaybackState.isPlaying = false
+            newPlaybackState.playbackRate = 0
+            newPlaybackState.duration = 0
+            newPlaybackState.currentTime = 0
+            newPlaybackState.artwork = nil
+            newPlaybackState.isShuffled = false
+            newPlaybackState.repeatMode = .off
+            newPlaybackState.bundleIdentifier = ""
+        }
+
         self.playbackState = newPlaybackState
         
         // Fetch favorite state for supported apps asynchronously

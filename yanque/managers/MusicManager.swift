@@ -208,7 +208,15 @@ class MusicManager: ObservableObject {
         if hasContentChange {
             self.triggerFlipAnimation()
 
-            if artworkChanged, let artwork = state.artwork {
+            if state.title.isEmpty && state.artist.isEmpty {
+                // 空壳/无曲目状态（播放器已退出或会话无元数据）：清掉残留的封面、歌词
+                if self.albumArt !== defaultImage {
+                    self.usingAppIconForArtwork = false
+                    self.updateAlbumArt(newAlbumArt: defaultImage)
+                }
+                self.syncedLyrics = []
+                self.currentLyrics = ""
+            } else if artworkChanged, let artwork = state.artwork {
                 self.updateArtwork(artwork)
             } else if state.artwork == nil {
                 // Try to use app icon if no artwork but track changed
