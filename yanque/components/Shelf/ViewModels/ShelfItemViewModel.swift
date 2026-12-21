@@ -323,6 +323,7 @@ final class ShelfItemViewModel: ObservableObject {
 
         menu.addItem(NSMenuItem.separator())
         addMenuItem("share", L.t("分享…", "Share…"))
+        if !selectedFileURLs.isEmpty { addMenuItem("saveTo", L.t("保存到…", "Save to…")) }
         
         // Add image processing options for image files grouped under "Image Actions"
         let imageURLs = selectedFileURLs.filter { ImageProcessingService.shared.isImageFile($0) }
@@ -488,6 +489,9 @@ final class ShelfItemViewModel: ObservableObject {
             case "share":
                 viewModel.shareItem(from: view)
 
+            case "saveTo":
+                saveSelectedFilesToLocation()
+
             case "rename":
                 let selected = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
                 if selected.count == 1, let single = selected.first { showRenameDialog(for: single) }
@@ -589,6 +593,60 @@ final class ShelfItemViewModel: ObservableObject {
                 
             default:
                 break
+            }
+        }
+
+        /// 右键「保存到…」：把选中的文件拷贝到用户选择的文件夹（重名自动加序号）
+        @MainActor
+        private func saveSelectedFilesToLocation() {
+            let selected = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
+            let items = selected.filter { if case .file = $0.kind { return true } else { return false } }
+            guard !items.isEmpty else { return }
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.canCreateDirectories = true
+            panel.title = L.t("保存到…", "Save to…")
+            panel.prompt = L.t("保存", "Save")
+            guard panel.runModal() == .OK, let destDir = panel.url else { return }
+            Task { @MainActor in
+                var saved = 0
+                for item in items {
+                    guard let src = await ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: item) else { continue }
+                    let dest = self.uniqueDestination(in: destDir, name: src.lastPathComponent)
+                    let ok = src.accessSecurityScopedResource { scoped -> Bool in
+                        do {
+                            try FileManager.default.copyItem(at: scoped, to: dest)
+                            return true
+                        } catch {
+                            print("❌ save copy failed: \(error)")
+                            return false
+                        }
+                    }
+                    if ok { saved += 1 }
+                }
+                Log.shared.info("shelf save: copied \(saved)/\(items.count) item(s) → \(destDir.path)")
+                if saved > 0 {
+                    Notifier.notify(title: AppIdentity.name,
+                                    body: L.t("已保存 \(saved) 个文件到 \(destDir.lastPathComponent)",
+                                              "Saved \(saved) file(s) to \(destDir.lastPathComponent)"),
+                                    target: .inbox)
+                }
+            }
+        }
+
+        private func uniqueDestination(in dir: URL, name: String) -> URL {
+            var url = dir.appendingPathComponent(name)
+            if !FileManager.default.fileExists(atPath: url.path) { return url }
+            let ext = url.pathExtension
+            let base = (name as NSString).deletingPathExtension
+            var n = 2
+            while true {
+                let candidate = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
+                var check = dir.appendingPathComponent(candidate)
+                if !FileManager.default.fileExists(atPath: check.path) { return check }
+                n += 1
             }
         }
 
