@@ -6,15 +6,6 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
-            <title>Version 0.1.3</title>
-            <pubDate>Mon, 21 Dec 2026 20:20:46 +0800</pubDate>
-            <sparkle:version>4</sparkle:version>
-            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[v0.1.3：修复 Release 版一启动就崩溃（Hardened Runtime 下 LuaJIT 缺 JIT 权限），entitlements 加 allow-jit/allow-unsigned-executable-memory]]></description>
-            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.1.3/Yanque-0.1.3.zip" sparkle:edSignature="utVSxeXDHLeA5JBup/QAt+K/DC3XMs3XSkSr9jJYbaxymyXLpO5sg9tQ3rTIE0/yvRTUz8el8SdSnuxi6W7SDQ==" length="46668156" type="application/octet-stream" />
-        </item>
-        <item>
             <title>Version 0.1.2</title>
             <pubDate>Mon, 21 Dec 2026 20:02:15 +0800</pubDate>
             <sparkle:version>3</sparkle:version>
