@@ -88,8 +88,8 @@ class QuickShareService: ObservableObject {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
-        panel.title = "Select Files for \(provider.id)"
-        panel.message = "Choose files to share via \(provider.id)"
+        panel.title = L.t("选择要分享给 \(provider.id) 的文件", "Select Files for \(provider.id)")
+        panel.message = L.t("选择要通过 \(provider.id) 分享的文件", "Choose files to share via \(provider.id)")
 
         let completion: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             defer {

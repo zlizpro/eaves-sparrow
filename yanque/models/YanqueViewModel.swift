@@ -149,10 +149,10 @@ class YanqueViewModel: NSObject, ObservableObject {
                 NSApp.activate(ignoringOtherApps: true)
 
                 let alert = NSAlert()
-                alert.messageText = "Camera Access Required"
-                alert.informativeText = "Please allow camera access in System Settings."
-                alert.addButton(withTitle: "Open Settings")
-                alert.addButton(withTitle: "Cancel")
+                alert.messageText = L.t("需要相机权限", "Camera Access Required")
+                alert.informativeText = L.t("请在系统设置中允许访问相机。", "Please allow camera access in System Settings.")
+                alert.addButton(withTitle: L.t("打开设置", "Open Settings"))
+                alert.addButton(withTitle: L.t("取消", "Cancel"))
 
                 if alert.runModal() == .alertFirstButtonReturn {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {

@@ -69,10 +69,10 @@ struct CameraPreviewView: View {
         case .denied, .restricted:
             DispatchQueue.main.async {
                 let alert = NSAlert()
-                alert.messageText = "Camera Access Required"
-                alert.informativeText = "Please allow camera access in System Settings to use the mirror feature."
-                alert.addButton(withTitle: "Open System Settings")
-                alert.addButton(withTitle: "Cancel")
+                alert.messageText = L.t("需要相机权限", "Camera Access Required")
+                alert.informativeText = L.t("请在系统设置中允许访问相机以使用镜像功能。", "Please allow camera access in System Settings to use the mirror feature.")
+                alert.addButton(withTitle: L.t("打开系统设置", "Open System Settings"))
+                alert.addButton(withTitle: L.t("取消", "Cancel"))
 
                 if alert.runModal() == .alertFirstButtonReturn {
                     if let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {

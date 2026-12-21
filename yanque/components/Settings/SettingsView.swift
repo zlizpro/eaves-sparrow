@@ -996,7 +996,7 @@ struct LyricsSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
+        panel.prompt = L.t("选择", "Choose")
         if panel.runModal() == .OK, let url = panel.url {
             if let data = try? url.bookmarkData(
                 options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
