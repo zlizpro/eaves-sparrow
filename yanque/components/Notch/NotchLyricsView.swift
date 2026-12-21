@@ -39,6 +39,12 @@ struct NotchLyricsView: View {
         }
     }
 
+    /// 当前行颜色：开启「玩家色彩着色」时用封面主色（提亮到可读），否则白色
+    private var currentLineColor: Color {
+        guard Defaults[.playerColorTinting] else { return .white }
+        return Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.85)
+    }
+
     private func elapsedTime(at date: Date) -> Double {
         guard musicManager.isPlaying else { return musicManager.elapsedTime }
         let delta = date.timeIntervalSince(musicManager.timestampDate)
@@ -65,7 +71,7 @@ struct NotchLyricsView: View {
                     Text(lines[i].content.isEmpty ? " " : lines[i].content)
                         .font(.system(size: fontSize))
                         .fontWeight(isCurrent ? .semibold : .regular)
-                        .foregroundStyle(isCurrent ? Color.white : Color.white.opacity(0.38))
+                        .foregroundStyle(isCurrent ? currentLineColor : Color.white.opacity(0.38))
                         .lineLimit(1)
                         .frame(height: rowHeight, alignment: .leading)
                 }

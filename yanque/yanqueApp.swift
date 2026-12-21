@@ -291,6 +291,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     #if DEBUG
     /// 开发探针：YANQUE_LYRICS_PROBE="[lrclib:]标题|歌手|时长秒" → 打印解析结果后退出
     private func runLyricsProbeIfRequested() -> Bool {
+        if let cand = ProcessInfo.processInfo.environment["YANQUE_LYRICS_CANDIDATES"] {
+            let cp = cand.split(separator: "|").map(String.init)
+            Task { @MainActor in
+                let mgr = LyricsManager.shared
+                mgr.searchCandidates(title: cp.count > 0 ? cp[0] : "", artist: cp.count > 1 ? cp[1] : "", duration: 269)
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                let res = mgr.searchResults
+                print("CANDIDATES count=\(res.count)")
+                for c in res.prefix(6) {
+                    print("  [\(c.source)] \(c.lyrics.idTags[.title] ?? "-") / \(c.lyrics.idTags[.artist] ?? "-") lines=\(c.lyrics.lines.count)")
+                }
+                if let first = res.first {
+                    mgr.apply(first)
+                    print("APPLY source=\(mgr.source) lines=\(mgr.lyrics?.lines.count ?? 0)")
+                }
+                exit(0)
+            }
+            return true
+        }
         guard let spec = ProcessInfo.processInfo.environment["YANQUE_LYRICS_PROBE"] else { return false }
         if let dir = ProcessInfo.processInfo.environment["YANQUE_SET_LOCAL_DIR"] {
             let url = URL(fileURLWithPath: dir)
@@ -367,6 +386,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 mm.isPlayerIdle = false
                 mm.elapsedTime = 30 + Double(i) * 0.5
                 mm.timestampDate = Date()
+                if ProcessInfo.processInfo.environment["YANQUE_DEMO_TINT"] != nil {
+                    mm.avgColor = NSColor(calibratedRed: 0.25, green: 0.85, blue: 1.0, alpha: 1)
+                }
             }
         }
     }

@@ -23,6 +23,17 @@ final class LyricsManager: ObservableObject {
     /// 当前歌词来源：local / cache / netease / qq / kugou / lrclib
     @Published private(set) var source = ""
 
+    /// 手动搜索候选（设置 → 歌词 → 手动搜索）
+    @Published private(set) var searchResults: [Candidate] = []
+
+    struct Candidate: Identifiable {
+        let id = UUID()
+        let lyrics: Lyrics
+        let source: String
+    }
+
+    private var candidatesCancellables = Set<AnyCancellable>()
+
     private var cancellables = Set<AnyCancellable>()
     private var generation = 0
     private var currentKey = ""
@@ -124,6 +135,53 @@ final class LyricsManager: ObservableObject {
         isLoading = true
         currentKey = "\(title.lowercased())|\(artist.lowercased())|\(Int(duration.rounded()))"
         fetchLRCLIB(title: title, artist: artist, duration: duration, gen: gen, key: currentKey)
+    }
+
+    // MARK: - 手动搜索（设置页）
+
+    func searchCandidates(title: String, artist: String, duration: TimeInterval) {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        candidatesCancellables.removeAll()
+        searchResults = []
+        guard !t.isEmpty else { return }
+        let request = LyricsSearchRequest(searchTerm: .info(title: t, artist: a), duration: duration, limit: 10)
+        var collected: [Candidate] = []
+        var seen = Set<String>()
+        for (name, provider) in activeProviders() {
+            provider.lyricsPublisher(request: request)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] lrc in
+                    guard let self else { return }
+                    let ck = "\(lrc.idTags[.title] ?? "")|\(lrc.idTags[.artist] ?? "")|\(lrc.lines.count)"
+                    if seen.insert(ck).inserted {
+                        collected.append(Candidate(lyrics: lrc, source: name))
+                        self.searchResults = Self.sortedCandidates(collected)
+                    }
+                }
+                .store(in: &candidatesCancellables)
+        }
+    }
+
+    /// 手动选用某个候选（写入当前歌缓存并设为当前歌词）
+    func apply(_ candidate: Candidate) {
+        generation += 1
+        cancellables.removeAll()
+        let key = currentKey.isEmpty
+            ? "manual|\(candidate.lyrics.idTags[.title] ?? "")|\(candidate.lyrics.idTags[.artist] ?? "")"
+            : currentKey
+        finish(candidate.lyrics, source: candidate.source, key: key)
+    }
+
+    private static func sortedCandidates(_ list: [Candidate]) -> [Candidate] {
+        list.sorted { a, b in
+            let am = a.lyrics.isMatched()
+            let bm = b.lyrics.isMatched()
+            if am != bm { return am }
+            let aq = a.lyrics.quality.isNaN ? 0 : a.lyrics.quality
+            let bq = b.lyrics.quality.isNaN ? 0 : b.lyrics.quality
+            return aq > bq
+        }
     }
 
     private func finish(_ lrc: Lyrics, source src: String, key: String) {

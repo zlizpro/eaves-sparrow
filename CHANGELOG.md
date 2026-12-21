@@ -45,7 +45,10 @@
 - `NotchLyricsView` 字号接 `lyricsFontSize`（rowHeight = 字号 + 5）
 - 新增 19 条 UI 文案的 zh-Hans 翻译
 - 实测：缓存二次命中 source=cache；本地 LRC 命中 source=local 3 行；字号 15 布局正常（18 会挤压已去掉）
-- 未做（D3 剩余）：HUD 歌词窗、ColorArtwork 取色、手动搜索
+- 当前歌词行按封面主色取色（playerColorTinting 开启时用 musicManager.avgColor 提亮 0.85；其余行仍 38% 白）
+- **手动搜索**（设置→歌词→手动搜索）：输入歌曲名/歌手 → 搜索 → 候选列表（title / artist / source · 行数，按 isMatched+quality 排序并按 title|artist|行数去重）→「使用」应用到当前歌曲并写入缓存
+- DEBUG 探针  打印候选并 apply 第一个；demo 环境  注入青蓝 avgColor 验取色
+- 未做（D3 剩余）：HUD 歌词窗
 
 ### 歌词同步视图（D2，2026-12-21）
 - `components/Notch/NotchLyricsView.swift`：三行窗口同步歌词——当前行白色加粗、上下行 38% 白、二分查找当前行、TimelineView 0.25s 推进（`elapsedTime + timestampDate × playbackRate`）

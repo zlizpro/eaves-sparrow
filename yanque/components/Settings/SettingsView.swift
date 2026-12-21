@@ -10,6 +10,7 @@ import Defaults
 import EventKit
 import KeyboardShortcuts
 import LaunchAtLogin
+import LyricsCore
 import Sparkle
 import SwiftUI
 import SwiftUIIntrospect
@@ -772,6 +773,9 @@ struct LyricsSettings: View {
     @Default(.lyricsUseLRCLIB) var useLRCLIB
     @Default(.lyricsLocalFolderName) var localFolderName
     @State private var cacheCount = LyricsManager.diskCacheCount()
+    @State private var manualTitle = ""
+    @State private var manualArtist = ""
+    @ObservedObject private var lyricsManager = LyricsManager.shared
 
     var body: some View {
         Form {
@@ -828,6 +832,40 @@ struct LyricsSettings: View {
                 Text("Local LRC folder")
             } footer: {
                 Text("LRC / LRCX files matching the song title in this folder are used before online sources.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                HStack(spacing: 8) {
+                    TextField("Song title", text: $manualTitle)
+                    TextField("Artist", text: $manualArtist)
+                    Button("Search") {
+                        let dur = MusicManager.shared.songDuration
+                        lyricsManager.searchCandidates(
+                            title: manualTitle, artist: manualArtist,
+                            duration: dur > 0 ? dur : 180)
+                    }
+                }
+                ForEach(lyricsManager.searchResults) { c in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(c.lyrics.idTags[.title] ?? "—")
+                                .fontWeight(.medium)
+                            Text(c.lyrics.idTags[.artist] ?? "—")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text("\(c.source) · \(c.lyrics.lines.count)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button("Use") { lyricsManager.apply(c) }
+                    }
+                }
+            } header: {
+                Text("Manual search")
+            } footer: {
+                Text("Search lyrics online and pick one to apply to the current song.")
                     .foregroundStyle(.secondary)
             }
 
