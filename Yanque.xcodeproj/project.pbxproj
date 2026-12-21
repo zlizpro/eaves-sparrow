@@ -1571,7 +1571,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nSRC=\"${SRCROOT}/Vendor/CastResources\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DST}/bin\"\nif [ -f \"${SRC}/bin/cast-receiver\" ]; then cp -f \"${SRC}/bin/cast-receiver\" \"${DST}/bin/cast-receiver\"; chmod +x \"${DST}/bin/cast-receiver\"; fi\nif [ -d \"${SRC}/Frameworks\" ]; then FWDST=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"; mkdir -p \"${FWDST}\"; cp -f \"${SRC}\"/Frameworks/*.dylib \"${FWDST}/\" 2>/dev/null || true; fi\n";
+			shellScript = "set -e\nSRC=\"${SRCROOT}/Vendor/CastResources\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DST}/bin\"\nif [ -f \"${SRC}/bin/cast-receiver\" ]; then cp -f \"${SRC}/bin/cast-receiver\" \"${DST}/bin/cast-receiver\"; chmod +x \"${DST}/bin/cast-receiver\"; fi\nif [ -d \"${SRC}/Frameworks\" ]; then FWDST=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"; mkdir -p \"${FWDST}\"; cp -f \"${SRC}\"/Frameworks/*.dylib \"${FWDST}/\" 2>/dev/null || true; fi\nfor BIN in \"${TARGET_BUILD_DIR}/${EXECUTABLE_PATH}\" \"${TARGET_BUILD_DIR}/${EXECUTABLE_PATH}.debug.dylib\"; do\n  if [ -f \"$BIN\" ]; then\n    cur=$(otool -L \"$BIN\" | awk '/libmpv/{print $1; exit}')\n    if [ -n \"$cur\" ] && [ \"$cur\" != \"@rpath/libmpv.2.dylib\" ]; then install_name_tool -change \"$cur\" \"@rpath/libmpv.2.dylib\" \"$BIN\" || true; fi\n  fi\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
