@@ -7,6 +7,10 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.14（2026-12-21 应用中心/Spotlight 显示中文名）
+- Info.plist 补 `LSHasLocalizedDisplayName = true` 与 `CFBundleLocalizations`（同幕演/幕投的配置），让系统应用列表/Spotlight 用 zh-Hans 的 `檐雀` 名字而不是 `Yanque`
+- 版本 0.1.14 / build 15
+
 ## v0.1.13（2026-12-21 歌词自动执行勾选项）
 - 菜单栏「歌词」子菜单改为可打勾的自动开关（歌词加载后自动执行）：
   - 自动保存到本地歌词文件夹（沿用原设置）
