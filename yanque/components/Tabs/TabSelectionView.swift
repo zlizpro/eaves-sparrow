@@ -15,11 +15,11 @@ struct TabModel: Identifiable {
 }
 
 let tabs = [
-    TabModel(label: "Home", icon: "house.fill", view: .home),
-    TabModel(label: "Shelf", icon: "tray.fill", view: .shelf),
-    TabModel(label: "Clipboard", icon: "doc.on.clipboard", view: .clipboard),
-    TabModel(label: "Todo", icon: "checklist", view: .todo),
-    TabModel(label: "Notes", icon: "pencil.line", view: .notes)
+    TabModel(label: L.t("主页", "Home"), icon: "house.fill", view: .home),
+    TabModel(label: L.t("文件架", "Shelf"), icon: "tray.fill", view: .shelf),
+    TabModel(label: L.t("剪贴板", "Clipboard"), icon: "doc.on.clipboard", view: .clipboard),
+    TabModel(label: L.t("待办", "Todo"), icon: "checklist", view: .todo),
+    TabModel(label: L.t("笔记", "Notes"), icon: "pencil.line", view: .notes)
 ]
 
 struct TabSelectionView: View {
@@ -49,7 +49,6 @@ struct TabSelectionView: View {
                     }
             }
         }
-        .clipShape(Capsule())
     }
 }
 
