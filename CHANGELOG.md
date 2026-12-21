@@ -2,6 +2,11 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## v0.1.3（2026-12-21 修复 Release 版启动崩溃）
+- 修复：Release 构建带 Hardened Runtime 但缺少 JIT 权限，内嵌 mpv 的 LuaJIT 脚本初始化时被系统 SIGKILL（Code Signature Invalid，启动约 4 秒崩溃）→ entitlements 增加 `com.apple.security.cs.allow-jit` 与 `com.apple.security.cs.allow-unsigned-executable-memory`
+- 影响 v0.1.0 ~ v0.1.2 的 Release 包；v0.1.3 起正常
+- 版本 0.1.3 / build 4
+
 ## v0.1.2（2026-12-21 发版脚本演练）
 - 新增 `Scripts/release.sh` 一键发版（构建→校验版本→zip→appcast→同步跳板→推送 main+tag→等 Pages 校验 feed→gh release create→校验资产）
 - `Scripts/sparkle_appcast.py` 写完 appcast 自动同步跳板仓库 `zlizpro/yanque`（`sync_bridge`，`--no-bridge` 可关）
