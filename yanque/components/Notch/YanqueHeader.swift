@@ -59,21 +59,32 @@ struct YanqueHeader: View {
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
-                        if castModel.nowPlaying != nil {
-                            Button(action: { castModel.stopPlayback() }) {
-                                Capsule()
-                                    .fill(.black)
-                                    .frame(width: 30, height: 30)
-                                    .overlay {
+                        // 投屏入口：常驻在齿轮左侧，点开刘海「投屏」面板；投屏进行中时图标带绿点
+                        Button(action: {
+                            withAnimation(.smooth) {
+                                coordinator.currentView = coordinator.currentView == .cast ? .home : .cast
+                            }
+                        }) {
+                            Capsule()
+                                .fill(coordinator.currentView == .cast ? Color(nsColor: .secondarySystemFill) : .black)
+                                .frame(width: 30, height: 30)
+                                .overlay {
+                                    ZStack(alignment: .topTrailing) {
                                         Image(systemName: "airplayvideo")
                                             .foregroundColor(.white)
                                             .padding()
                                             .imageScale(.medium)
+                                        if castModel.nowPlaying != nil {
+                                            Circle()
+                                                .fill(Color.green)
+                                                .frame(width: 6, height: 6)
+                                                .offset(x: 2, y: -2)
+                                        }
                                     }
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .help("Casting · click to stop")
+                                }
                         }
+                        .buttonStyle(PlainButtonStyle())
+                        .help("Cast · 投屏")
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
                                 DispatchQueue.main.async {
