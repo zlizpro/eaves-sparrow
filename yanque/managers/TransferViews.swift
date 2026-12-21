@@ -99,6 +99,7 @@ struct TransferPanelView: View {
 
 struct TransferSettings: View {
     @ObservedObject private var session = TransferSession.shared
+    @ObservedObject private var castModel = AppModel.shared
     @State private var copied = false
 
     private var activeBinding: Binding<Bool> {
@@ -172,6 +173,27 @@ struct TransferSettings: View {
                 Text("QR web transfer")
             } footer: {
                 Text("A one-time link valid for 15 minutes; the server stops after 15 minutes of inactivity. Files land in the shelf (Inbox folder) and can be pulled from the phone page.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Toggle("LocalSend file transfer", isOn: Binding(
+                    get: { castModel.settings.localSendEnabled },
+                    set: { castModel.setLocalSend($0) }))
+                if castModel.localSendRunning {
+                    LabeledContent("LocalSend port") {
+                        Text(verbatim: String(castModel.localSendPort)).monospacedDigit()
+                    }
+                    if !castModel.addressText.isEmpty {
+                        LabeledContent("Address") {
+                            Text(castModel.addressText).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                        }
+                    }
+                }
+            } header: {
+                Text("LocalSend")
+            } footer: {
+                Text("LocalSend-compatible receiving (port 53317). Files land in the shelf inbox.")
                     .foregroundStyle(.secondary)
             }
         }

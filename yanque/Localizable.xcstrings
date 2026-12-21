@@ -25226,6 +25226,23 @@
           }
         }
       }
+    },
+    "Receive casts from phones on the same Wi‑Fi: DLNA video/photo/audio.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receive casts from phones on the same Wi‑Fi: DLNA video/photo/audio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收同一 Wi‑Fi 下手机的投屏：DLNA 视频/照片/音乐。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

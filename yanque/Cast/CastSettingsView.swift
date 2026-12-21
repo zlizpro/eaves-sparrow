@@ -36,11 +36,6 @@ struct CastSettings: View {
                     LabeledContent("DLNA HTTP port") {
                         Text(verbatim: String(model.castPort)).monospacedDigit()
                     }
-                    if model.localSendRunning {
-                        LabeledContent("LocalSend port") {
-                            Text(verbatim: String(model.localSendPort)).monospacedDigit()
-                        }
-                    }
                     if !model.addressText.isEmpty {
                         LabeledContent("Address") {
                             Text(model.addressText).font(.system(.body, design: .monospaced)).textSelection(.enabled)
@@ -53,18 +48,7 @@ struct CastSettings: View {
             } header: {
                 Text("Cast receiver")
             } footer: {
-                Text("Receive casts from phones on the same Wi‑Fi: DLNA video/photo/audio, plus LocalSend file transfer.")
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle("LocalSend file transfer", isOn: Binding(
-                    get: { model.settings.localSendEnabled },
-                    set: { model.setLocalSend($0) }))
-            } header: {
-                Text("File transfer")
-            } footer: {
-                Text("LocalSend-compatible receiving (port 53317). Files land in the shelf inbox.")
+                Text("Receive casts from phones on the same Wi‑Fi: DLNA video/photo/audio.")
                     .foregroundStyle(.secondary)
             }
 
