@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.1.4</title>
+            <pubDate>Mon, 21 Dec 2026 20:22:18 +0800</pubDate>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.1.4：迎新页图标换正式 App 图标、底部 TheBoringTeam 签名换成「檐雀 · Eaves Sparrow」；含 Hardened Runtime / LuaJIT 启动崩溃修复]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.1.4/Yanque-0.1.4.zip" sparkle:edSignature="MOhki6n6pOUQxDC/Ih+8rhj973LbYTw7puPX9a8gN/i1UdR9zhXFO7+JEWPpIEIp0RvcdUG3qLX0jux2ZCTRAg==" length="46642343" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.1.2</title>
             <pubDate>Mon, 21 Dec 2026 20:02:15 +0800</pubDate>
             <sparkle:version>3</sparkle:version>
