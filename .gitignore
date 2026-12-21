@@ -54,3 +54,4 @@ build/
 *.dSYM
 
 .xcodebuild-dd/
+.xcodebuild-dd-release/
