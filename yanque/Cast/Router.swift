@@ -149,7 +149,7 @@ final class Router {
         return HTTPResponse(status: 200, contentType: "application/json", body: "{\"ok\":true}")
     }
 
-    /// POST /api/files/upload?name=<fileName>  raw body → ~/Downloads/幕投/
+    /// POST /api/files/upload?name=<fileName>  raw body → Yanque/Inbox/<date>/
     private func handleFileUpload(_ req: HTTPRequest) -> HTTPResponse {
         let name = WebAdmin.queryValue(req.query, "name")
         let dest = FileInbox.uniqueURL(for: name.isEmpty ? "file" : name)

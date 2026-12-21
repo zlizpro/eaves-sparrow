@@ -20,7 +20,7 @@ enum L {
     }
 }
 
-/// App display name: English "Macast Next", Chinese "幕投" (follows the UI language).
+/// App display name: 檐雀 / Eaves Sparrow (follows the UI language).
 enum AppIdentity {
     static let zhName = "檐雀"
     static let enName = "Eaves Sparrow"

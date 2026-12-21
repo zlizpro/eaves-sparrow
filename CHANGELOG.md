@@ -67,6 +67,7 @@
 - 反馈（哥 16:40）：取消音频投播的独立弹窗（灵动岛主页已显示）→ 删 `AudioWindow.swift`（pbxproj 同步），AppModel setAudioMode/endAudio 不再调 AudioWindowController；`CastHomePlayerView` 在 `audioMode` 时补上「上一首 / 下一首」按钮（audioPrevious/audioNextTrack + audioHasPrev/Next 禁用态）。实测 DLNA 投 mp3：audio mode → on、无弹窗（仅刘海窗+桌面歌词窗）、主页显示 音频/正在播放/来自 DLNA/进度/上一首·暂停·下一首·停止 ✓
 - 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 - 反馈（哥 16:51）：去掉灵动岛主页歌词，改为竖排三段：**最上歌名+歌手 → 中间一行播放按钮（居中）→ 最下进度条+时间**；删 `NotchLyricsView.swift`（pbxproj 同步），歌词只在桌面逐行歌词窗显示；「日历/摄像头时隐藏两端槽位」改回仅日历+摄像头同时开才隐藏（新布局里按钮行独占整行，日历不再挤），设置里「启用歌词」toggle 从媒体页移除、歌词页改名 Enable lyrics/启用歌词（仍控制歌词抓取供桌面歌词窗）
+- **幕投品牌残留清理（F2 收尾）**：`Descriptions.swift` DLNA/UPnP 设备描述 manufacturer/modelName/modelDescription 由 "Macast Next" 改为 `AppIdentity.name`（檐雀 / Eaves Sparrow；NVA 哔哩分支保持 Bilibili 品牌不动）；清理 Cast 目录下过时注释（Localization/FileInbox/LocalSendService/Router/MessageWindow/CastSettingsView）。实测 SSDP M-SEARCH → description.xml：friendlyName=檐雀(i MacBook Pro) / manufacturer=檐雀 / modelName=檐雀 / modelDescription=檐雀 DLNA MediaRenderer ✓
 - 反馈（哥 17:24）：待办小窗带提醒设置 + 待办/记事都提供快捷键 →
   - 待办小窗（460×210）：提醒行 chips「不提醒 / 今天 18:00 / 明天 9:00 / 明天 18:00 / 自定义…（DatePicker 日期+时间）」，保存时作为 `due` 传给 `TodoManager.add(_:due:)`（explicitDue 有值时不再解析标题里的时间；无则照旧 parseDue）
   - 快捷键：记事 **⌘⇧N**（已有，直接弹记事小窗）、新增待办 **⌘⇧T**（`ShortcutConstants.quickTodo` → 弹待办小窗）；`QuickInputWindowController.show(kind:onSubmit:)` 回调签名改为 `(String, Date?) -> Void`

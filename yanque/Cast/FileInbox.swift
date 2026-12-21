@@ -1,6 +1,6 @@
 import Foundation
 
-/// Shared "files inbox" for received files: `~/Downloads/幕投/`.
+/// Shared "files inbox" for received files: `~/Library/Application Support/Yanque/Inbox/<date>/`.
 /// Used by the LocalSend receiver (LocalSendService) and the web upload page (Router /api/files/upload).
 enum FileInbox {
     static var dir: URL {

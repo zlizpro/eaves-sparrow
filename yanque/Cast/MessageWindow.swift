@@ -14,7 +14,7 @@ struct ReceivedMessage: Identifiable, Codable, Equatable {
     var fileSize: Int64? = nil
 }
 
-// MARK: - Message list window (幕投 · 消息)
+// MARK: - Message list window (檐雀 · 消息)
 
 struct MessageListView: View {
     @ObservedObject var model: AppModel

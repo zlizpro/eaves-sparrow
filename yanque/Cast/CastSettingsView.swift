@@ -2,7 +2,7 @@
 //  CastSettingsView.swift
 //  yanque
 //
-//  设置 → 投屏：幕投（Macast Next）融合后的投屏接收设置。
+//  设置 → 投屏：投屏接收设置（DLNA / Cast / NVA / LocalSend）。
 //  F1：投屏接收开关 / 设备名 / LocalSend / 协议开关。
 //  F2：播放器 / 窗口大小位置 / 默认音量 / 置顶 / 硬解 / 轮播间隔 / 直播 M3U8 / 端口 / 消息窗口 / 配置目录。
 //

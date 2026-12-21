@@ -14,7 +14,7 @@ import Security
 ///     POST /api/localsend/v2/upload?sessionId=&fileId=&token=   (raw file body, streamed to a
 ///          temp file by HTTPServer for large bodies)
 ///     POST /api/localsend/v2/cancel?sessionId=
-/// Files land in ~/Downloads/幕投/ (FileInbox).
+/// Files land in ~/Library/Application Support/Yanque/Inbox/<date>/ (FileInbox).
 /// A LocalSend peer discovered on the LAN.
 struct LSDevice: Identifiable, Equatable {
     let id: String          // fingerprint
