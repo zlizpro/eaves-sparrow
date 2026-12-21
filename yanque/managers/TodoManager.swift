@@ -101,6 +101,22 @@ final class TodoManager: ObservableObject {
         items = list
     }
 
+    /// 修改提醒时间（写回 dueDateComponents + EKAlarm）；due == nil 表示清除提醒
+    func setDue(_ item: TodoItem, due: Date?) async {
+        guard let r = store.calendarItem(withIdentifier: item.id) as? EKReminder else { return }
+        if let due {
+            r.dueDateComponents = Calendar.current.dateComponents(
+                [.year, .month, .day, .hour, .minute], from: due)
+            r.alarms = [EKAlarm(absoluteDate: due)]
+        } else {
+            r.dueDateComponents = nil
+            r.alarms = []
+        }
+        try? store.save(r, commit: true)
+        NSLog("[todo] setDue title=%@ due=%@", r.title ?? "", due.map { "\($0)" } ?? "nil")
+        await reload()
+    }
+
     /// 勾选/取消完成（写回 Reminders）
     func toggle(_ item: TodoItem) async {
         guard let r = store.calendarItem(withIdentifier: item.id) as? EKReminder else { return }

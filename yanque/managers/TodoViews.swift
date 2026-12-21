@@ -11,6 +11,8 @@ import SwiftUI
 struct TodoView: View {
     @ObservedObject private var todo = TodoManager.shared
     @State private var draft = ""
+    @State private var editingDue: TodoItem?
+    @State private var dueDraft = Date()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -124,6 +126,19 @@ struct TodoView: View {
                     .foregroundStyle(due < Date() && !item.isCompleted ? Color.orange : Color.secondary)
             }
             Button {
+                dueDraft = item.due ?? Self.defaultDue()
+                editingDue = item
+            } label: {
+                Image(systemName: item.due == nil ? "clock" : "clock.badge.checkmark")
+                    .font(.system(size: 11))
+                    .foregroundStyle(item.due == nil ? Color.white.opacity(0.4) : Color.accentColor)
+            }
+            .buttonStyle(.plain)
+            .help(L.t("设置提醒时间", "Set reminder time"))
+            .popover(item: $editingDue) { editing in
+                dueEditor(editing)
+            }
+            Button {
                 Task { await todo.delete(item) }
             } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -149,6 +164,46 @@ struct TodoView: View {
         if cal.isDateInTomorrow(d) { return "明天" }
         if cal.isDateInYesterday(d) { return "昨天" }
         return dateFormatter.string(from: d)
+    }
+
+    @ViewBuilder
+    private func dueEditor(_ item: TodoItem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L.t("提醒时间", "Reminder time"))
+                .font(.system(size: 12, weight: .semibold))
+            DatePicker("", selection: $dueDraft, displayedComponents: [.date, .hourAndMinute])
+                .labelsHidden()
+                .datePickerStyle(.compact)
+            HStack(spacing: 8) {
+                Button(L.t("清除", "Clear")) {
+                    editingDue = nil
+                    Task { await todo.setDue(item, due: nil) }
+                }
+                Spacer()
+                Button(L.t("取消", "Cancel")) {
+                    editingDue = nil
+                }
+                Button(L.t("确定", "Set")) {
+                    let d = dueDraft
+                    editingDue = nil
+                    Task { await todo.setDue(item, due: d) }
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(12)
+        .frame(width: 260)
+    }
+
+    /// 默认提醒：今天的下一个整点（已过 21 点则明天 9:00）
+    private static func defaultDue() -> Date {
+        let cal = Calendar.current
+        let now = Date()
+        if let next = cal.date(bySetting: .minute, value: 0, of: now.addingTimeInterval(3600)) {
+            if cal.component(.hour, from: next) < 22 { return next }
+        }
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now
+        return cal.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
     }
 
     private static let timeFormatter: DateFormatter = {
