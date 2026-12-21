@@ -60,7 +60,7 @@ python3 Scripts/sparkle_appcast.py --version <版本> --build <build> --zip Yanq
     --download-url https://github.com/zlizpro/yanque/releases/download/v<版本>/Yanque-<版本>.zip --notes "…"
 ```
 
-> 更新 feed 位于 `https://zlizpro.github.io/yanque/appcast.xml`（GitHub Pages，来源分支 `gh-pages`）；EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`。
+> 更新 feed 位于 `https://zlizpro.github.io/yanque/appcast.xml`（GitHub Pages：`.github/workflows/static.yml` 在 main 推送时把 `updater/` 部署到 Pages）；EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`。
 
 ## 许可与分发
 
