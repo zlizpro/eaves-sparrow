@@ -350,7 +350,7 @@ struct ContentView: View {
                     case .shelf:
                         ShelfView()
                     case .clipboard:
-                        TabPlaceholderView(icon: "doc.on.clipboard", title: "剪贴板", subtitle: "Coming soon · Stage 4")
+                        ClipboardView()
                     case .todo:
                         TabPlaceholderView(icon: "checklist", title: "待办", subtitle: "Coming soon · Stage 4")
                     case .notes:

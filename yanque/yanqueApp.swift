@@ -432,6 +432,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in
             DesktopLyricsWindowController.shared.start()
+            ClipboardMonitor.shared.start()
         }
         // 投屏接收（融合幕投 Macast Next 的 AppModel：DLNA / LocalSend / 播放器）
         Task { @MainActor in

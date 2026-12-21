@@ -67,6 +67,7 @@
 - 反馈（哥 16:40）：取消音频投播的独立弹窗（灵动岛主页已显示）→ 删 `AudioWindow.swift`（pbxproj 同步），AppModel setAudioMode/endAudio 不再调 AudioWindowController；`CastHomePlayerView` 在 `audioMode` 时补上「上一首 / 下一首」按钮（audioPrevious/audioNextTrack + audioHasPrev/Next 禁用态）。实测 DLNA 投 mp3：audio mode → on、无弹窗（仅刘海窗+桌面歌词窗）、主页显示 音频/正在播放/来自 DLNA/进度/上一首·暂停·下一首·停止 ✓
 - 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 - 反馈（哥 16:51）：去掉灵动岛主页歌词，改为竖排三段：**最上歌名+歌手 → 中间一行播放按钮（居中）→ 最下进度条+时间**；删 `NotchLyricsView.swift`（pbxproj 同步），歌词只在桌面逐行歌词窗显示；「日历/摄像头时隐藏两端槽位」改回仅日历+摄像头同时开才隐藏（新布局里按钮行独占整行，日历不再挤），设置里「启用歌词」toggle 从媒体页移除、歌词页改名 Enable lyrics/启用歌词（仍控制歌词抓取供桌面歌词窗）
+- **Stage 4 / C1 剪贴板 MVP**（新文件 `yanque/managers/ClipboardMonitor.swift` + `ClipboardViews.swift`，pbxproj FA90…）：`ClipboardMonitor.shared` 0.4s 轮询 `NSPasteboard.changeCount` → 捕获 文件URL / 图片(PNG存 images/<uuid>.png) / 文本，JSON 存 `~/Library/Application Support/Yanque/Clipboard/items.json`，上限 200 条、去重上移、self-write 忽略；`ClipboardView` 替换刘海「剪贴板」tab 占位：标题行(图标+剪贴板历史+计数+清空) + 列表(20×20 缩略图/图标 · snippet · HH:mm · ✕)，点条目写回剪贴板；AppDelegate 启动 `ClipboardMonitor.shared.start()`。实测 pbcopy → items.json 有记录 → 剪贴板 tab AX 显示「剪贴板历史」「檐雀剪贴板测试 12345」+ 截图正常
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
