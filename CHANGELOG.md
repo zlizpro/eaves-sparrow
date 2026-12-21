@@ -21,6 +21,7 @@
 - 英文名 **Eaves Sparrow**（檐雀直译）：`en.lproj/InfoPlist.strings` + `zh-Hans.lproj/InfoPlist.strings` 本地化 `CFBundleDisplayName` / `CFBundleName`（英文系统 → Eaves Sparrow，中文系统 → 檐雀，其余语言回退英文）
 - 语言选择：设置 → 通用 → 语言，可选「跟随系统」或 16 种语言（English / English (UK) / 简体中文 / Deutsch / Español / Français / Italiano / 한국어 / Polski / Português (Brasil) / Русский / Türkçe / Українська / العربية / Čeština / Magyar）；选择后重启应用生效（弹窗「立即重启 / 稍后」）
 - 实现：`helpers/LanguageManager.swift` + Defaults key `appLanguage`（默认 `system`）；`App.init` / `applicationWillFinishLaunching` 写入或清除 `AppleLanguages`；`Localizable.xcstrings` 补 7 条新文案（en + zh-Hans）
+- 中文翻译补齐：上游 78 条 zh-Hans 值=英文的条目补译 + 8 条 catalog 缺失 key（剪贴板/待办/笔记/传输/登录时启动/启用镜像/播放器着色/檐雀团队署名）+ 术语统一（Notch→刘海、Sneak Peek→速览）+ `Launch at login` 改用 LocalizedStringKey（LaunchAtLogin 包 `some StringProtocol` 重载不本地化）
 
 ### 歌词（规划中）
 - 现状：Boring Notch 自带单行 Marquee 同步歌词（`enableLyrics`，Beta）
