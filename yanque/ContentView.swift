@@ -352,7 +352,7 @@ struct ContentView: View {
                     case .clipboard:
                         ClipboardView()
                     case .todo:
-                        TabPlaceholderView(icon: "checklist", title: "待办", subtitle: "Coming soon · Stage 4")
+                        TodoView()
                     case .notes:
                         TabPlaceholderView(icon: "pencil.line", title: "笔记", subtitle: "Coming soon · Stage 4")
                     case .cast:

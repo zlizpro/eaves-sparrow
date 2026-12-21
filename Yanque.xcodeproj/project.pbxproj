@@ -86,6 +86,8 @@
 		FA6000000000000000000012 /* TransferWebPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000002 /* TransferWebPage.swift */; };
 		FA6000000000000000000013 /* TransferSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000003 /* TransferSession.swift */; };
 		FA9000000000000000002001 /* ClipboardMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001001 /* ClipboardMonitor.swift */; };
+		FA9000000000000000002003 /* TodoManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001003 /* TodoManager.swift */; };
+		FA9000000000000000002004 /* TodoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001004 /* TodoViews.swift */; };
 		FA9000000000000000002002 /* ClipboardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001002 /* ClipboardViews.swift */; };
 		FA6000000000000000000014 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000004 /* TransferViews.swift */; };
 		1471A8592C6281BD0058408D /* YanqueWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1471A8582C6281BD0058408D /* YanqueWindow.swift */; };
@@ -302,6 +304,8 @@
 		FA6000000000000000000002 /* TransferWebPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferWebPage.swift; sourceTree = "<group>"; };
 		FA6000000000000000000003 /* TransferSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSession.swift; sourceTree = "<group>"; };
 		FA9000000000000000001001 /* ClipboardMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardMonitor.swift; sourceTree = "<group>"; };
+		FA9000000000000000001003 /* TodoManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoManager.swift; sourceTree = "<group>"; };
+		FA9000000000000000001004 /* TodoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoViews.swift; sourceTree = "<group>"; };
 		FA9000000000000000001002 /* ClipboardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardViews.swift; sourceTree = "<group>"; };
 		FA6000000000000000000004 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
 		1471A8582C6281BD0058408D /* YanqueWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YanqueWindow.swift; sourceTree = "<group>"; };
@@ -619,6 +623,8 @@
 				FA6000000000000000000002 /* TransferWebPage.swift */,
 				FA6000000000000000000003 /* TransferSession.swift */,
 				FA9000000000000000001001 /* ClipboardMonitor.swift */,
+				FA9000000000000000001003 /* TodoManager.swift */,
+				FA9000000000000000001004 /* TodoViews.swift */,
 				FA9000000000000000001002 /* ClipboardViews.swift */,
 				FA6000000000000000000004 /* TransferViews.swift */,
 				149E0B962C737D00006418B1 /* WebcamManager.swift */,
@@ -1117,6 +1123,8 @@
 				FA6000000000000000000012 /* TransferWebPage.swift in Sources */,
 				FA6000000000000000000013 /* TransferSession.swift in Sources */,
 				FA9000000000000000002001 /* ClipboardMonitor.swift in Sources */,
+				FA9000000000000000002003 /* TodoManager.swift in Sources */,
+				FA9000000000000000002004 /* TodoViews.swift in Sources */,
 				FA9000000000000000002002 /* ClipboardViews.swift in Sources */,
 				FA6000000000000000000014 /* TransferViews.swift in Sources */,
 				FA7000000000000000002002 /* AppModel.swift in Sources */,
