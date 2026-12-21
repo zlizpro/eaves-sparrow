@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.1.15</title>
+            <pubDate>Mon, 21 Dec 2026 21:34:33 +0800</pubDate>
+            <sparkle:version>16</sparkle:version>
+            <sparkle:shortVersionString>0.1.15</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.1.15：修 Spotlight 本地化名不生效根因（基础 CFBundleDisplayName 需与文件名 Yanque 一致）；应用中心显示檐雀]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.1.15/Yanque-0.1.15.zip" sparkle:edSignature="IYrt9eRZK//lgKucZyRkX/7Po+P6Nx/icKfyTm4YsJ68wfcB/TSMbwaQmLSUImDO348rkA6U70uUHIdPZB3hBQ==" length="46634074" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.1.14</title>
             <pubDate>Mon, 21 Dec 2026 21:26:54 +0800</pubDate>
             <sparkle:version>15</sparkle:version>
