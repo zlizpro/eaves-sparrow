@@ -48,6 +48,7 @@
 - 实测：AX 确认 6 tab + 投屏面板全部元素；DLNA 播放状态卡片显示「檐雀 / 来自 DLNA · 127.0.0.1 · 已暂停 / 0:00:05 / 0:00:30 / 播放·停止」；空闲态「等待投屏…」
 - 调试注意：测试脚本 axdump 原 80 节点上限会被播放窗吃光 → 提到 600 节点；30s 测试片播完即 EOF，截图宜在 Pause 状态下截
 - 反馈修正（哥 16:11）：投屏入口从 tab 栏移到**右上角齿轮左侧**常驻按钮（airplayvideo 胶囊，点击切 `currentView = .cast`，投屏中带绿点；tab 栏恢复 5 个）；原来的「投屏中 tv 胶囊（点击停止）」合并进它
+- 反馈修正（哥 16:12）：投屏面板字号太小 → 全面放大：状态行 14/12pt、地址 11pt、卡片标题 15pt、副标题 12pt、时间 11pt、右列标签 13pt、提示 11pt；按钮 controlSize mini→small、picker/toggle small + 12pt；右列宽 300；面板内容实测到 y≈320/420 留有余量不裁切
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
