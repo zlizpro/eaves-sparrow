@@ -2,6 +2,12 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## v0.1.0（2026-12-21 首个公开版）
+- 发布到 GitHub：`zlizpro/yanque`（公开仓库，GPL-3.0 衍生）；Release `v0.1.0` 附 `Yanque-0.1.0.zip`（Release 构建，ad-hoc 签名，未公证 → 首次打开需右键「打开」或 `xattr -dr com.apple.quarantine`）
+- Sparkle 更新 feed 上线：`https://zlizpro.github.io/yanque/appcast.xml`（GitHub Pages，gh-pages 分支）；EdDSA 签名（自有密钥对）
+- 版本号：`MARKETING_VERSION 0.1.0` / `CURRENT_PROJECT_VERSION 1`（此前沿用上游 2.7.3/271）
+- README 更新：功能清单补全（桌面歌词/歌词导出/剪贴板/待办/记事/投屏/互传/权限中心/手势/自动更新）、安装与常见问题、发布构建流程
+
 ## 2026-12-21 基线 + 檐雀化
 
 ### 品牌（Boring Notch → 檐雀/Yanque）

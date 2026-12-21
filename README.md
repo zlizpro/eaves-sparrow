@@ -1,26 +1,41 @@
 # 檐雀 Eaves Sparrow (Yanque)
 
-檐雀是运行在 MacBook 刘海（notch）上的动态控制中心：音乐控制台 + 同步歌词 + 实时视觉化 + 日历 + 文件搁架（AirDrop）+ 系统 HUD 替换，全部收进屏幕顶部那块"檐下"——像麻雀栖在檐上唱歌。
+檐雀是运行在 MacBook 刘海（notch）上的动态控制中心：音乐控制台 + 桌面同步歌词 + 日历 + 文件搁架 + 剪贴板历史 + 待办 + 快速记事 + 投屏接收 + 跨端互传，全部收进屏幕顶部那块「檐下」——像麻雀栖在檐上唱歌。
 
-> 英文名 **Eaves Sparrow**（eave 屋檐 + sparrow 麻雀）；技术名 / 仓库 / Bundle ID 沿用 `Yanque` / `com.zliz.yanque`。显示名随系统语言本地化：中文系统显示「檐雀」，英文系统显示 "Eaves Sparrow"；也可在 设置 → 通用 → 语言 手动选择（支持 16 种语言 / 跟随系统）。
+> 英文名 **Eaves Sparrow**（eave 屋檐 + sparrow 麻雀）；技术名 / 仓库 / Bundle ID 沿用 `Yanque` / `com.zliz.yanque`。显示名随系统语言本地化：中文系统显示「檐雀」，英文系统显示 "Eaves Sparrow"；也可在 设置 → 通用 → 语言 手动选择。
 
-> 檐雀是基于 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL-3.0，TheBoredTeam）修改的衍生作品，并融合 LyricsX 生态（[LyricsKit](https://github.com/ddddxxx/LyricsKit)，MPL-2.0）的歌词能力。按 GPLv3 要求在此声明：本项目为 Boring Notch 的衍生作品，保留其原有版权与许可；本项目的改动记录见 `CHANGELOG.md`。
+> 檐雀是基于 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL-3.0，TheBoredTeam）修改的衍生作品，并融合 LyricsX 生态（[LyricsKit](https://github.com/ddddxxx/LyricsKit)，MPL-2.0）的歌词能力，以及「幕投 / Macast Next」的投屏服务层。按 GPLv3 要求在此声明：本项目为 Boring Notch 的衍生作品，保留其原有版权与许可；改动记录见 `CHANGELOG.md`。
 
 ## 功能
 
-- 🎵 **全系统音乐控制**：MediaRemote 读取任意 App 的 Now Playing，控制播放/切歌/进度/音量；Apple Music、Spotify、YouTube Music 深度支持
-- 🎤 **同步歌词**：行级同步歌词显示于刘海（数据层来自 LyricsKit：多 provider 搜索 + LRC 解析 + 缓存）
-- 📊 实时音频视觉化（Metal shader）
-- 📅 日历/提醒事项集成（EventKit）
-- 📦 文件搁架：拖放 + AirDrop/QuickShare + Quick Look
-- 🖥️ 系统 HUD 替换（音量/亮度/媒体键）
-- 📷 刘海摄像头镜像、🔋 电量活动、⬇️ 下载指示
+- 🎵 **全系统音乐控制**：MediaRemote 读取任意 App 的 Now Playing，控制播放/切歌/进度/音量；Apple Music、Spotify、YouTube Music 深度支持；播放按钮、进度条、收藏/循环等槽位可自定义
+- 🎤 **桌面逐行歌词**：LyricsKit 多源搜索（网易云 / QQ 音乐 / 酷狗 + lrclib 兜底）+ 本地 LRC 文件夹 + 手动搜索选用；卡拉OK 逐字填充的桌面歌词窗（字号 / 下一行 / 译文双语行 / 偏移校正 / 字体 / 颜色 / 描边 / 不透明度 / 背景胶囊，全屏 App 上也可见）
+- 💾 **歌词导出**：保存为 `.lrc`、自动保存到本地歌词文件夹、把歌词写入当前曲目音频标签（MP3 ID3v2 / M4A ©lyr / FLAC VORBIS_COMMENT）
+- 📊 实时音频视觉化（Metal shader）、专辑取色、自定义 Lottie 可视化
+- 📅 日历 / 提醒事项集成（EventKit），主页日程 + 待办
+- 📦 **文件架**：拖放 + AirDrop / QuickLook + 网页快传扫码 + 互传（LocalSend）+ 消息收发
+- 📋 **剪贴板历史**：文本 / 图片 / 文件捕获，搜索、置顶、一键写回，历史上限可调
+- ☑️ **待办 & 记事**：待办写进系统提醒事项（EventKit，小浮窗带提醒时间选项）；记事本地保存并同步到系统备忘录；快捷键 ⌘⇧T / ⌘⇧N（可自定义）
+- 📡 **投屏接收**：DLNA / UPnP、Google Cast、NVA（B 站弹幕）、照片轮播、音频投屏、直播 M3U8、网页管理；投屏状态在刘海主页与投屏面板查看
+- 🖥️ **系统 HUD 替换**（音量 / 亮度 / 媒体键）· 📷 刘海摄像头镜像 · 🔋 电量活动
+- ✋ **手势控制（Beta）**：展开时左右滑动切换标签页，收起时左右滑动切歌，上下滑动开/关刘海
+- 🔐 **权限中心**：7 项系统权限状态一页看全，一键开启/深链系统设置
 - 📐 **刘海自适应**：按 `safeAreaInsets` + 机型自动匹配每台 Apple 机器的真实刘海尺寸；无刘海屏幕（iMac/外接屏）自动降级为悬浮胶囊
+- 🔄 **自动更新**：Sparkle 2（EdDSA 签名 appcast）
 
 ## 系统要求
 
 - macOS **14 Sonoma** 或更新
 - 带刘海的 MacBook（13/14/15/16"）体验最佳；无刘海屏幕自动为胶囊模式
+
+## 安装
+
+1. 到 [Releases](https://github.com/zlizpro/yanque/releases) 下载 `Yanque-<版本>.zip`，解压后把 `Yanque.app` 拖进「应用程序」
+2. 当前发布为 **ad-hoc 签名**（未做 Apple 公证），首次打开需：右键 `Yanque.app` → 打开；或终端执行
+   ```shell
+   xattr -dr com.apple.quarantine /Applications/Yanque.app
+   ```
+3. 首次使用会按需请求权限：相机（镜像）/ 日历 / 提醒事项 / 通知 / 本地网络（投屏、互传）/ 自动化（音乐、备忘录）/ 辅助功能（HUD 替换）。可在 设置 → 权限 查看并一键引导开启
 
 ## 构建（开发）
 
@@ -36,15 +51,27 @@ open Yanque.xcodeproj        # Xcode 中 ⌘R 运行（scheme: yanque / YanqueXP
 xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Debug build
 ```
 
+发布构建（ad-hoc）：
+
+```shell
+xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Release -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY=- build
+ditto -c -k --keepParent .xcodebuild-dd-release/Build/Products/Release/Yanque.app Yanque-<版本>.zip
+python3 Scripts/sparkle_appcast.py --version <版本> --build <build> --zip Yanque-<版本>.zip \
+    --download-url https://github.com/zlizpro/yanque/releases/download/v<版本>/Yanque-<版本>.zip --notes "…"
+```
+
+> 更新 feed 位于 `https://zlizpro.github.io/yanque/appcast.xml`（GitHub Pages，来源分支 `gh-pages`）；EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`。
+
 ## 许可与分发
 
 - 整体：**GPL-3.0**（继承自 Boring Notch）；LyricsKit 相关：**MPL-2.0**（文件级，保留原许可头）
 - 三方依赖清单：[`THIRD-PARTY.md`](THIRD-PARTY.md)（上游另有 `THIRD_PARTY_LICENSES`）
-- 使用 MediaRemote / SkyLight 等私有框架：**可经 Developer ID + 公证 DMG 分发，不可上架 Mac App Store**
+- 使用 MediaRemote / SkyLight 等私有框架：**可经 Developer ID + 公证分发，不可上架 Mac App Store**
 
 ## 致谢
 
 - [TheBoredTeam/boring.notch](https://github.com/TheBoredTeam/boring.notch) — 基底（GPL-3.0）
 - [dddddxxx/LyricsX 生态](https://github.com/ddddxxx) — 歌词数据层 LyricsKit（MPL-2.0）
+- 投屏服务层来自同作者的 [MacastNext / 幕投](https://github.com/zlizpro/MacastNext)
 - [Lakr233/NotchDrop](https://github.com/Lakr233/NotchDrop)、[ungive/mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) — 上游致谢
 - 图标与网站原始致谢：@maxtron95、@himanshhhhuv（见 Boring Notch 原 README）

@@ -5,5 +5,14 @@
         <link>https://zlizpro.github.io/yanque/appcast.xml</link>
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
+        <item>
+            <title>Version 0.1.0</title>
+            <pubDate>Mon, 21 Dec 2026 19:28:30 +0800</pubDate>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[檐雀首个公开版 v0.1.0：音乐控制+桌面歌词（多源/译文/偏移/外观/导出）、日历、文件架+互传、剪贴板历史、待办、记事、投屏接收（DLNA/Cast/NVA）、手势控制、权限中心。基于 Boring Notch 的 GPL-3.0 衍生作品。]]></description>
+            <enclosure url="https://github.com/zlizpro/yanque/releases/download/v0.1.0/Yanque-0.1.0.zip" sparkle:edSignature="nm687tD0Skc/5D2mSvVbgp31wP4CccjF/7aO6gQlcykxFFYA0t/CpCqVzEYg3jv2F4iGMi2Fexmc23MQM8iLCQ==" length="46656941" type="application/octet-stream" />
+        </item>
     </channel>
 </rss>
