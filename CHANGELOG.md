@@ -13,6 +13,10 @@
 - 文档重写：README / CONTRIBUTING / SECURITY；新增 THIRD-PARTY.md（GPL-3.0 + MPL-2.0 组合说明）
 - 保留项（合规要求，非品牌）：GPL-3.0 LICENSE、原版权头、THIRD_PARTY_LICENSES、SPM 依赖上游仓库地址
 
+### 图标（2026-12-21）
+- 新图标「极光雀」：深空底 + 青紫渐变光环 + 白麻雀 + 环外声波弧 + 极光丝带/星点（squircle 容器，1024 母版）
+- `Assets.xcassets/AppIcon.appiconset` 全套 10 档（16/32/128/256/512 + @2x，mac idiom）替换原 Boring Notch 图标
+
 ### 歌词（规划中）
 - 现状：Boring Notch 自带单行 Marquee 同步歌词（`enableLyrics`，Beta）
 - 计划 P1/P2：引入 LyricsKit（MPL-2.0）多 provider 数据层 + 自研 SwiftUI 滚动歌词视图（逐行高亮 + 自动跟随 + 拼音可选）
