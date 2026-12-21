@@ -12,10 +12,13 @@ import SwiftUI
 struct NotchLyricsView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var lyricsManager = LyricsManager.shared
+    @Default(.lyricsFontSize) private var lyricsFontSize: Double
     let width: CGFloat
 
-    /// 单行高度（3 行窗口 ≈ 54pt）
-    private let rowHeight: CGFloat = 18
+    /// 字号 clamp 在 11...15（18 会挤压进度条/控制键）
+    private var fontSize: CGFloat { CGFloat(min(max(lyricsFontSize, 11), 15)) }
+    /// 单行高度（3 行窗口 ≈ (字号 + 5) × 3）
+    private var rowHeight: CGFloat { fontSize + 5 }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.25)) { timeline in
@@ -39,7 +42,7 @@ struct NotchLyricsView: View {
         let lines = lyricsManager.lyrics?.lines ?? []
         if lines.isEmpty {
             Text(statusText)
-                .font(.subheadline)
+                .font(.system(size: fontSize))
                 .foregroundStyle(.gray.opacity(0.7))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -51,7 +54,7 @@ struct NotchLyricsView: View {
                 ForEach(start..<end, id: \.self) { i in
                     let isCurrent = i == idx
                     Text(lines[i].content.isEmpty ? " " : lines[i].content)
-                        .font(.subheadline)
+                        .font(.system(size: fontSize))
                         .fontWeight(isCurrent ? .semibold : .regular)
                         .foregroundStyle(isCurrent ? Color.white : Color.white.opacity(0.38))
                         .lineLimit(1)

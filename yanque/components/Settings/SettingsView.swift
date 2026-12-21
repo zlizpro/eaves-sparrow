@@ -36,6 +36,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Media") {
                     Label("Media", systemImage: "play.laptopcomputer")
                 }
+                NavigationLink(value: "Lyrics") {
+                    Label("Lyrics", systemImage: "quote.bubble")
+                }
                 NavigationLink(value: "Calendar") {
                     Label("Calendar", systemImage: "calendar")
                 }
@@ -89,6 +92,8 @@ struct SettingsView: View {
                     Appearance()
                 case "Media":
                     Media()
+                case "Lyrics":
+                    LyricsSettings()
                 case "Calendar":
                     CalendarSettings()
                 case "HUD":
@@ -754,6 +759,114 @@ struct Media: View {
         } else {
             return MediaControllerType.allCases
         }
+    }
+}
+
+struct LyricsSettings: View {
+    @Default(.enableLyrics) var enableLyrics
+    @Default(.lyricsFontSize) var lyricsFontSize
+    @Default(.lyricsPreferredProvider) var lyricsPreferredProvider
+    @Default(.lyricsUseNetease) var useNetease
+    @Default(.lyricsUseQQ) var useQQ
+    @Default(.lyricsUseKugou) var useKugou
+    @Default(.lyricsUseLRCLIB) var useLRCLIB
+    @Default(.lyricsLocalFolderName) var localFolderName
+    @State private var cacheCount = LyricsManager.diskCacheCount()
+
+    var body: some View {
+        Form {
+            Section {
+                Defaults.Toggle(key: .enableLyrics) {
+                    Text("Show lyrics below artist name")
+                }
+                Picker("Lyrics font size", selection: $lyricsFontSize) {
+                    Text("Small").tag(11.0)
+                    Text("Medium").tag(13.0)
+                    Text("Large").tag(15.0)
+                }
+            } header: {
+                Text("Lyrics")
+            }
+
+            Section {
+                Defaults.Toggle(key: .lyricsUseNetease) {
+                    Text("NetEase Cloud Music")
+                }
+                Defaults.Toggle(key: .lyricsUseQQ) {
+                    Text("QQ Music")
+                }
+                Defaults.Toggle(key: .lyricsUseKugou) {
+                    Text("Kugou Music")
+                }
+                Defaults.Toggle(key: .lyricsUseLRCLIB) {
+                    Text("lrclib.net (fallback)")
+                }
+                Picker("Preferred source", selection: $lyricsPreferredProvider) {
+                    Text("Auto").tag("auto")
+                    Text("NetEase Cloud Music").tag("netease")
+                    Text("QQ Music").tag("qq")
+                    Text("Kugou Music").tag("kugou")
+                }
+            } header: {
+                Text("Lyrics sources")
+            }
+
+            Section {
+                HStack {
+                    if localFolderName.isEmpty {
+                        Text("No folder selected").foregroundStyle(.secondary)
+                    } else {
+                        Text(localFolderName).lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer()
+                    if !localFolderName.isEmpty {
+                        Button("Clear") { clearLocalFolder() }
+                    }
+                    Button("Choose…") { chooseLocalFolder() }
+                }
+            } header: {
+                Text("Local LRC folder")
+            } footer: {
+                Text("LRC / LRCX files matching the song title in this folder are used before online sources.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                HStack {
+                    Text("Cached lyrics: \(cacheCount)")
+                    Spacer()
+                    Button("Clear cache") {
+                        LyricsManager.clearDiskCache()
+                        cacheCount = LyricsManager.diskCacheCount()
+                    }
+                }
+            } header: {
+                Text("Lyrics cache")
+            }
+        }
+        .accentColor(.effectiveAccent)
+        .navigationTitle("Lyrics")
+        .onAppear { cacheCount = LyricsManager.diskCacheCount() }
+    }
+
+    private func chooseLocalFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose"
+        if panel.runModal() == .OK, let url = panel.url {
+            if let data = try? url.bookmarkData(
+                options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
+                Defaults[.lyricsLocalFolderBookmark] = data
+                Defaults[.lyricsLocalFolderName] = url.lastPathComponent
+            }
+        }
+    }
+
+    private func clearLocalFolder() {
+        Defaults[.lyricsLocalFolderBookmark] = Data()
+        Defaults[.lyricsLocalFolderName] = ""
     }
 }
 

@@ -131,6 +131,18 @@ extension Defaults.Keys {
     static let waitInterval = Key<Double>("waitInterval", default: 3)
     static let showShuffleAndRepeat = Key<Bool>("showShuffleAndRepeat", default: false)
     static let enableLyrics = Key<Bool>("enableLyrics", default: true)
+    /// 歌词字号（pt）
+    static let lyricsFontSize = Key<Double>("lyricsFontSize", default:13)
+    /// 歌词来源优先级：auto = 按匹配质量自动；netease / qq / kugou
+    static let lyricsPreferredProvider = Key<String>("lyricsPreferredProvider", default: "auto")
+    /// 启用/停用各歌词来源
+    static let lyricsUseNetease = Key<Bool>("lyricsUseNetease", default: true)
+    static let lyricsUseQQ = Key<Bool>("lyricsUseQQ", default: true)
+    static let lyricsUseKugou = Key<Bool>("lyricsUseKugou", default: true)
+    static let lyricsUseLRCLIB = Key<Bool>("lyricsUseLRCLIB", default: true)
+    /// 本地 LRC 目录（security-scoped bookmark）+ 显示名
+    static let lyricsLocalFolderBookmark = Key<Data>("lyricsLocalFolderBookmark", default: Data())
+    static let lyricsLocalFolderName = Key<String>("lyricsLocalFolderName", default: "")
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout

@@ -2,10 +2,12 @@
 //  LyricsManager.swift
 //  yanque
 //
-//  歌词数据层：LyricsKit 多 provider（网易云 / QQ / 酷狗）+ lrclib.net 兜底 + 内存缓存
+//  歌词数据层：本地 LRC 目录 → 磁盘/内存缓存 → LyricsKit 多 provider → lrclib.net 兜底
 //
 
 import Combine
+import CryptoKit
+import Defaults
 import Foundation
 import LyricsCore
 import LyricsService
@@ -18,7 +20,7 @@ final class LyricsManager: ObservableObject {
     @Published private(set) var lyrics: Lyrics?
     /// 是否正在搜索
     @Published private(set) var isLoading = false
-    /// 当前歌词来源：netease / qq / kugou / lrclib / cache
+    /// 当前歌词来源：local / cache / netease / qq / kugou / lrclib
     @Published private(set) var source = ""
 
     private var cancellables = Set<AnyCancellable>()
@@ -28,13 +30,6 @@ final class LyricsManager: ObservableObject {
     private var cacheOrder: [String] = []
     private let cacheLimit = 100
     private let providerTimeout: TimeInterval = 2.5
-
-    /// 存活实测（2026-12-21）：netease / qq / kugou 可用；gecimi / syair 已失效（不启用）
-    private let providers: [(name: String, provider: LyricsProvider)] = [
-        ("netease", LyricsProviders.NetEase()),
-        ("qq", LyricsProviders.QQMusic()),
-        ("kugou", LyricsProviders.Kugou()),
-    ]
 
     private init() {}
 
@@ -50,7 +45,7 @@ final class LyricsManager: ObservableObject {
         currentKey = ""
     }
 
-    /// 按歌曲信息搜索歌词：先 LyricsKit providers，2.5 秒内无结果走 lrclib 兜底
+    /// 按歌曲信息搜索歌词：本地 LRC → 磁盘缓存 → providers → lrclib 兜底
     func search(title: String, artist: String, duration: TimeInterval) {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -60,6 +55,7 @@ final class LyricsManager: ObservableObject {
         if key == currentKey { return }
         currentKey = key
 
+        // 内存缓存
         if let cached = cache[key] {
             lyrics = cached
             source = "cache"
@@ -73,6 +69,25 @@ final class LyricsManager: ObservableObject {
         lyrics = nil
         source = ""
         isLoading = true
+
+        // 本地 LRC 目录（优先）
+        if let local = Self.localLyrics(title: t) {
+            finish(local, source: "local", key: key)
+            return
+        }
+
+        // 磁盘缓存
+        if let disk = Self.diskCacheLyrics(key: key) {
+            finish(disk, source: "cache", key: key)
+            return
+        }
+
+        // providers
+        let providers = activeProviders()
+        if providers.isEmpty && !Defaults[.lyricsUseLRCLIB] {
+            isLoading = false
+            return
+        }
 
         let request = LyricsSearchRequest(searchTerm: .info(title: t, artist: a), duration: duration, limit: 10)
         var candidates: [(lyrics: Lyrics, source: String)] = []
@@ -91,22 +106,12 @@ final class LyricsManager: ObservableObject {
             guard let self, self.generation == gen else { return }
             if let best = Self.pickBest(candidates) {
                 self.finish(best.lyrics, source: best.source, key: key)
-            } else {
+            } else if Defaults[.lyricsUseLRCLIB] {
                 self.fetchLRCLIB(title: t, artist: a, duration: duration, gen: gen, key: key)
+            } else {
+                self.isLoading = false
             }
         }
-    }
-
-    /// 选歌：优先「歌名+歌手都匹配」(isMatched) 的候选，其次 quality ≥ 0.65（NaN 记 0）
-    private static func pickBest(_ candidates: [(lyrics: Lyrics, source: String)]) -> (lyrics: Lyrics, source: String)? {
-        func score(_ c: (lyrics: Lyrics, source: String)) -> Double {
-            let v = c.lyrics.quality
-            return v.isNaN ? 0 : v
-        }
-        let matched = candidates.filter { $0.lyrics.isMatched() }
-        if let best = matched.max(by: { score($0) < score($1) }) { return best }
-        if let best = candidates.max(by: { score($0) < score($1) }), score(best) >= 0.65 { return best }
-        return nil
     }
 
     /// 仅供 DEBUG 探针：跳过 providers 直接走 lrclib 路径
@@ -127,9 +132,42 @@ final class LyricsManager: ObservableObject {
         if cacheOrder.count > cacheLimit {
             cache.removeValue(forKey: cacheOrder.removeFirst())
         }
+        Self.writeDiskCache(key: key, lyrics: lrc)
         lyrics = lrc
         source = src
         isLoading = false
+    }
+
+    // MARK: - provider 选择
+
+    private func activeProviders() -> [(name: String, provider: LyricsProvider)] {
+        var list: [(name: String, provider: LyricsProvider)] = []
+        if Defaults[.lyricsUseNetease] { list.append(("netease", LyricsProviders.NetEase())) }
+        if Defaults[.lyricsUseQQ] { list.append(("qq", LyricsProviders.QQMusic())) }
+        if Defaults[.lyricsUseKugou] { list.append(("kugou", LyricsProviders.Kugou())) }
+        return list
+    }
+
+    /// 选歌：优先「歌名+歌手都匹配」(isMatched) 的候选，其次 quality ≥ 0.65（NaN 记 0）
+    /// 若设置了首选来源（非 auto），先只看该来源，没有再回落到全部
+    private static func pickBest(_ candidates: [(lyrics: Lyrics, source: String)]) -> (lyrics: Lyrics, source: String)? {
+        func score(_ c: (lyrics: Lyrics, source: String)) -> Double {
+            let v = c.lyrics.quality
+            return v.isNaN ? 0 : v
+        }
+        let preferred = Defaults[.lyricsPreferredProvider]
+        var groups: [[(lyrics: Lyrics, source: String)]] = []
+        if preferred != "auto" {
+            groups.append(candidates.filter { $0.source == preferred })
+        }
+        groups.append(candidates)
+
+        for group in groups where !group.isEmpty {
+            let matched = group.filter { $0.lyrics.isMatched() }
+            if let best = matched.max(by: { score($0) < score($1) }) { return best }
+            if let best = group.max(by: { score($0) < score($1) }), score(best) >= 0.65 { return best }
+        }
+        return nil
     }
 
     // MARK: - lrclib.net 兜底
@@ -179,5 +217,106 @@ final class LyricsManager: ObservableObject {
         if lrc.idTags[.title] == nil, let tn = best.trackName { lrc.idTags[.title] = tn }
         if lrc.idTags[.artist] == nil, let an = best.artistName { lrc.idTags[.artist] = an }
         return lrc
+    }
+
+    // MARK: - 本地 LRC 目录
+
+    nonisolated static func localFolderURL() -> URL? {
+        let data = Defaults[.lyricsLocalFolderBookmark]
+        let debug = ProcessInfo.processInfo.environment["YANQUE_LYRICS_DEBUG"] != nil
+        if debug { print("[lyrics] bookmark bytes=\(data.count)") }
+        guard !data.isEmpty else { return nil }
+        var stale = false
+        do {
+            let url = try URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &stale)
+            if debug { print("[lyrics] resolved=\(url.path) stale=\(stale)") }
+            return url
+        } catch {
+            if debug { print("[lyrics] resolve failed: \(error)") }
+            return nil
+        }
+    }
+
+    /// 把歌名规整成可比较的串：小写、去括号内容、只留字母数字（CJK 算字母）
+    nonisolated static func normalizeTitle(_ s: String) -> String {
+        var t = s.lowercased()
+        for pair in [("(", ")"), ("（", "）"), ("[", "]")] {
+            while let r = t.range(of: pair.0), let r2 = t.range(of: pair.1, range: r.upperBound..<t.endIndex) {
+                t.removeSubrange(r.lowerBound..<r2.upperBound)
+            }
+        }
+        return t.components(separatedBy: CharacterSet.alphanumerics.inverted).joined()
+    }
+
+    /// 在本地 LRC 目录里按歌名找 .lrc / .lrcx 文件
+    nonisolated static func localLyrics(title: String) -> Lyrics? {
+        guard let folder = localFolderURL() else { return nil }
+        let started = folder.startAccessingSecurityScopedResource()
+        defer { if started { folder.stopAccessingSecurityScopedResource() } }
+
+        let fm = FileManager.default
+        let debug = ProcessInfo.processInfo.environment["YANQUE_LYRICS_DEBUG"] != nil
+        if debug { print("[lyrics] local folder=\(folder.path) started=\(started)") }
+        guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else {
+            if debug { print("[lyrics] cannot list folder") }
+            return nil
+        }
+        if debug { print("[lyrics] names=\(names.prefix(8))") }
+        let needle = normalizeTitle(title)
+        guard !needle.isEmpty else { return nil }
+
+        let lrcs = names.filter {
+            let l = $0.lowercased()
+            return l.hasSuffix(".lrc") || l.hasSuffix(".lrcx")
+        }
+        let stem: (String) -> String = { ($0 as NSString).deletingPathExtension }
+        let match = lrcs.first { normalizeTitle(stem($0)) == needle }
+            ?? lrcs.first { normalizeTitle(stem($0)).contains(needle) }
+        guard let name = match else { return nil }
+        let url = folder.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let text = String(data: data, encoding: .utf8)
+            ?? String(data: data, encoding: .utf16)
+            ?? String(data: data, encoding: .init(rawValue: 0x80000632)) // GB18030
+        guard let text, let lrc = Lyrics(text) else { return nil }
+        return lrc
+    }
+
+    // MARK: - 磁盘缓存
+
+    nonisolated static var diskCacheDir: URL {
+        let fm = FileManager.default
+        let support = (try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? fm.temporaryDirectory
+        let dir = support.appendingPathComponent("yanque", isDirectory: true).appendingPathComponent("Lyrics", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    nonisolated static func diskCacheURL(for key: String) -> URL {
+        let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+        return diskCacheDir.appendingPathComponent("\(digest).lrcx")
+    }
+
+    nonisolated static func diskCacheLyrics(key: String) -> Lyrics? {
+        let url = diskCacheURL(for: key)
+        guard let text = try? String(contentsOf: url, encoding: .utf8), let lrc = Lyrics(text) else { return nil }
+        return lrc
+    }
+
+    nonisolated static func writeDiskCache(key: String, lyrics: Lyrics) {
+        try? lyrics.description.write(to: diskCacheURL(for: key), atomically: true, encoding: .utf8)
+    }
+
+    nonisolated static func diskCacheCount() -> Int {
+        (try? FileManager.default.contentsOfDirectory(atPath: diskCacheDir.path).filter { $0.hasSuffix(".lrcx") }.count) ?? 0
+    }
+
+    nonisolated static func clearDiskCache() {
+        let dir = diskCacheDir
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) {
+            for n in names where n.hasSuffix(".lrcx") {
+                try? FileManager.default.removeItem(at: dir.appendingPathComponent(n))
+            }
+        }
     }
 }

@@ -292,6 +292,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// 开发探针：YANQUE_LYRICS_PROBE="[lrclib:]标题|歌手|时长秒" → 打印解析结果后退出
     private func runLyricsProbeIfRequested() -> Bool {
         guard let spec = ProcessInfo.processInfo.environment["YANQUE_LYRICS_PROBE"] else { return false }
+        if let dir = ProcessInfo.processInfo.environment["YANQUE_SET_LOCAL_DIR"] {
+            let url = URL(fileURLWithPath: dir)
+            if let d = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
+                Defaults[.lyricsLocalFolderBookmark] = d
+                Defaults[.lyricsLocalFolderName] = url.lastPathComponent
+                print("set bookmark ok bytes=\(d.count)")
+            } else {
+                print("set bookmark FAILED")
+            }
+        }
         var parts = spec.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         var lrclibOnly = false
         if parts.first == "lrclib" {
