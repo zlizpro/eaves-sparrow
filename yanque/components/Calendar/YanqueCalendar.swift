@@ -181,6 +181,7 @@ struct WheelPicker: View {
 struct CalendarView: View {
     @EnvironmentObject var vm: YanqueViewModel
     @ObservedObject private var calendarManager = CalendarManager.shared
+    @ObservedObject private var todo = TodoManager.shared
     @State private var selectedDate = Date()
 
     var body: some View {
@@ -216,11 +217,12 @@ struct CalendarView: View {
             let filteredEvents = EventListView.filteredEvents(
                 events: calendarManager.events
             )
-            if filteredEvents.isEmpty {
+            let todos = dayTodos
+            if filteredEvents.isEmpty && todos.isEmpty {
                 EmptyEventsView(selectedDate: selectedDate)
                 Spacer(minLength: 0)
             } else {
-                EventListView(events: calendarManager.events)
+                EventListView(events: calendarManager.events, todos: todos)
             }
         }
         .listRowBackground(Color.clear)
@@ -240,7 +242,32 @@ struct CalendarView: View {
             Task {
                 await calendarManager.updateCurrentDate(Date.now)
                 selectedDate = Date.now
+                if todo.authorization == .notDetermined {
+                    await todo.requestAccessIfNeeded()
+                } else {
+                    await todo.reload()
+                }
             }
+        }
+    }
+
+    /// 选中日期的待办（来自系统 Reminders，经 TodoManager）
+    /// - 今天：未完成 + 无日期或已到期/逾期
+    /// - 其它日期：到期日 == 该天
+    private var dayTodos: [TodoItem] {
+        let cal = Calendar.current
+        if cal.isDateInToday(selectedDate) {
+            let today = cal.startOfDay(for: Date())
+            return todo.items.filter { item in
+                guard !item.isCompleted else { return false }
+                guard let due = item.due else { return true }
+                return cal.startOfDay(for: due) <= today
+            }
+        }
+        let sel = cal.startOfDay(for: selectedDate)
+        return todo.items.filter { item in
+            guard let due = item.due else { return false }
+            return cal.startOfDay(for: due) == sel
         }
     }
 }
@@ -266,7 +293,9 @@ struct EmptyEventsView: View {
 struct EventListView: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var calendarManager = CalendarManager.shared
+    @ObservedObject private var todo = TodoManager.shared
     let events: [EventModel]
+    var todos: [TodoItem] = []
     @Default(.autoScrollToNextEvent) private var autoScrollToNextEvent
     @Default(.showFullEventTitles) private var showFullEventTitles
 
@@ -325,6 +354,12 @@ struct EventListView: View {
                     .listRowSeparator(.automatic)
                     .listRowSeparatorTint(.gray.opacity(0.2))
                     .listRowBackground(Color.clear)
+                }
+                ForEach(todos) { item in
+                    todoRow(item)
+                        .listRowSeparator(.automatic)
+                        .listRowSeparatorTint(.gray.opacity(0.2))
+                        .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
@@ -440,6 +475,47 @@ struct EventListView: View {
             )
         }
     }
+}
+
+extension EventListView {
+    @ViewBuilder
+    fileprivate func todoRow(_ item: TodoItem) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                Task { await todo.toggle(item) }
+            } label: {
+                Image(systemName: "circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.white.opacity(0.7))
+            }
+            .buttonStyle(PlainButtonStyle())
+            Text(item.title)
+                .font(.callout)
+                .foregroundColor(.white)
+                .lineLimit(showFullEventTitles ? nil : 1)
+            Spacer(minLength: 0)
+            Text(Self.todoDueLabel(item.due))
+                .font(.caption)
+                .foregroundColor(.white.opacity(0.65))
+        }
+        .padding(.vertical, 4)
+        .padding(.leading, -5)
+    }
+
+    fileprivate static func todoDueLabel(_ due: Date?) -> String {
+        guard let due = due else { return L.t("待办", "To-do") }
+        let cal = Calendar.current
+        if cal.isDateInToday(due) { return timeFmt.string(from: due) }
+        if cal.isDateInTomorrow(due) { return L.t("明天", "Tomorrow") }
+        return dateFmt.string(from: due)
+    }
+
+    fileprivate static let timeFmt: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "HH:mm"; return f
+    }()
+    fileprivate static let dateFmt: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "M/d"; return f
+    }()
 }
 
 struct ReminderToggle: View {
