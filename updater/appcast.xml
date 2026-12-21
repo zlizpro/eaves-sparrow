@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.1.13</title>
+            <pubDate>Mon, 21 Dec 2026 21:19:34 +0800</pubDate>
+            <sparkle:version>14</sparkle:version>
+            <sparkle:shortVersionString>0.1.13</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.1.13：菜单栏歌词子菜单改为可打勾的自动开关——自动保存到本地歌词文件夹 / 自动保存 .lrc 到歌曲同目录 / 自动写入音乐文件标签]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.1.13/Yanque-0.1.13.zip" sparkle:edSignature="OClhK1XfbP6A5lbxJO9K9OJDblgFvWsdadxWu+2pE0WE7gQRLT+nQd0lODJxXhZdFCSim2VOcFqVDchY8S19CQ==" length="46634000" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.1.12</title>
             <pubDate>Mon, 21 Dec 2026 21:16:17 +0800</pubDate>
             <sparkle:version>13</sparkle:version>
