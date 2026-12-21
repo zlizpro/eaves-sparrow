@@ -439,6 +439,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        if let pt = ProcessInfo.processInfo.environment["YANQUE_PERM_TEST"], !pt.isEmpty {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                for name in pt.split(separator: ",").map(String.init) {
+                    if let kind = PermKind(rawValue: name) {
+                        await PermissionsCenterModel.shared.request(kind)
+                    }
+                }
+                await PermissionsCenterModel.shared.refresh()
+                let desc = PermissionsCenterModel.shared.states.map { "\($0.key.rawValue)=\($0.value)" }.sorted().joined(separator: ",")
+                Log.shared.info("perm test: \(desc)")
+            }
+        }
         if let v = ProcessInfo.processInfo.environment["YANQUE_LOGINITEM_TEST"], !v.isEmpty {
             let on = (v == "1" || v.lowercased() == "on" || v.lowercased() == "true")
             let ok = LaunchAtLoginManager.setEnabled(on)

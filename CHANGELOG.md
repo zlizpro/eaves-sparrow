@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.12（2026-12-21 修复日历/提醒事项权限无法弹出授权框）
+- 原因：代码用 macOS 14 的 requestFullAccessToEvents / requestFullAccessToReminders，但 Info.plist 只有旧的 NSCalendarsUsageDescription / NSRemindersUsageDescription；缺少新键导致请求直接失败、不弹系统授权框（一键开启时只能跳去系统设置）
+- 构建配置补上 `NSCalendarsFullAccessUsageDescription`、`INFOPLIST_KEY_NSRemindersFullAccessUsageDescription`
+- 版本 0.1.12 / build 13
+
 ## v0.1.11（2026-12-21 修复「登录时启动」）
 - 设置 → 通用 → 登录时启动：不再用 LaunchAtLogin 包（SMAppService 注册失败时静默吞错）
 - 新的 LaunchAtLoginManager：先试 SMAppService.mainApp.register()，失败（ad-hoc 签名被系统拒绝）则写 ~/Library/LaunchAgents/com.zliz.yanque.login.plist（/usr/bin/open -g -a <App>，RunAtLoad）
