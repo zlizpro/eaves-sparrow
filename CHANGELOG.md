@@ -7,6 +7,10 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.6（2026-12-21 投屏按钮悬停切换）
+- 右上角投屏按钮（隔空播放视频）也支持鼠标悬停即切到投屏面板（同一开关 hoverSwitchTabs 控制）
+- 版本 0.1.6 / build 7
+
 ## v0.1.5（2026-12-21 悬停切换标签页）
 - 刘海上方的标签页（主页/文件架/剪贴板/待办/笔记）现在鼠标悬停即切换，不用点
 - 新设置项 `hoverSwitchTabs`（默认开）：设置 → 通用 → 手势控制 →「鼠标悬停在标签上即切换」

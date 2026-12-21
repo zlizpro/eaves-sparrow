@@ -86,6 +86,13 @@ struct YanqueHeader: View {
                         .buttonStyle(PlainButtonStyle())
                         .hoverTip(L.t("投屏", "Cast"), alignTrailing: true)
                         .help("Cast · 投屏")
+                        // 鼠标移到投屏按钮也切到投屏面板
+                        .onHover { hovering in
+                            guard hovering, Defaults[.hoverSwitchTabs], coordinator.currentView != .cast else { return }
+                            withAnimation(.smooth) {
+                                coordinator.currentView = .cast
+                            }
+                        }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
                                 DispatchQueue.main.async {
