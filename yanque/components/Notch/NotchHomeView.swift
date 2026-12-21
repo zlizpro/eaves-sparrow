@@ -29,6 +29,15 @@ struct AlbumArtView: View {
     @ObservedObject var vm: YanqueViewModel
     let albumArtNamespace: Namespace.ID
 
+    /// 待机（无媒体会话）时用渐变音符占位替换默认心形封面
+    private var isIdle: Bool { musicManager.isPlayerIdle }
+
+    private var artworkCornerRadius: CGFloat {
+        Defaults[.cornerRadiusScaling]
+            ? MusicPlayerImageSizes.cornerRadiusInset.opened
+            : MusicPlayerImageSizes.cornerRadiusInset.closed
+    }
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if Defaults[.lightingEffect] {
@@ -61,12 +70,16 @@ struct AlbumArtView: View {
                 musicManager.openMusicApp()
             } label: {
                 ZStack(alignment:.bottomTrailing) {
-                    albumArtImage
-                    appIconOverlay
+                    if isIdle {
+                        idleArtwork
+                    } else {
+                        albumArtImage
+                        appIconOverlay
+                    }
                 }
             }
             .buttonStyle(PlainButtonStyle())
-            .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
+            .scaleEffect(musicManager.isPlaying || isIdle ? 1 : 0.85)
             
             albumArtDarkOverlay
         }
@@ -76,7 +89,7 @@ struct AlbumArtView: View {
         Rectangle()
             .aspectRatio(1, contentMode: .fit)
             .foregroundColor(Color.black)
-            .opacity(musicManager.isPlaying ? 0 : 0.8)
+            .opacity(musicManager.isPlaying || isIdle ? 0 : 0.8)
             .blur(radius: 50)
     }
                 
@@ -93,6 +106,25 @@ struct AlbumArtView: View {
                         ? MusicPlayerImageSizes.cornerRadiusInset.opened
                         : MusicPlayerImageSizes.cornerRadiusInset.closed)
             )
+    }
+
+    /// 待机占位：深灰渐变圆角方块 + 音符符号（替代默认心形封面，不显示 App 图标角标）
+    private var idleArtwork: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: artworkCornerRadius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.24), Color(white: 0.12)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing))
+            Image(systemName: "music.note")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(.white.opacity(0.42))
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .overlay(
+            RoundedRectangle(cornerRadius: artworkCornerRadius, style: .continuous)
+                .stroke(Color.white.opacity(0.07), lineWidth: 0.5))
+        .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
     }
 
     @ViewBuilder
@@ -380,69 +412,6 @@ struct VolumeControlView: View {
     }
 }
 
-// MARK: - Idle (nothing playing) empty state
-
-struct MusicIdleView: View {
-    @ObservedObject var musicManager = MusicManager.shared
-    @ObservedObject var coordinator = YanqueViewCoordinator.shared
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(white: 0.23), Color(white: 0.11)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing))
-                Image(systemName: "music.note")
-                    .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.42))
-            }
-            .frame(width: 86, height: 86)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 0.5))
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(L.t("未在播放", "Not playing"))
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.9))
-                Text(L.t("在音乐 App 里放首歌，或用手机投屏", "Play in Music, or cast from your phone"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    idleChip(L.t("打开音乐", "Music"), icon: "music.note") {
-                        musicManager.openMusicApp()
-                    }
-                    idleChip(L.t("投屏", "Cast"), icon: "airplayvideo") {
-                        coordinator.currentView = .cast
-                    }
-                }
-                .padding(.top, 2)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.leading, 10)
-        .padding(.trailing, 4)
-    }
-
-    private func idleChip(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 10, weight: .medium))
-                Text(title).font(.system(size: 11, weight: .medium))
-            }
-            .foregroundStyle(.white.opacity(0.85))
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(Color.white.opacity(0.10)))
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-}
-
 // MARK: - Main View
 
 struct NotchHomeView: View {
@@ -451,7 +420,6 @@ struct NotchHomeView: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = YanqueViewCoordinator.shared
     @ObservedObject var castModel = AppModel.shared
-    @ObservedObject var musicManager = MusicManager.shared
     let albumArtNamespace: Namespace.ID
 
     var body: some View {
@@ -474,9 +442,6 @@ struct NotchHomeView: View {
                 CastHomePlayerView()
                     .padding(.leading, 6)
                     .padding(.trailing, 6)
-            } else if musicManager.isPlayerIdle {
-                MusicIdleView()
-                    .transition(.opacity)
             } else {
                 MusicPlayerView(albumArtNamespace: albumArtNamespace)
             }
