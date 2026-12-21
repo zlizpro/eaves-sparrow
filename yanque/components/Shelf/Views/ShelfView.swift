@@ -14,6 +14,7 @@ struct ShelfView: View {
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
     @ObservedObject private var transfer = TransferSession.shared
+    @ObservedObject private var castModel = AppModel.shared
     private let spacing: CGFloat = 8
 
     var body: some View {
@@ -77,24 +78,44 @@ struct ShelfView: View {
             .contentShape(Rectangle())
             .onTapGesture { selection.clear() }
             .overlay(alignment: .topTrailing) {
-                Button {
-                    transfer.toggle()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: transfer.isActive ? "xmark.circle.fill" : "qrcode")
-                            .font(.system(size: 11, weight: .semibold))
-                        if !transfer.isActive {
-                            Text("Transfer").font(.system(size: 11, weight: .medium))
+                HStack(spacing: 6) {
+                    Button {
+                        castModel.setLocalSend(!castModel.settings.localSendEnabled)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.up.arrow.down.circle.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text("Quick share").font(.system(size: 11, weight: .medium))
+                            Circle()
+                                .fill(castModel.settings.localSendEnabled ? Color.green : Color.gray)
+                                .frame(width: 6, height: 6)
                         }
+                        .foregroundStyle(.white.opacity(0.85))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.white.opacity(0.1)))
                     }
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                    .buttonStyle(.plain)
+                    .help("LocalSend file share (port 53317)")
+                    Button {
+                        transfer.toggle()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: transfer.isActive ? "xmark.circle.fill" : "qrcode")
+                                .font(.system(size: 11, weight: .semibold))
+                            if !transfer.isActive {
+                                Text("Transfer").font(.system(size: 11, weight: .medium))
+                            }
+                        }
+                        .foregroundStyle(.white.opacity(0.85))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.white.opacity(0.1)))
+                    }
+                    .buttonStyle(.plain)
+                    .help(transfer.isActive ? "Stop" : "Scan to transfer")
                 }
-                .buttonStyle(.plain)
                 .padding(8)
-                .help(transfer.isActive ? "Stop" : "Scan to transfer")
             }
     }
 

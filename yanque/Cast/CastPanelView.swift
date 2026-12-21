@@ -13,17 +13,17 @@ struct CastPanelView: View {
     @ObservedObject private var model = AppModel.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             statusRow
             HStack(alignment: .top, spacing: 10) {
                 nowPlayingCard
                     .frame(maxWidth: .infinity, alignment: .leading)
                 settingsColumn
-                    .frame(width: 300, alignment: .leading)
+                    .frame(width: 326, alignment: .leading)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 8)
         .padding(.bottom, 2)
     }
 
@@ -33,16 +33,16 @@ struct CastPanelView: View {
         HStack(spacing: 6) {
             Circle()
                 .fill(model.isRunning ? Color.green : Color.secondary)
-                .frame(width: 8, height: 8)
+                .frame(width: 9, height: 9)
             Text(model.friendlyName)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .lineLimit(1)
             Text(model.isRunning ? L.t("正在接收投屏", "Receiving casts") : L.t("已停止", "Stopped"))
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(model.isRunning ? Color.green : Color.secondary)
             if model.isRunning, !model.addressText.isEmpty {
                 Text(model.addressText)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -52,10 +52,10 @@ struct CastPanelView: View {
             } label: {
                 Label(model.isRunning ? L.t("停止投屏", "Stop casting") : L.t("开始投屏", "Start casting"),
                       systemImage: model.isRunning ? "stop.fill" : "play.fill")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .controlSize(.regular)
             .tint(model.isRunning ? Color.red : Color.accentColor)
         }
     }
@@ -67,10 +67,10 @@ struct CastPanelView: View {
         if let np = model.nowPlaying, np.transport == .playing || np.transport == .pausedPlayback {
             VStack(alignment: .leading, spacing: 4) {
                 Text(np.title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .lineLimit(1)
                 Text("\(np.source) · \(np.transportLabel)")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if model.photoMode && model.photoCount > 0 {
@@ -85,7 +85,7 @@ struct CastPanelView: View {
                         .controlSize(.mini)
                         Spacer(minLength: 0)
                         Text("\(model.photoIndex + 1) / \(model.photoCount)")
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 12, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
                 } else {
@@ -96,7 +96,7 @@ struct CastPanelView: View {
                         Spacer()
                         Text(formatTime(np.duration))
                     }
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(.secondary)
                 }
                 HStack(spacing: 6) {
@@ -106,37 +106,37 @@ struct CastPanelView: View {
                         Label(np.transport == .playing ? L.t("暂停", "Pause") : L.t("播放", "Play"),
                               systemImage: np.transport == .playing ? "pause.fill" : "play.fill")
                     }
-                    .controlSize(.small)
-                    .font(.system(size: 12))
+                    .controlSize(.regular)
+                    .font(.system(size: 13))
                     Button {
                         model.stopPlayback()
                     } label: {
                         Label(L.t("停止", "Stop"), systemImage: "stop.fill")
                     }
-                    .controlSize(.small)
-                    .font(.system(size: 12))
+                    .controlSize(.regular)
+                    .font(.system(size: 13))
                 }
             }
-            .padding(10)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
         } else {
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.isRunning ? L.t("等待投屏…", "Waiting for casts…") : L.t("投屏已关闭", "Casting is off"))
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 17, weight: .medium))
                 if model.isRunning {
                     Text(L.t("在手机投屏列表里选择 \(model.friendlyName)",
                              "Pick \(model.friendlyName) in your phone's cast list"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 } else {
                     Text(L.t("点右上角「开始投屏」", "Press Start casting above"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(8)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
         }
@@ -145,7 +145,7 @@ struct CastPanelView: View {
     // MARK: - 快捷设置列
 
     private var settingsColumn: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             settingRow(L.t("接收协议", "Protocol")) {
                 Picker("", selection: protocolSelection) {
                     Text("DLNA").tag("dlna")
@@ -155,16 +155,9 @@ struct CastPanelView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .controlSize(.small)
-                .font(.system(size: 12))
-                .frame(width: 160, alignment: .trailing)
-            }
-            settingRow(L.t("文件传送", "File transfer")) {
-                Toggle("", isOn: Binding(get: { model.settings.localSendEnabled }, set: { model.setLocalSend($0) }))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    .frame(width: 160, alignment: .trailing)
+                .controlSize(.regular)
+                .font(.system(size: 13))
+                .frame(width: 172, alignment: .trailing)
             }
             settingRow(L.t("播放器", "Player")) {
                 Picker("", selection: Binding(get: { model.playerKind }, set: { model.setPlayer($0) })) {
@@ -174,16 +167,16 @@ struct CastPanelView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .controlSize(.small)
-                .font(.system(size: 12))
-                .frame(width: 160, alignment: .trailing)
+                .controlSize(.regular)
+                .font(.system(size: 13))
+                .frame(width: 172, alignment: .trailing)
             }
             if model.liveChannels.isEmpty {
                 HStack(spacing: 6) {
-                    Text(L.t("直播", "Live")).font(.system(size: 13)).foregroundStyle(.secondary)
+                    Text(L.t("直播", "Live")).font(.system(size: 15)).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Text(L.t("列表为空（去设置→投屏添加）", "Empty (add in Settings → Cast)"))
-                        .font(.system(size: 11))
+                        .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -197,16 +190,16 @@ struct CastPanelView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .controlSize(.small)
-                    .font(.system(size: 12))
-                    .frame(width: 160, alignment: .trailing)
+                    .controlSize(.regular)
+                    .font(.system(size: 13))
+                    .frame(width: 172, alignment: .trailing)
                 }
             }
             settingRow(L.t("消息 / 发文件", "Messages / Files")) {
                 Button(L.t("打开窗口…", "Open…")) { MessageWindowController.shared.show() }
-                    .controlSize(.small)
-                    .font(.system(size: 12))
-                    .frame(width: 160, alignment: .trailing)
+                    .controlSize(.regular)
+                    .font(.system(size: 13))
+                    .frame(width: 172, alignment: .trailing)
             }
         }
     }
@@ -215,7 +208,7 @@ struct CastPanelView: View {
     private func settingRow<Control: View>(_ title: String, @ViewBuilder _ control: () -> Control) -> some View {
         HStack(spacing: 8) {
             Text(title)
-                .font(.system(size: 13))
+                .font(.system(size: 15))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer(minLength: 4)

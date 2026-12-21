@@ -25243,6 +25243,40 @@
           }
         }
       }
+    },
+    "Quick share": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick share"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件快传"
+          }
+        }
+      }
+    },
+    "LocalSend file share (port 53317)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalSend file share (port 53317)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalSend 文件快传（端口 53317）"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

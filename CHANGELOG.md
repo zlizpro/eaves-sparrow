@@ -50,7 +50,8 @@
 - 反馈修正（哥 16:11）：投屏入口从 tab 栏移到**右上角齿轮左侧**常驻按钮（airplayvideo 胶囊，点击切 `currentView = .cast`，投屏中带绿点；tab 栏恢复 5 个）；原来的「投屏中 tv 胶囊（点击停止）」合并进它
 - 反馈修正（哥 16:12）：投屏面板字号太小 → 全面放大：状态行 14/12pt、地址 11pt、卡片标题 15pt、副标题 12pt、时间 11pt、右列标签 13pt、提示 11pt；按钮 controlSize mini→small、picker/toggle small + 12pt；右列宽 300；面板内容实测到 y≈320/420 留有余量不裁切
 - 反馈修正（哥 16:14，协议下拉截图）：8 个组合要滚动、且含已废弃的 AirPlay 选项（UxPlay 不做后选了会静默重置）→ 精简为 4 项：DLNA / DLNA + Cast / DLNA + NVA / DLNA + Cast + NVA（protocolSelection setter 只调 setCast/setNVA）；AX 实测菜单项正好 4 个
-- 反馈修正（哥 16:17）：设置→投屏里的 LocalSend/文件传送项挪到 设置→**互传**：投屏页移除「文件传送」区块与「LocalSend 端口」行、说明改为纯投屏；互传页新增「LocalSend」区块（LocalSend 文件传送开关、LocalSend 端口 53317、地址、说明）。刘海投屏面板里的「文件传送」快捷开关保留
+- 反馈修正（哥 16:17）：设置→投屏里的 LocalSend/文件传送项挪到 设置→**互传**：投屏页移除「文件传送」区块与「LocalSend 端口」行、说明改为纯投屏；互传页新增「LocalSend」区块（LocalSend 文件传送开关、LocalSend 端口 53317、地址、说明）。
+- 反馈修正（哥 16:20）：① 刘海投屏面板去掉「文件传送」行，改在**文件架（收件箱 tab）右上角**加「文件快传」胶囊按钮（LocalSend 开关 + 绿点，紧邻「互传」二维码按钮）；② 投屏面板再放大：设备名 16pt、状态 13、地址 12、按钮 regular 13pt、卡片标题 17pt/副标题 13/times 12、标签 15pt、picker regular 13pt 宽 172、右列 326 宽、间距 4；实测内容止于 y≈320/420 不裁切
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
