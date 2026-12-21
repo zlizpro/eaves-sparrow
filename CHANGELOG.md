@@ -62,6 +62,7 @@
 - **C 设置补全（760bf9c）**：投屏设置页新增 强制独显（forceDedicatedGPU）/ 浏览器打开自动复制链接（webAutoCopy）/ 外部 mpv 路径（mpvPath）/ 网络接口 SSDP 区块（blockedInterfaces、additionalInterfaces，逗号分隔 + 应用）；AppModel 新增 `setInterfaceFilters(blocked:additional:)`。AX 实测新控件出现。
 - **D libmpv 打包（03d7334）**：`Vendor/CastResources/Frameworks/` 放 50 个 dylib 闭包（取自幕投 app 已改好 @loader_path 的 Frameworks，63M）；RunScript 阶段拷到 `Contents/Frameworks` 并 `install_name_tool -change <原路径> @rpath/libmpv.2.dylib`（同时处理 Debug 的 `Yanque.debug.dylib`）；rpath `@executable_path/../Frameworks` 已在 LD_RUNPATH_SEARCH_PATHS。验证：otool 显示 @rpath/libmpv.2.dylib；重启后 `libmpv initialized (client api 2.6)`；lsof 显示从 `.app/Contents/Frameworks/libmpv.2.dylib` 加载。
 - 余下仅有真机验证项（Google Cast 真机投 / NVA 真机 / 照片·音频·直播真机 / LocalSend 手机→檐雀 / 网页 /files 浏览器看）+ Developer ID 签名/公证（要发版才做）
+- 反馈（哥 16:35 验证通过）：文件架右上角三个胶囊顺序改为 **文件快传 · 互传 · 消息**（消息放互传后面）
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
