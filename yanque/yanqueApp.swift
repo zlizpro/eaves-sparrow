@@ -12,6 +12,7 @@ import KeyboardShortcuts
 import LyricsCore
 import Sparkle
 import SwiftUI
+import UserNotifications
 
 @main
 struct DynamicNotchApp: App {
@@ -77,6 +78,7 @@ struct DynamicNotchApp: App {
 }
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+    static weak var shared: AppDelegate?
     var statusItem: NSStatusItem?
     var windows: [String: NSWindow] = [:] // UUID -> NSWindow
     var viewModels: [String: YanqueViewModel] = [:] // UUID -> YanqueViewModel
@@ -436,6 +438,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppDelegate.shared = self
+        // 通知中心代理：前台也显示横幅 + 点击通知跳对应功能
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         Task { @MainActor in
             DesktopLyricsWindowController.shared.start()
             ClipboardMonitor.shared.start()
@@ -637,6 +642,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         previousScreens = NSScreen.screens
+    }
+
+    /// 打开刘海面板并切到指定 tab（通知点击等外部入口用）；3 秒后自动收起
+    @MainActor
+    func openNotch(view: NotchViews? = nil) {
+        if let view { coordinator.currentView = view }
+        var viewModel = self.vm
+        if Defaults[.showOnAllDisplays] {
+            let mouseLocation = NSEvent.mouseLocation
+            for screen in NSScreen.screens {
+                if screen.frame.contains(mouseLocation), let uuid = screen.displayUUID, let m = self.viewModels[uuid] {
+                    viewModel = m
+                    break
+                }
+            }
+        }
+        closeNotchTask?.cancel()
+        closeNotchTask = nil
+        viewModel.open()
+        closeNotchTask = Task { [weak viewModel] in
+            do {
+                try await Task.sleep(for: .seconds(3))
+                await MainActor.run { viewModel?.close() }
+            } catch { }
+        }
     }
 
     func playWelcomeSound() {

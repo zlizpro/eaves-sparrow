@@ -96,7 +96,7 @@ final class AppModel: ObservableObject {
     private func wireEngine(_ engine: PlaybackEngine, core: DLNACore) {
         engine.onEvent = { ev in
             if case .error(let message) = ev {
-                Notifier.notify(title: AppIdentity.name, body: message)
+                Notifier.notify(title: AppIdentity.name, body: message, target: .cast)
                 Task { @MainActor in AppModel.shared.retryLiveIfNeeded() }
             }
             Task { await core.ingest(ev) }
@@ -445,7 +445,7 @@ final class AppModel: ObservableObject {
                 self?.receiveFile(from: L.t("网页", "Web"), url: url, size: sz, source: "web")
                 Notifier.notify(title: AppIdentity.name,
                                 body: L.t("收到文件：\(url.lastPathComponent) → 檐雀收件箱",
-                                          "File received: \(url.lastPathComponent) → Inbox"))
+                                          "File received: \(url.lastPathComponent) → Inbox"), target: .inbox)
             }
         }
         router.onMessage = { [weak self] text in
@@ -473,11 +473,11 @@ final class AppModel: ObservableObject {
                 settings = store.settings
                 Log.shared.info("port changed \(s.port) → \(http.port) (saved)")
                 Notifier.notify(title: AppIdentity.name,
-                                body: L.t("端口 \(s.port) 被占用，已改用 \(http.port)", "Port \(s.port) is busy — switched to \(http.port)"))
+                                body: L.t("端口 \(s.port) 被占用，已改用 \(http.port)", "Port \(s.port) is busy — switched to \(http.port)"), target: .cast)
             } else {
                 Log.shared.error("HTTP server failed: \(error)")
                 addressText = L.t("启动失败: ", "Failed to start: ") + "\(error)"
-                Notifier.notify(title: AppIdentity.name, body: L.t("服务启动失败: ", "Failed to start: ") + "\(error)")
+                Notifier.notify(title: AppIdentity.name, body: L.t("服务启动失败: ", "Failed to start: ") + "\(error)", target: .cast)
                 return
             }
         }
@@ -613,7 +613,7 @@ final class AppModel: ObservableObject {
                 } else if cmd == "notifytest" {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                         Log.shared.info("debug: notifytest")
-                        Notifier.notify(title: AppIdentity.name, body: L.t("测试通知：投屏服务运行中", "Test notification: casting service is running"))
+                        Notifier.notify(title: AppIdentity.name, body: L.t("测试通知：投屏服务运行中", "Test notification: casting service is running"), target: .cast)
                     }
                 }
             }
@@ -696,7 +696,7 @@ final class AppModel: ObservableObject {
                 // Intel build ships without the (arm64-only) Go cast-receiver binary
                 Notifier.notify(title: AppIdentity.name,
                                 body: L.t("此版本不包含 Google Cast 接收器（仅 DLNA / NVA / 文件传送可用）",
-                                          "This build has no Google Cast receiver (DLNA / NVA / file transfer only)"))
+                                          "This build has no Google Cast receiver (DLNA / NVA / file transfer only)"), target: .cast)
                 Log.shared.info("Google Cast: cast-receiver binary not bundled in this build")
                 store.update { $0.castEnabled = false }
                 settings = store.settings
@@ -754,7 +754,7 @@ final class AppModel: ObservableObject {
         Log.shared.info("message received from=\(from) source=\(source) chars=\(text.count)")
         let preview = text.count > 200 ? String(text.prefix(200)) + "…" : text
         Notifier.notify(title: AppIdentity.name + " · " + L.t("来自 \(from) 的消息", "Message from \(from)"),
-                        body: preview)
+                        body: preview, target: .messages)
         MessageWindowController.shared.show()
     }
 
@@ -805,7 +805,7 @@ final class AppModel: ObservableObject {
                 self.saveMessages()
                 Notifier.notify(title: AppIdentity.name,
                                 body: L.t("已发送 \(names.count) 个文件到 \(device.alias)",
-                                          "Sent \(names.count) file(s) to \(device.alias)"))
+                                          "Sent \(names.count) file(s) to \(device.alias)"), target: .messages)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                     if self?.fileSendStatus?.contains("已发送") == true { self?.fileSendStatus = nil }
                 }
@@ -856,7 +856,7 @@ final class AppModel: ObservableObject {
             let mb = String(format: "%.1f", Double(bytes) / 1_048_576.0)
             Notifier.notify(title: AppIdentity.name,
                             body: L.t("收到 \(count) 个文件（\(from)，\(mb) MB）→ 檐雀收件箱",
-                                      "Received \(count) file(s) from \(from), \(mb) MB → Inbox"))
+                                      "Received \(count) file(s) from \(from), \(mb) MB → Inbox"), target: .inbox)
         }
         svc.onIncoming = { from, n in
             Log.shared.info("LocalSend: incoming \(n) file(s) from \(from)")
