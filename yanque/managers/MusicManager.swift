@@ -569,23 +569,23 @@ class MusicManager: ObservableObject {
         }
     }
     func openMusicApp() {
-        guard let bundleID = bundleIdentifier else {
-            print("Error: appBundleIdentifier is nil")
-            return
-        }
-
+        // 待机（没有媒体会话）时 bundleIdentifier 为 nil 或空串 → 回退到系统「音乐」
+        let bundleID: String
+        if let b = bundleIdentifier, !b.isEmpty { bundleID = b } else { bundleID = "com.apple.Music" }
         let workspace = NSWorkspace.shared
+        NSLog("[music] openMusicApp bundleID=%@", bundleID)
         if let appURL = workspace.urlForApplication(withBundleIdentifier: bundleID) {
             let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
             workspace.openApplication(at: appURL, configuration: configuration) { (app, error) in
                 if let error = error {
-                    print("Failed to launch app with bundle ID: \(bundleID), error: \(error)")
+                    NSLog("[music] Failed to launch app with bundle ID: %@, error: %@", bundleID, "\(error)")
                 } else {
-                    print("Launched app with bundle ID: \(bundleID)")
+                    NSLog("[music] Launched app with bundle ID: %@", bundleID)
                 }
             }
         } else {
-            print("Failed to find app with bundle ID: \(bundleID)")
+            NSLog("[music] Failed to find app with bundle ID: %@", bundleID)
         }
     }
 
