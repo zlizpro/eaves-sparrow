@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.1.2</title>
+            <pubDate>Mon, 21 Dec 2026 20:02:15 +0800</pubDate>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.1.2：发版脚本演练版（功能同 0.1.1）；新增一键发版脚本与 appcast 跳板自动同步]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.1.2/Yanque-0.1.2.zip" sparkle:edSignature="JZNJYHE0x/akY+hrOiENL3qmjgXvFwXRQ/YpCxzATbmRTZrXjlUXa2YCNJ2zznWLFmf/6VgXx0Eu8MUkoUqsAQ==" length="46668108" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.1.1</title>
             <pubDate>Mon, 21 Dec 2026 19:54:46 +0800</pubDate>
             <sparkle:version>2</sparkle:version>
