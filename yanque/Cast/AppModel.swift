@@ -1088,6 +1088,16 @@ final class AppModel: ObservableObject {
         if isRunning, playerKind == .mpv { softReloadEngine() }
     }
 
+    /// SSDP 网卡白/黑名单（接口名，例如 "utun3"）。
+    func setInterfaceFilters(blocked: [String], additional: [String]) {
+        let b = blocked.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let a = additional.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard b != store.settings.blockedInterfaces || a != store.settings.additionalInterfaces else { return }
+        store.update { $0.blockedInterfaces = b; $0.additionalInterfaces = a }
+        settings = store.settings
+        Log.shared.info("interfaces blocked=\(b) additional=\(a) (restart cast receiver to apply)")
+    }
+
     // MARK: - live playlist
 
     func reloadLive() {

@@ -17,6 +17,9 @@ struct CastSettings: View {
     @State private var portDraft: String = ""
     @State private var liveText: String = ""
     @State private var liveLoaded = false
+    @State private var mpvPathDraft: String = ""
+    @State private var blockedDraft: String = ""
+    @State private var additionalDraft: String = ""
 
     var body: some View {
         Form {
@@ -108,6 +111,18 @@ struct CastSettings: View {
                 Toggle("Hardware decoding (hwdec)", isOn: Binding(
                     get: { model.settings.hwdecEnabled },
                     set: { model.setHwdec($0) }))
+                Toggle("Force dedicated GPU", isOn: Binding(
+                    get: { model.settings.forceDedicatedGPU },
+                    set: { model.setForceDedicatedGPU($0) }))
+                Toggle("Auto-copy link when opening in browser", isOn: Binding(
+                    get: { model.settings.webAutoCopy },
+                    set: { model.setWebAutoCopy($0) }))
+                HStack {
+                    Text("External mpv path")
+                    TextField("Auto", text: $mpvPathDraft)
+                        .onSubmit { model.setMpvPath(mpvPathDraft) }
+                    Button("Apply") { model.setMpvPath(mpvPathDraft) }
+                }
             } header: {
                 Text("Playback")
             } footer: {
@@ -174,12 +189,39 @@ struct CastSettings: View {
                 Text("Port 0 = automatic. Web admin and messages window are shared with the cast services.")
                     .foregroundStyle(.secondary)
             }
+
+            Section {
+                HStack {
+                    Text("Blocked interfaces")
+                    TextField("e.g. utun0, awdl0", text: $blockedDraft)
+                }
+                HStack {
+                    Text("Additional interfaces")
+                    TextField("e.g. utun3", text: $additionalDraft)
+                }
+                HStack {
+                    Spacer()
+                    Button("Apply") {
+                        model.setInterfaceFilters(
+                            blocked: blockedDraft.split(separator: ",").map(String.init),
+                            additional: additionalDraft.split(separator: ",").map(String.init))
+                    }
+                }
+            } header: {
+                Text("Network interfaces (SSDP)")
+            } footer: {
+                Text("Comma-separated interface names. Restart the cast receiver to apply.")
+                    .foregroundStyle(.secondary)
+            }
         }
         .onAppear {
             nameDraft = model.friendlyName
             portDraft = model.settings.port == 0 ? "" : String(model.settings.port)
             liveText = (try? String(contentsOf: LivePlaylist.fileURL, encoding: .utf8)) ?? ""
             liveLoaded = true
+            mpvPathDraft = model.settings.mpvPath
+            blockedDraft = model.settings.blockedInterfaces.joined(separator: ", ")
+            additionalDraft = model.settings.additionalInterfaces.joined(separator: ", ")
             model.reloadLive()
         }
         .onChange(of: model.friendlyName) { _, new in
