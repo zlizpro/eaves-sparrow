@@ -25328,6 +25328,40 @@
           }
         }
       }
+    },
+    "Fixed upload page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed upload page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定上传页（免扫码）"
+          }
+        }
+      }
+    },
+    "A one-time link valid for 15 minutes; the server stops after 15 minutes of inactivity. Files land in the shelf (Inbox folder) and can be pulled from the phone page. The fixed upload page (cast port /files) serves the same page without scanning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A one-time link valid for 15 minutes; the server stops after 15 minutes of inactivity. Files land in the shelf (Inbox folder) and can be pulled from the phone page. The fixed upload page (cast port /files) serves the same page without scanning."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次性链接 15 分钟无活动自动关闭；文件落进搁架（Inbox 目录），手机页面也能下载 Mac 上的文件。固定上传页（投屏端口 /files）免扫码显示同一个页面。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

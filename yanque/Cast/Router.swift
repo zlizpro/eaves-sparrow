@@ -74,8 +74,8 @@ final class Router {
             // Advanced setting page (FAQ + JSON config editor + logs), like Macast's http://127.0.0.1:<port>/
             return WebAdmin.page()
         case ("GET", "/files"):
-            // Web upload page for phones (browser → ~/Downloads/幕投/) — complements the LocalSend receiver
-            return WebAdmin.filesPage()
+            // 统一网页上传页：复用扫码网页传的页面（檐雀 · 传到这台 Mac），接口走本端口免 token 的 /api/*
+            return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: TransferWebPage.html)
         default:
             break
         }
@@ -88,6 +88,18 @@ final class Router {
         }
         if req.method == "POST", req.path == "/api/files/upload" {
             return handleFileUpload(req)
+        }
+        if req.method == "POST", req.path == "/api/upload" {
+            return handlePageUpload(req)
+        }
+        if req.method == "GET", req.path == "/api/files" {
+            return handleInboxFiles()
+        }
+        if req.method == "GET", req.path.hasPrefix("/api/download/") {
+            return handleInboxDownload(req)
+        }
+        if req.method == "GET", req.path == "/api/ping" {
+            return WebAdmin.jsonResponse(["ok": true])
         }
         if req.method == "POST", req.path == "/api/message" {
             return handleMessage(req)
@@ -150,6 +162,75 @@ final class Router {
         guard FileInbox.save(body: req.body, bodyFile: req.bodyFile, to: dest) else {
             return WebAdmin.jsonResponse(["ok": false, "error": "save failed"], status: 500)
         }
+        Log.shared.info("web upload: \(dest.lastPathComponent) (\(size) B) from \(req.peerIP) → \(FileInbox.dir.path)")
+        onFileReceived?(dest)
+        return WebAdmin.jsonResponse(["ok": true, "file": dest.lastPathComponent, "size": size])
+    }
+
+
+    // MARK: - 免 token 的网页上传接口（与扫码网页传共用页面/收件箱）
+
+    /// 收件箱（今天的 Inbox 目录）里的文件，按修改时间新→旧排序。
+    private func inboxFiles() -> [(name: String, url: URL, size: Int64)] {
+        let fm = FileManager.default
+        let dir = FileInbox.dir
+        guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { return [] }
+        var out: [(name: String, url: URL, size: Int64, mdate: Date)] = []
+        for n in names where !n.hasPrefix(".") {
+            let u = dir.appendingPathComponent(n)
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: u.path, isDirectory: &isDir), !isDir.boolValue else { continue }
+            let attrs = try? fm.attributesOfItem(atPath: u.path)
+            let size = (attrs?[.size] as? Int64) ?? 0
+            let mdate = (attrs?[.modificationDate] as? Date) ?? Date.distantPast
+            out.append((n, u, size, mdate))
+        }
+        out.sort { $0.mdate > $1.mdate }
+        return out.map { ($0.name, $0.url, $0.size) }
+    }
+
+    /// GET /api/files → {"files":[{"id":name,"name":name,"size":n}]}
+    private func handleInboxFiles() -> HTTPResponse {
+        let list = inboxFiles().map { ["id": $0.name, "name": $0.name, "size": $0.size] as [String: Any] }
+        let data = (try? JSONSerialization.data(withJSONObject: ["files": list])) ?? Data("{\"files\":[]}".utf8)
+        return HTTPResponse(status: 200, contentType: "application/json; charset=utf-8", body: String(decoding: data, as: UTF8.self))
+    }
+
+    /// GET /api/download/<id> → 下发收件箱里的文件
+    private func handleInboxDownload(_ req: HTTPRequest) -> HTTPResponse {
+        let raw = String(req.path.dropFirst("/api/download/".count))
+        let name = raw.removingPercentEncoding ?? raw
+        guard let f = inboxFiles().first(where: { $0.name == name }),
+              let data = try? Data(contentsOf: f.url) else {
+            return HTTPResponse(status: 404, contentType: "text/plain", body: "Not Found")
+        }
+        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~")
+        let encName = f.name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "file"
+        return HTTPResponse(status: 200,
+                            headers: ["Content-Type": "application/octet-stream",
+                                      "Content-Disposition": "attachment; filename*=UTF-8''\(encName)"],
+                            body: data)
+    }
+
+    /// POST /api/upload?name=<fileName> → 与 /api/files/upload 相同落盘逻辑（页面用 /api/upload）
+    private func handlePageUpload(_ req: HTTPRequest) -> HTTPResponse {
+        guard let resp = saveUpload(req) else {
+            return WebAdmin.jsonResponse(["ok": false, "error": "save failed"], status: 500)
+        }
+        return resp
+    }
+
+    /// 把请求 body 存进收件箱（流式 bodyFile 直接移动）
+    private func saveUpload(_ req: HTTPRequest) -> HTTPResponse? {
+        let name = WebAdmin.queryValue(req.query, "name")
+        let dest = FileInbox.uniqueURL(for: name.isEmpty ? "file" : name)
+        var size = Int64(req.body.count)
+        if let bf = req.bodyFile,
+           let attrs = try? FileManager.default.attributesOfItem(atPath: bf.path),
+           let n = attrs[.size] as? Int64 {
+            size = n
+        }
+        guard FileInbox.save(body: req.body, bodyFile: req.bodyFile, to: dest) else { return nil }
         Log.shared.info("web upload: \(dest.lastPathComponent) (\(size) B) from \(req.peerIP) → \(FileInbox.dir.path)")
         onFileReceived?(dest)
         return WebAdmin.jsonResponse(["ok": true, "file": dest.lastPathComponent, "size": size])

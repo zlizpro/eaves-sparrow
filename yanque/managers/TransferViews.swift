@@ -169,10 +169,24 @@ struct TransferSettings: View {
                     }
                     .padding(.vertical, 4)
                 }
+                if !fixedWebURL.isEmpty {
+                    LabeledContent("Fixed upload page") {
+                        HStack(spacing: 8) {
+                            Text(fixedWebURL)
+                                .font(.system(.body, design: .monospaced))
+                                .textSelection(.enabled)
+                            Button("Copy") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(fixedWebURL, forType: .string)
+                            }
+                            .controlSize(.small)
+                        }
+                    }
+                }
             } header: {
                 Text("QR web transfer")
             } footer: {
-                Text("A one-time link valid for 15 minutes; the server stops after 15 minutes of inactivity. Files land in the shelf (Inbox folder) and can be pulled from the phone page.")
+                Text("A one-time link valid for 15 minutes; the server stops after 15 minutes of inactivity. Files land in the shelf (Inbox folder) and can be pulled from the phone page. The fixed upload page (cast port /files) serves the same page without scanning.")
                     .foregroundStyle(.secondary)
             }
 
@@ -198,5 +212,13 @@ struct TransferSettings: View {
             }
         }
         .navigationTitle("Transfer")
+    }
+
+    /// 固定网页上传地址（投屏端口 /files，无需扫码，与扫码页同一个页面）
+    private var fixedWebURL: String {
+        guard castModel.isRunning, castModel.castPort > 0 else { return "" }
+        let host = castModel.addressText.split(separator: ":").first.map(String.init) ?? ""
+        guard !host.isEmpty else { return "" }
+        return "http://\(host):\(castModel.castPort)/files"
     }
 }
