@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.8（2026-12-21 文件传送弹消息窗口）
+- 收到文件（手机网页传 / LocalSend）时弹出消息窗口（文件卡片可打开 / 访达）
+- 发送文件成功（LocalSend 发出）时也弹出消息窗口
+- 版本 0.1.8 / build 9（含 0.1.7 通知点击跳转）
+
 ## v0.1.7（2026-12-21 通知点击打开对应功能）
 - 设置 UNUserNotificationCenter delegate（之前没设：点击通知只激活 App、不会跳转）
 - 通知带 `yanqueTarget`：收到文件（网页/手机/LocalSend）→ 刘海「文件架」tab；消息/已发送文件 → 消息窗口；投屏相关（引擎错误/端口切换/启动失败/无 Cast 接收器/测试通知）→ 刘海「投屏」面板

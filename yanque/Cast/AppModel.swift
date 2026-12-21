@@ -741,6 +741,8 @@ final class AppModel: ObservableObject {
         if messages.count > 100 { messages.removeFirst(messages.count - 100) }
         saveMessages()
         Log.shared.info("file message: \(url.lastPathComponent) (\(size) B) from=\(from) source=\(source)")
+        // 收到文件：弹出消息窗口（文件卡片可「打开 / 访达」）
+        MessageWindowController.shared.show()
         // [yanque] 收到的文件也放进搁架（与 T1 扫码网页传同一落点）
         if let bookmark = try? Bookmark(url: url).data {
             ShelfStateViewModel.shared.add([ShelfItem(kind: .file(bookmark: bookmark), isTemporary: false)])
@@ -803,6 +805,8 @@ final class AppModel: ObservableObject {
                 }
                 if self.messages.count > 100 { self.messages.removeFirst(self.messages.count - 100) }
                 self.saveMessages()
+                // 发送文件：弹出消息窗口（文件卡片可「打开 / 访达」）
+                MessageWindowController.shared.show()
                 Notifier.notify(title: AppIdentity.name,
                                 body: L.t("已发送 \(names.count) 个文件到 \(device.alias)",
                                           "Sent \(names.count) file(s) to \(device.alias)"), target: .messages)
