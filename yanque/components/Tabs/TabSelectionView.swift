@@ -20,7 +20,7 @@ let tabs = [
     TabModel(label: "Clipboard", icon: "doc.on.clipboard", view: .clipboard),
     TabModel(label: "Todo", icon: "checklist", view: .todo),
     TabModel(label: "Notes", icon: "pencil.line", view: .notes),
-    TabModel(label: "Cast", icon: "tv", view: .cast)
+    TabModel(label: "Cast", icon: "airplayvideo", view: .cast)
 ]
 
 struct TabSelectionView: View {

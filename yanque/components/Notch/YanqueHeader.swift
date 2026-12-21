@@ -65,7 +65,7 @@ struct YanqueHeader: View {
                                     .fill(.black)
                                     .frame(width: 30, height: 30)
                                     .overlay {
-                                        Image(systemName: "tv")
+                                        Image(systemName: "airplayvideo")
                                             .foregroundColor(.white)
                                             .padding()
                                             .imageScale(.medium)

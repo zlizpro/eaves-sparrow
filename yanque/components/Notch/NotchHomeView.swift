@@ -392,6 +392,7 @@ struct NotchHomeView: View {
     @ObservedObject var webcamManager = WebcamManager.shared
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = YanqueViewCoordinator.shared
+    @ObservedObject var castModel = AppModel.shared
     let albumArtNamespace: Namespace.ID
 
     var body: some View {
@@ -410,7 +411,13 @@ struct NotchHomeView: View {
 
     private var mainContent: some View {
         HStack(alignment: .top, spacing: (shouldShowCamera && Defaults[.showCalendar]) ? 10 : 15) {
-            MusicPlayerView(albumArtNamespace: albumArtNamespace)
+            if castModel.nowPlaying != nil {
+                CastHomePlayerView()
+                    .padding(.leading, 6)
+                    .padding(.trailing, 6)
+            } else {
+                MusicPlayerView(albumArtNamespace: albumArtNamespace)
+            }
 
             if Defaults[.showCalendar] {
                 CalendarView()

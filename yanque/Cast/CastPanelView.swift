@@ -255,3 +255,111 @@ struct CastPanelView: View {
         )
     }
 }
+
+
+// MARK: - 主页投屏播放卡（投屏期间替换音乐播放器）
+
+struct CastHomePlayerView: View {
+    @ObservedObject private var model = AppModel.shared
+
+    var body: some View {
+        if let np = model.nowPlaying {
+            HStack(spacing: 14) {
+                cover
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "airplayvideo")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text(np.title.isEmpty ? L.t("正在投屏", "Casting") : np.title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(np.transportLabel)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                    Text(np.source)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                    if model.photoMode && model.photoCount > 0 {
+                        HStack(spacing: 8) {
+                            Button(L.t("◀ 上一张", "◀ Prev")) { model.photoStep(-1) }
+                            Button(L.t("下一张 ▶", "Next ▶")) { model.photoStep(1) }
+                            Button(model.photoAuto ? L.t("⏸ 轮播中", "⏸ Slideshow") : L.t("▶ 自动轮播", "▶ Slideshow")) {
+                                model.togglePhotoAuto()
+                            }
+                            Spacer()
+                            Text("\(model.photoIndex + 1) / \(model.photoCount)")
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                        .controlSize(.small)
+                    } else {
+                        // 进度条（只读）
+                        GeometryReader { geo in
+                            let frac = np.duration > 0 ? min(max(np.position / np.duration, 0), 1) : 0
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.18)).frame(height: 5)
+                                Capsule().fill(Color.white.opacity(0.85)).frame(width: max(4, geo.size.width * frac), height: 5)
+                            }
+                            .frame(maxHeight: .infinity, alignment: .center)
+                        }
+                        .frame(height: 12)
+                        HStack {
+                            Text(formatTime(np.position))
+                            Spacer()
+                            Text(formatTime(np.duration))
+                        }
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.55))
+                    }
+                    Spacer(minLength: 0)
+                    HStack(spacing: 8) {
+                        Button {
+                            model.togglePlayPause()
+                        } label: {
+                            Label(np.transport == .playing ? L.t("暂停", "Pause") : L.t("播放", "Play"),
+                                  systemImage: np.transport == .playing ? "pause.fill" : "play.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.white.opacity(0.18))
+                        .foregroundStyle(.white)
+                        Button {
+                            model.stopPlayback()
+                        } label: {
+                            Label(L.t("停止", "Stop"), systemImage: "stop.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.white.opacity(0.5))
+                        .foregroundStyle(.white.opacity(0.85))
+                        Spacer(minLength: 0)
+                    }
+                    .controlSize(.regular)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var cover: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 13)
+                .fill(Color.white.opacity(0.08))
+            if model.audioMode, let c = model.audioCover {
+                Image(nsImage: c)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 128, height: 128)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+            } else {
+                Image(systemName: "airplayvideo")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .frame(width: 128, height: 128)
+    }
+}

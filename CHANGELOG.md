@@ -47,6 +47,7 @@
 - pbxproj：CastPanelView.swift 入 Cast group + Sources（FA70…1051/2051）
 - 实测：AX 确认 6 tab + 投屏面板全部元素；DLNA 播放状态卡片显示「檐雀 / 来自 DLNA · 127.0.0.1 · 已暂停 / 0:00:05 / 0:00:30 / 播放·停止」；空闲态「等待投屏…」
 - 调试注意：测试脚本 axdump 原 80 节点上限会被播放窗吃光 → 提到 600 节点；30s 测试片播完即 EOF，截图宜在 Pause 状态下截
+- 反馈修正（哥 16:07）：投屏 tab 图标 `tv` 显示器形状不好认 → 换 `airplayvideo`（顶栏「投屏中」胶囊同步）；**主页（home tab）在投屏播放期间直接显示投屏播放卡** `CastHomePlayerView`（封面占位或音频封面 / 标题 / 状态 / 来源 / 进度条+时间 或 照片控制 / 播放·停止）替代「No lyrics 0:00」音乐占位；NotchHomeView 在 `castModel.nowPlaying != nil` 时切换
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
