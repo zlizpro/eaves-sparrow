@@ -39,7 +39,7 @@
 - 落盘：`Application Support/Yanque/Inbox/yyyy-MM-dd/<name>`（沙盒容器内）
 - DEBUG 探针 `YANQUE_TRANSFER_PROBE=1`：起会话打印 `TRANSFER_URL`，60s 后打印 `TRANSFER_RECEIVED`
 - 实测（python 模拟手机）：页面 200；坏 token 403；上传 200 → 出现在 `/api/files`（搁架写入）→ 下载 50B 完全一致；LAN IP（192.168.0.114）路径同样 200；UI：收件箱出现 测试文件.txt + 互传按钮；按互传 → 二维码被 Vision 解码为 `http://192.168.0.114:60494/?t=…`；设置→互传页中文正常
-- 待真机：鸿蒙浏览器扫码实测（同 Wi-Fi）；进度显示目前只在刘海面板/设置页
+- 真机验证（2026-12-21）：鸿蒙手机（同 Wi-Fi）扫码打开页面 → 选文件 → 传成功，搁架出现文件 ✓（验收通过）；进度显示目前只在刘海面板/设置页
 
 ### 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗，2026-12-21）
 - 新文件 `managers/DesktopLyricsWindowController.swift`：无边框透明悬浮窗（.floating / canJoinAllSpaces），600×110 窗口内居中一个**贴合文字的黑色圆角胶囊**（radius = 字号/2，黑 62%）
