@@ -30,6 +30,9 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
+### 主页默认槽位（2026-12-21）
+- `MusicControlButton.defaultLayout`: 空/⏮/⏸/⏭/空 → **收藏 · 上一首 · 播放暂停 · 下一首 · 循环**（5 键 184pt 与槽位区宽一致）；仍可在 设置 → 媒体 → 媒体控制 的槽位面板拖拽改（shuffle / repeat / volume / favorite / ±15s）
+
 ### 主页布局重设计（2026-12-21）
 - `MusicControlsView` 重构为单一 GeometryReader 三段式：**顶行** 歌名/歌手（左）+ 播放槽位按钮（右对齐，槽位区宽 184）→ **歌词三行** → **进度条（含时间）**
 - 修复：播放按钮 ⏮⏸⏭ 原来压在进度条上（GeometryReader 溢出 + slotToolbar 居中）→ 槽位改到右上角；底部时间贴边被裁 → 压紧 padding（顶 4、VStack 间距 4、行高=字号+5）
