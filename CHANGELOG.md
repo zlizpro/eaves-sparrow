@@ -30,6 +30,16 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
+### 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗，2026-12-21）
+- 新文件 `managers/DesktopLyricsWindowController.swift`：无边框透明悬浮窗（.floating / canJoinAllSpaces），600×110 窗口内居中一个**贴合文字的黑色圆角胶囊**（radius = 字号/2，黑 62%）
+- **当前行粗体 + 逐字/整行进度填充**：优先用 LRC timetag（`line.attachments.timetag.tags` 的 index/time 插值）；没有 timetag 就按「本行开始 → 下一行开始」线性填充；已唱部分用封面主色（playerColorTinting）或白色，未唱部分 45% 白
+- 下一行小字（可关）；无歌词/未播放时整窗透明（不画空黑条）
+- 交互：整窗可拖拽（isMovableByWindowBackground），移动后存屏幕比例 lyricsDesktopXFactor/YFactor；鼠标划过隐藏（onHover → opacity 0）；截屏隐藏（sharingType = .none）；「重置位置」按钮
+- 设置→歌词→「桌面逐行歌词」区：开关、字号 18/24/30/36、显示下一行、鼠标划过时隐藏、在屏幕录制中隐藏、重置位置；菜单栏菜单加「桌面逐行歌词」开关
+- Defaults：lyricsDesktopEnabled(false) / FontSize(24) / ShowNext(true) / MouseHide(true) / HideInScreenShot(true) / XFactor(0.5) / YFactor(0.16)
+- 实测：demo 连续 4 帧亮列占比 0.52 → 0.64 → 0.98 → 换行 0.02（逐字填充推进）；胶囊 alpha bbox ≈193×77pt；设置页全中文
+- 踩坑：窗口默认出现在屏幕下方居中，鼠标光标若恰在窗内 → onHover 立即触发隐藏、整窗透明（不是渲染问题）；screencapture 抓不到是 sharingType=.none 生效
+
 ### 主页默认槽位（2026-12-21）
 - `MusicControlButton.defaultLayout`: 空/⏮/⏸/⏭/空 → **收藏 · 上一首 · 播放暂停 · 下一首 · 循环**（5 键 184pt 与槽位区宽一致）；仍可在 设置 → 媒体 → 媒体控制 的槽位面板拖拽改（shuffle / repeat / volume / favorite / ±15s）
 

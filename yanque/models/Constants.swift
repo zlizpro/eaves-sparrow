@@ -143,6 +143,15 @@ extension Defaults.Keys {
     /// 本地 LRC 目录（security-scoped bookmark）+ 显示名
     static let lyricsLocalFolderBookmark = Key<Data>("lyricsLocalFolderBookmark", default: Data())
     static let lyricsLocalFolderName = Key<String>("lyricsLocalFolderName", default: "")
+    /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
+    static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
+    static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 24)
+    static let lyricsDesktopShowNext = Key<Bool>("lyricsDesktopShowNext", default: true)
+    static let lyricsDesktopMouseHide = Key<Bool>("lyricsDesktopMouseHide", default: true)
+    static let lyricsDesktopHideInScreenShot = Key<Bool>("lyricsDesktopHideInScreenShot", default: true)
+    /// 窗口中心位置（相对屏幕 visibleFrame 的 0…1 比例）
+    static let lyricsDesktopXFactor = Key<Double>("lyricsDesktopXFactor", default: 0.5)
+    static let lyricsDesktopYFactor = Key<Double>("lyricsDesktopYFactor", default: 0.16)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout

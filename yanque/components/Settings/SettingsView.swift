@@ -772,6 +772,7 @@ struct LyricsSettings: View {
     @Default(.lyricsUseKugou) var useKugou
     @Default(.lyricsUseLRCLIB) var useLRCLIB
     @Default(.lyricsLocalFolderName) var localFolderName
+    @Default(.lyricsDesktopFontSize) var desktopFontSize
     @State private var cacheCount = LyricsManager.diskCacheCount()
     @State private var manualTitle = ""
     @State private var manualArtist = ""
@@ -866,6 +867,35 @@ struct LyricsSettings: View {
                 Text("Manual search")
             } footer: {
                 Text("Search lyrics online and pick one to apply to the current song.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Defaults.Toggle(key: .lyricsDesktopEnabled) {
+                    Text("Desktop lyrics window")
+                }
+                Picker("Desktop lyrics font size", selection: $desktopFontSize) {
+                    Text("18").tag(18.0)
+                    Text("24").tag(24.0)
+                    Text("30").tag(30.0)
+                    Text("36").tag(36.0)
+                }
+                Defaults.Toggle(key: .lyricsDesktopShowNext) {
+                    Text("Show next line")
+                }
+                Defaults.Toggle(key: .lyricsDesktopMouseHide) {
+                    Text("Hide when mouse passes")
+                }
+                Defaults.Toggle(key: .lyricsDesktopHideInScreenShot) {
+                    Text("Hide from screen recording")
+                }
+                Button("Reset position") {
+                    DesktopLyricsWindowController.shared.resetPosition()
+                }
+            } header: {
+                Text("Desktop lyrics")
+            } footer: {
+                Text("A floating karaoke lyrics bar on the desktop: drag to move, the current line fills as it plays.")
                     .foregroundStyle(.secondary)
             }
 

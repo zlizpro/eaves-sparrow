@@ -17,6 +17,7 @@ import SwiftUI
 struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Default(.menubarIcon) var showMenuBarIcon
+    @Default(.lyricsDesktopEnabled) var desktopLyricsEnabled
     @Environment(\.openWindow) var openWindow
 
     let updaterController: SPUStandardUpdaterController
@@ -41,6 +42,7 @@ struct DynamicNotchApp: App {
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             CheckForUpdatesView(updater: updaterController.updater)
+            Toggle("Desktop lyrics", isOn: $desktopLyricsEnabled)
             Divider()
             Button("重启檐雀") {
                 ApplicationRelauncher.restart()
@@ -395,6 +397,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Task { @MainActor in
+            DesktopLyricsWindowController.shared.start()
+        }
         #if DEBUG
         if runLyricsProbeIfRequested() { return }
         runLyricsDemoIfRequested()
