@@ -9,6 +9,7 @@ import AVFoundation
 import Combine
 import Defaults
 import KeyboardShortcuts
+import LyricsCore
 import Sparkle
 import SwiftUI
 
@@ -287,7 +288,50 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.alphaValue = 1
     }
 
+    #if DEBUG
+    /// 开发探针：YANQUE_LYRICS_PROBE="[lrclib:]标题|歌手|时长秒" → 打印解析结果后退出
+    private func runLyricsProbeIfRequested() -> Bool {
+        guard let spec = ProcessInfo.processInfo.environment["YANQUE_LYRICS_PROBE"] else { return false }
+        var parts = spec.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        var lrclibOnly = false
+        if parts.first == "lrclib" {
+            lrclibOnly = true
+            parts.removeFirst()
+        }
+        let title = parts.count > 0 ? parts[0] : ""
+        let artist = parts.count > 1 ? parts[1] : ""
+        let dur = parts.count > 2 ? (Double(parts[2]) ?? 0) : 0
+        Task { @MainActor in
+            let mgr = LyricsManager.shared
+            if lrclibOnly {
+                mgr.searchLRCLIBOnly(title: title, artist: artist, duration: dur)
+            } else {
+                mgr.search(title: title, artist: artist, duration: dur)
+            }
+            var waited = 0.0
+            while mgr.isLoading && waited < 15 {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                waited += 0.2
+            }
+            if let lrc = mgr.lyrics {
+                print("LYRICSPROBE source=\(mgr.source) lines=\(lrc.lines.count) ti=\(lrc.idTags[.title] ?? "-") ar=\(lrc.idTags[.artist] ?? "-")")
+                for line in lrc.lines.prefix(8) {
+                    print(String(format: "  %7.2f  %@", line.position, line.content))
+                }
+                print("LYRICSPROBE_OK")
+            } else {
+                print("LYRICSPROBE_NONE source=\(mgr.source)")
+            }
+            exit(0)
+        }
+        return true
+    }
+    #endif
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if runLyricsProbeIfRequested() { return }
+        #endif
 
         NotificationCenter.default.addObserver(
             self,

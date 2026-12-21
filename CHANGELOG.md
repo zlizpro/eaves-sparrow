@@ -23,6 +23,13 @@
 - 实现：`helpers/LanguageManager.swift` + Defaults key `appLanguage`（默认 `system`）；`App.init` / `applicationWillFinishLaunching` 写入或清除 `AppleLanguages`；`Localizable.xcstrings` 补 7 条新文案（en + zh-Hans）
 - 中文翻译补齐：上游 78 条 zh-Hans 值=英文的条目补译 + 8 条 catalog 缺失 key（剪贴板/待办/笔记/传输/登录时启动/启用镜像/播放器着色/檐雀团队署名）+ 术语统一（Notch→刘海、Sneak Peek→速览）+ `Launch at login` 改用 LocalizedStringKey（LaunchAtLogin 包 `some StringProtocol` 重载不本地化）
 
-### 歌词（规划中）
+### 歌词数据层（D1，2026-12-21）
+- Vendored **LyricsKit v0.11.3**（MPL-2.0）到 `Vendor/LyricsKit`（改动见 `Vendor/LyricsKit/PATCHES.md`：全局 `Regex(...)` → `try! Regex(...)`，适配 Swift 6 工具链；不改其他逻辑）
+- provider 存活实测：**netease ✅ / qq ✅ / kugou ✅**（中文歌好）、**gecimi ❌ / syair ❌**（已停用不接）
+- `managers/LyricsManager.swift`：多 provider 并行搜索（2.5s 窗口）→ 选歌优先 `isMatched()`（歌名+歌手匹配），否则 quality ≥ 0.65（NaN 记 0）→ 无结果走 **lrclib.net** 兜底（`/api/search`，取时长最接近的 syncedLyrics）→ LRC 解析（`Lyrics(_:)`）+ 内存缓存（100 条）
+- DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
+- 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
+
+### 歌词（后续）
 - 现状：Boring Notch 自带单行 Marquee 同步歌词（`enableLyrics`，Beta）
-- 计划 P1/P2：引入 LyricsKit（MPL-2.0）多 provider 数据层 + 自研 SwiftUI 滚动歌词视图（逐行高亮 + 自动跟随 + 拼音可选）
+- D2：`NotchLyricsView` 多行同步（当前行高亮 + 自动滚动）挂进主页歌词区，时间源接 NowPlayingController
