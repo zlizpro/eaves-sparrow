@@ -109,13 +109,87 @@ final class TodoManager: ObservableObject {
         await reload()
     }
 
-    /// 快速添加一条待办（默认列表 = 系统「默认提醒事项列表」）
+    /// 从输入里解析提醒时间：「明天 9:00」「今天 18:30」「后天 8:00」「12/25 9:00」「12月25日 9:00」；
+    /// 只写「9:00」= 今天该时刻（已过则明天）。返回清理后的标题 + 提醒时间。
+    static func parseDue(from raw: String) -> (title: String, due: Date?) {
+        let cal = Calendar.current
+        let now = Date()
+        var work = raw
+
+        func regex(_ p: String) -> NSRegularExpression? { try? NSRegularExpression(pattern: p) }
+        func groups(_ m: NSTextCheckingResult, _ s: String) -> [String] {
+            (0..<m.numberOfRanges).map { i in
+                guard let r = Range(m.range(at: i), in: s) else { return "" }
+                return String(s[r])
+            }
+        }
+        func clean(_ m: NSTextCheckingResult, _ s: String) -> String {
+            guard let r = Range(m.range, in: s) else { return s }
+            return s.replacingCharacters(in: r, with: " ")
+                .replacingOccurrences(of: "  ", with: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        // 1) 今天/明天/后天/大后天 [HH:mm]
+        if let re = regex("(今天|明天|后天|大后天)\\s*(?:(\\d{1,2})[:：](\\d{2}))?"),
+           let m = re.firstMatch(in: work, range: NSRange(work.startIndex..., in: work)) {
+            let g = groups(m, work)
+            let days: Int
+            switch g[1] {
+            case "今天": days = 0
+            case "明天": days = 1
+            case "后天": days = 2
+            default: days = 3
+            }
+            let h = min(Int(g[2]) ?? 9, 23)
+            let mi = min(Int(g[3]) ?? 0, 59)
+            var d = cal.date(byAdding: .day, value: days, to: cal.startOfDay(for: now)) ?? now
+            d = cal.date(bySettingHour: h, minute: mi, second: 0, of: d) ?? d
+            work = clean(m, work)
+            return (work.isEmpty ? L.t("待办", "To-do") : work, d)
+        }
+
+        // 2) M/d 或 M月d日 [HH:mm]
+        if let re = regex("(\\d{1,2})[月/](\\d{1,2})[日号]?\\s*(?:(\\d{1,2})[:：](\\d{2}))?"),
+           let m = re.firstMatch(in: work, range: NSRange(work.startIndex..., in: work)) {
+            let g = groups(m, work)
+            let mo = Int(g[1]) ?? 1, dy = Int(g[2]) ?? 1
+            let h = min(Int(g[3]) ?? 9, 23), mi = min(Int(g[4]) ?? 0, 59)
+            var comp = cal.dateComponents([.year], from: now)
+            comp.month = mo; comp.day = dy; comp.hour = h; comp.minute = mi; comp.second = 0
+            if let d = cal.date(from: comp) {
+                work = clean(m, work)
+                return (work.isEmpty ? L.t("待办", "To-do") : work, d)
+            }
+        }
+
+        // 3) 只有 HH:mm
+        if let re = regex("(?:^|\\s)(\\d{1,2})[:：](\\d{2})(?=\\s|$)"),
+           let m = re.firstMatch(in: work, range: NSRange(work.startIndex..., in: work)) {
+            let g = groups(m, work)
+            let h = min(Int(g[1]) ?? 0, 23), mi = min(Int(g[2]) ?? 0, 59)
+            var d = cal.date(bySettingHour: h, minute: mi, second: 0, of: now) ?? now
+            if d <= now { d = cal.date(byAdding: .day, value: 1, to: d) ?? d }
+            work = clean(m, work)
+            return (work.isEmpty ? L.t("待办", "To-do") : work, d)
+        }
+
+        let t = work.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (t, nil)
+    }
+
+    /// 快速添加一条待办（默认列表 = 系统「默认提醒事项列表」）；带时间则写 dueDate + EKAlarm 提醒
     @discardableResult
-    func add(_ title: String) -> Bool {
+    func add(_ rawTitle: String) -> Bool {
+        let (title, due) = Self.parseDue(from: rawTitle)
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, hasAccess else { return false }
         let r = EKReminder(eventStore: store)
         r.title = t
+        if let due {
+            r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: due)
+            r.alarms = [EKAlarm(absoluteDate: due)]
+        }
         guard let cal = store.defaultCalendarForNewReminders() ?? store.calendars(for: .reminder).first else {
             return false
         }
@@ -125,6 +199,7 @@ final class TodoManager: ObservableObject {
         } catch {
             return false
         }
+        NSLog("[todo] added title=%@ due=%@", t, due.map { "\($0)" } ?? "nil")
         Task { await reload() }
         return true
     }

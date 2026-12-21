@@ -86,6 +86,8 @@
 		FA6000000000000000000012 /* TransferWebPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000002 /* TransferWebPage.swift */; };
 		FA6000000000000000000013 /* TransferSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000003 /* TransferSession.swift */; };
 		FA9000000000000000002001 /* ClipboardMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001001 /* ClipboardMonitor.swift */; };
+		FA9000000000000000002005 /* QuickNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001005 /* QuickNoteStore.swift */; };
+		FA9000000000000000002006 /* NotesViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001006 /* NotesViews.swift */; };
 		FA9000000000000000002003 /* TodoManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001003 /* TodoManager.swift */; };
 		FA9000000000000000002004 /* TodoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001004 /* TodoViews.swift */; };
 		FA9000000000000000002002 /* ClipboardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001002 /* ClipboardViews.swift */; };
@@ -304,6 +306,8 @@
 		FA6000000000000000000002 /* TransferWebPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferWebPage.swift; sourceTree = "<group>"; };
 		FA6000000000000000000003 /* TransferSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSession.swift; sourceTree = "<group>"; };
 		FA9000000000000000001001 /* ClipboardMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardMonitor.swift; sourceTree = "<group>"; };
+		FA9000000000000000001005 /* QuickNoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNoteStore.swift; sourceTree = "<group>"; };
+		FA9000000000000000001006 /* NotesViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesViews.swift; sourceTree = "<group>"; };
 		FA9000000000000000001003 /* TodoManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoManager.swift; sourceTree = "<group>"; };
 		FA9000000000000000001004 /* TodoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoViews.swift; sourceTree = "<group>"; };
 		FA9000000000000000001002 /* ClipboardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardViews.swift; sourceTree = "<group>"; };
@@ -623,6 +627,8 @@
 				FA6000000000000000000002 /* TransferWebPage.swift */,
 				FA6000000000000000000003 /* TransferSession.swift */,
 				FA9000000000000000001001 /* ClipboardMonitor.swift */,
+				FA9000000000000000001005 /* QuickNoteStore.swift */,
+				FA9000000000000000001006 /* NotesViews.swift */,
 				FA9000000000000000001003 /* TodoManager.swift */,
 				FA9000000000000000001004 /* TodoViews.swift */,
 				FA9000000000000000001002 /* ClipboardViews.swift */,
@@ -1123,6 +1129,8 @@
 				FA6000000000000000000012 /* TransferWebPage.swift in Sources */,
 				FA6000000000000000000013 /* TransferSession.swift in Sources */,
 				FA9000000000000000002001 /* ClipboardMonitor.swift in Sources */,
+				FA9000000000000000002005 /* QuickNoteStore.swift in Sources */,
+				FA9000000000000000002006 /* NotesViews.swift in Sources */,
 				FA9000000000000000002003 /* TodoManager.swift in Sources */,
 				FA9000000000000000002004 /* TodoViews.swift in Sources */,
 				FA9000000000000000002002 /* ClipboardViews.swift in Sources */,
@@ -1462,7 +1470,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "檐雀 uses AppleEvents to control Music and to sync notes into Notes";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app uses the calendar to display your calendar events";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to display a live camera view";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -1527,7 +1535,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "檐雀 uses AppleEvents to control Music and to sync notes into Notes";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app uses the calendar to display your calendar events";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to display a live camera view";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";

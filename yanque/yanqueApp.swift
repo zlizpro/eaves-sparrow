@@ -433,6 +433,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             DesktopLyricsWindowController.shared.start()
             ClipboardMonitor.shared.start()
+            // self-test hooks: YANQUE_TODO_TEST="待办 明天 9:00" / YANQUE_NOTE_TEST="记事内容"
+            if let t = ProcessInfo.processInfo.environment["YANQUE_TODO_TEST"], !t.isEmpty {
+                await TodoManager.shared.requestAccessIfNeeded()
+                _ = TodoManager.shared.add(t)
+            }
+            if let t = ProcessInfo.processInfo.environment["YANQUE_NOTE_TEST"], !t.isEmpty {
+                _ = QuickNoteStore.shared.add(t)
+            }
         }
         // 投屏接收（融合幕投 Macast Next 的 AppModel：DLNA / LocalSend / 播放器）
         Task { @MainActor in
@@ -512,6 +520,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 Task { @MainActor in
                     self?.onScreenUnlocked(notification)
                 }
+        }
+
+        KeyboardShortcuts.onKeyDown(for: .quickNote) { [weak self] in
+            Task { @MainActor in
+                guard let self = self else { return }
+                self.coordinator.currentView = .notes
+                self.vm.open()
+            }
         }
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in

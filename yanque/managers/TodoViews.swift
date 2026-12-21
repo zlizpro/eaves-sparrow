@@ -87,7 +87,7 @@ struct TodoView: View {
             Image(systemName: "plus.circle.fill")
                 .font(.system(size: 12))
                 .foregroundStyle(.green)
-            TextField(L.t("新待办，回车添加…", "New to-do, press Return…"), text: $draft)
+            TextField(L.t("新待办，回车添加（可带时间：明天 9:00）…", "New to-do, Return to add (time: tomorrow 9:00)…"), text: $draft)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .onSubmit {

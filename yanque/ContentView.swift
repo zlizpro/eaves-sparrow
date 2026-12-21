@@ -354,7 +354,7 @@ struct ContentView: View {
                     case .todo:
                         TodoView()
                     case .notes:
-                        TabPlaceholderView(icon: "pencil.line", title: "笔记", subtitle: "Coming soon · Stage 4")
+                        NotesView()
                     case .cast:
                         CastPanelView()
                     }
