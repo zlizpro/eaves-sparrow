@@ -80,9 +80,11 @@ struct CastSettings: View {
                 Picker("Window size", selection: Binding(
                     get: { model.settings.playerWindowSize },
                     set: { model.setPlayerWindowSize($0) })) {
-                    Text("Small").tag("small")
-                    Text("Standard").tag("standard")
-                    Text("Large").tag("large")
+                    Text("Small (640×360)").tag("small")
+                    Text("Standard (960×540)").tag("standard")
+                    Text("Large (1280×720)").tag("large")
+                    Text("Auto (90% of screen)").tag("auto")
+                    Text("Fullscreen").tag("fullscreen")
                 }
                 Picker("Window position", selection: Binding(
                     get: { model.settings.playerWindowPosition },
