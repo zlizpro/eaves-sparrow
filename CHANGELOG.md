@@ -65,6 +65,7 @@
 - 反馈（哥 16:35 验证通过）：文件架右上角三个胶囊顺序改为 **文件快传 · 互传 · 消息**（消息放互传后面）
 - 反馈（哥 16:38）：投屏设置的播放器窗口设置没对齐幕投 → 窗口大小补全 5 档并带尺寸标注：小 (640×360) / 标准 (960×540) / 大 (1280×720) / 自动 (屏幕 90%) / 全屏（之前只有 small/standard/large 3 档，缺 auto 与 fullscreen）
 - 反馈（哥 16:40）：取消音频投播的独立弹窗（灵动岛主页已显示）→ 删 `AudioWindow.swift`（pbxproj 同步），AppModel setAudioMode/endAudio 不再调 AudioWindowController；`CastHomePlayerView` 在 `audioMode` 时补上「上一首 / 下一首」按钮（audioPrevious/audioNextTrack + audioHasPrev/Next 禁用态）。实测 DLNA 投 mp3：audio mode → on、无弹窗（仅刘海窗+桌面歌词窗）、主页显示 音频/正在播放/来自 DLNA/进度/上一首·暂停·下一首·停止 ✓
+- 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）

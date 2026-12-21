@@ -126,7 +126,7 @@ struct MusicControlsView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         MarqueeText(
                             $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
-                            frameWidth: max(geo.size.width - slotAreaWidth - 10, 120))
+                            frameWidth: max(geo.size.width - slotAreaWidth - 10, 60))
                         MarqueeText(
                             $musicManager.artistName,
                             font: .headline,
@@ -157,8 +157,17 @@ struct MusicControlsView: View {
         .buttonStyle(PlainButtonStyle())
     }
 
-    /// 右侧槽位区宽度（最多 5 个槽位 × 约 30pt + 间距）
-    private var slotAreaWidth: CGFloat { 184 }
+    /// 右侧槽位区宽度：按当前实际槽位计算（播放键 40、音量 80、其余 30，间距 6）
+    private var slotAreaWidth: CGFloat {
+        let widths: [CGFloat] = activeSlots.map { slot in
+            switch slot {
+            case .playPause: return 40
+            case .volume: return 80
+            default: return 30
+            }
+        }
+        return widths.reduce(0, +) + CGFloat(max(activeSlots.count - 1, 0)) * 6
+    }
 
     private var musicSlider: some View {
         TimelineView(.animation(minimumInterval: musicManager.playbackRate > 0 ? 0.1 : nil)) { timeline in
@@ -197,9 +206,11 @@ struct MusicControlsView: View {
         )
         let padded = slotConfig.padded(to: sanitizedLimit, filler: .none)
         let result = Array(padded.prefix(sanitizedLimit))
-        // If calendar and camera are both visible alongside music, hide the edge slots
-        let shouldHideEdges = Defaults[.showCalendar] && Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded
-        if shouldHideEdges && result.count >= 5 {
+        // Calendar and/or camera alongside music squeeze the track info → hide the edge slots
+        // (keep the middle ⏮ ⏸ ⏭ … ) so the title never overlaps the toolbar.
+        let cameraShown = Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded
+        let compact = Defaults[.showCalendar] || cameraShown
+        if compact && result.count >= 5 {
             return Array(result.dropFirst().dropLast())
         }
 
