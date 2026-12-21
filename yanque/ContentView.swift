@@ -28,6 +28,7 @@ struct ContentView: View {
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
+    @State private var horizontalFired: Bool = false
 
     @State private var haptics: Bool = false
 
@@ -144,6 +145,25 @@ struct ContentView: View {
                         view
                             .panGesture(direction: .up) { translation, phase in
                                 handleUpGesture(translation: translation, phase: phase)
+                            }
+                    }
+                    // [yanque] 横向手势：展开时左右滑切换标签页；收起时左右滑切换歌曲
+                    .conditionalModifier(Defaults[.enableGestures] && Defaults[.gestureTabSwitchEnabled] && vm.notchState == .open) { view in
+                        view
+                            .panGesture(direction: .left) { translation, phase in
+                                handleHorizontalGesture(translation: translation, phase: phase, forward: true)
+                            }
+                            .panGesture(direction: .right) { translation, phase in
+                                handleHorizontalGesture(translation: translation, phase: phase, forward: false)
+                            }
+                    }
+                    .conditionalModifier(Defaults[.enableGestures] && Defaults[.gestureMediaSwipeEnabled] && vm.notchState == .closed) { view in
+                        view
+                            .panGesture(direction: .left) { translation, phase in
+                                handleMediaSwipe(translation: translation, phase: phase, forward: true)
+                            }
+                            .panGesture(direction: .right) { translation, phase in
+                                handleMediaSwipe(translation: translation, phase: phase, forward: false)
                             }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
@@ -587,6 +607,56 @@ struct ContentView: View {
                 gestureProgress = .zero
             }
             doOpen()
+        }
+    }
+
+    // MARK: - [yanque] 横向手势
+
+    /// 横向手势的触发阈值（比上下滑低一点：横向两指滑动的累计量更小）
+    private var horizontalThreshold: CGFloat {
+        max(40, Defaults[.gestureSensitivity] * 0.5)
+    }
+
+    private func handleHorizontalGesture(translation: CGFloat, phase: NSEvent.Phase, forward: Bool) {
+        if phase == .ended {
+            horizontalFired = false
+            return
+        }
+        guard vm.notchState == .open, !horizontalFired, translation >= horizontalThreshold else { return }
+        horizontalFired = true
+        if Defaults[.enableHaptics] { haptics.toggle() }
+        switchTab(forward: forward)
+    }
+
+    /// 展开态左右滑：在 tab 栏的 5 个标签页之间循环切换
+    private func switchTab(forward: Bool) {
+        let order = tabs.map { $0.view }
+        guard !order.isEmpty else { return }
+        let current = coordinator.currentView
+        let target: NotchViews
+        if let idx = order.firstIndex(where: { $0 == current }) {
+            let n = forward ? (idx + 1) % order.count : (idx - 1 + order.count) % order.count
+            target = order[n]
+        } else {
+            // 当前在投屏面板：往前进就回主页，往后退去最后一个 tab
+            target = forward ? order[0] : order[order.count - 1]
+        }
+        withAnimation(.smooth) { coordinator.currentView = target }
+    }
+
+    private func handleMediaSwipe(translation: CGFloat, phase: NSEvent.Phase, forward: Bool) {
+        if phase == .ended {
+            horizontalFired = false
+            return
+        }
+        guard vm.notchState == .closed, !horizontalFired, translation >= horizontalThreshold else { return }
+        horizontalFired = true
+        guard !musicManager.isPlayerIdle else { return }
+        if Defaults[.enableHaptics] { haptics.toggle() }
+        if forward {
+            musicManager.nextTrack()
+        } else {
+            musicManager.previousTrack()
         }
     }
 

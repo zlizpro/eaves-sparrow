@@ -123,6 +123,9 @@ extension Defaults.Keys {
     static let enableGestures = Key<Bool>("enableGestures", default: true)
     static let closeGestureEnabled = Key<Bool>("closeGestureEnabled", default: true)
     static let gestureSensitivity = Key<CGFloat>("gestureSensitivity", default: 200.0)
+    // [yanque] 手势控制完善：横向手势
+    static let gestureTabSwitchEnabled = Key<Bool>("gestureTabSwitchEnabled", default: true)
+    static let gestureMediaSwipeEnabled = Key<Bool>("gestureMediaSwipeEnabled", default: true)
     
     // MARK: Media playback
     static let coloredSpectrogram = Key<Bool>("coloredSpectrogram", default: true)

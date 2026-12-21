@@ -352,8 +352,12 @@ struct GeneralSettings: View {
             }
                 .disabled(!openNotchOnHover)
             if enableGestures {
-                Toggle("Change media with horizontal gestures", isOn: .constant(false))
-                    .disabled(true)
+                Defaults.Toggle(key: .gestureTabSwitchEnabled) {
+                    Text("Switch tabs with horizontal gestures")
+                }
+                Defaults.Toggle(key: .gestureMediaSwipeEnabled) {
+                    Text("Change media with horizontal gestures")
+                }
                 Defaults.Toggle(key: .closeGestureEnabled) {
                     Text("Close gesture")
                 }
@@ -376,7 +380,7 @@ struct GeneralSettings: View {
             }
         } footer: {
             Text(
-                "Two-finger swipe up on notch to close, two-finger swipe down on notch to open when **Open notch on hover** option is disabled"
+                "Two-finger swipe: up closes the notch, down opens it (when **Open notch on hover** is off); left/right on the open notch switches tabs; left/right on the closed notch changes track"
             )
             .multilineTextAlignment(.trailing)
             .foregroundStyle(.secondary)

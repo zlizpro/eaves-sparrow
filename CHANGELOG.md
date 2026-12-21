@@ -68,7 +68,12 @@
 - 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 - 反馈（哥 16:51）：去掉灵动岛主页歌词，改为竖排三段：**最上歌名+歌手 → 中间一行播放按钮（居中）→ 最下进度条+时间**；删 `NotchLyricsView.swift`（pbxproj 同步），歌词只在桌面逐行歌词窗显示；「日历/摄像头时隐藏两端槽位」改回仅日历+摄像头同时开才隐藏（新布局里按钮行独占整行，日历不再挤），设置里「启用歌词」toggle 从媒体页移除、歌词页改名 Enable lyrics/启用歌词（仍控制歌词抓取供桌面歌词窗）
 - **F3 回归（2026-12-21 18:47）**：自动化检查全过 —— app 运行 ✓ / cast-receiver started + 8009 监听 ✓ / ⌘⇧I 开刘海 + tab 栏 ✓ / 文件架(文件快传) ✓ / 剪贴板(剪贴板历史) ✓ / 待办 ✓ / 记事 ✓ / 投屏面板(接收协议) ✓ / 主页(12月) ✓ / 设置窗口(700 宽) ✓ / pbcopy → Clipboard/items.json 捕获 ✓。Release 构建成功，`Yanque.app` 109M（Frameworks 70M · Resources 20M 含 bin/cast-receiver 17M · MacOS 19M）
-- **设置 → 权限中心 + 一键开启（2026-12-21 19:05）**：新增 `yanque/managers/PermissionsCenter.swift`（pbxproj 四件套）；侧栏「权限」（lock.shield）→ 7 项状态列表（相机/日历/提醒事项/通知/本地网络/自动化/辅助功能）+ 状态胶囊 + 逐项按钮；顶部「一键开启」：
+- **手势控制 Beta 完善：横向手势（2026-12-21 19:10）**：
+  - `Constants.swift` 新增 `gestureTabSwitchEnabled`、`gestureMediaSwipeEnabled`（默认 true）
+  - `ContentView.swift`：展开态左右两指滑 → 在 5 个 tab 间循环切换（主页/文件架/剪贴板/待办/笔记；在投屏面板时前进→主页、后退→笔记）；收起态左右两指滑 → 上一首/下一首（`musicManager.nextTrack/previousTrack`，空闲时不动作）；阈值 `max(40, gestureSensitivity*0.5)`，一次手势只触发一次（`horizontalFired`），带触感反馈
+  - 设置→通用→手势控制：启用「用横向手势切换媒体」（原禁用占位）＋新增「用横向手势切换标签页」，页脚说明更新（zh 同步）
+  - 实测（合成 pixel scrollWheel 事件 /tmp/scrollpost）：左滑 home→shelf→clipboard→todo→notes→home 循环 ✓，右滑反向 ✓；设置项显示 ✓
+- - **设置 → 权限中心 + 一键开启（2026-12-21 19:05）**：新增 `yanque/managers/PermissionsCenter.swift`（pbxproj 四件套）；侧栏「权限」（lock.shield）→ 7 项状态列表（相机/日历/提醒事项/通知/本地网络/自动化/辅助功能）+ 状态胶囊 + 逐项按钮；顶部「一键开启」：
   - 可弹框的（相机/日历/提醒/通知）依次 `requestAccess`/`requestFullAccess*`/`requestAuthorization`，仅对 notDetermined 触发；辅助功能走 XPCHelperClient 系统引导+跳设置；本地网络/自动化用 `x-apple.systempreferences:…?Privacy_LocalNetwork/Privacy_Automation` 深链
   - 实测：页面 7 项渲染正确（UI 为中文；相机未授权/日历+提醒+通知+辅助功能已授权/本地网络+自动化「系统按需询问」）；点「一键开启」弹出系统相机授权框（410×326 UserNotificationCenter 窗）✓；测试点了「不允许」→ 相机变已拒绝（已 `tccutil reset Camera com.zliz.yanque`，但状态仍显示已拒绝，需系统设置里手开）
 - - **歌词三项（LyricsX 差距补齐）**：

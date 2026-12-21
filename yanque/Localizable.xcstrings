@@ -25695,6 +25695,26 @@
           }
         }
       }
+    },
+    "Switch tabs with horizontal gestures": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用横向手势切换标签页"
+          }
+        }
+      }
+    },
+    "Two-finger swipe: up closes the notch, down opens it (when **Open notch on hover** is off); left/right on the open notch switches tabs; left/right on the closed notch changes track": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双指手势：向上滑动收起刘海、向下滑动打开（关闭 **悬停时打开刘海** 时）；展开时左右滑动切换标签页；收起时左右滑动切换歌曲"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
