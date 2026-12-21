@@ -73,6 +73,12 @@
   - `ContentView.swift`：展开态左右两指滑 → 在 5 个 tab 间循环切换（主页/文件架/剪贴板/待办/笔记；在投屏面板时前进→主页、后退→笔记）；收起态左右两指滑 → 上一首/下一首（`musicManager.nextTrack/previousTrack`，空闲时不动作）；阈值 `max(40, gestureSensitivity*0.5)`，一次手势只触发一次（`horizontalFired`），带触感反馈
   - 设置→通用→手势控制：启用「用横向手势切换媒体」（原禁用占位）＋新增「用横向手势切换标签页」，页脚说明更新（zh 同步）
   - 实测（合成 pixel scrollWheel 事件 /tmp/scrollpost）：左滑 home→shelf→clipboard→todo→notes→home 循环 ✓，右滑反向 ✓；设置项显示 ✓
+- - **剪贴板 / 待办 / 笔记 三个设置页补全（2026-12-21 19:25）**：替换 SettingsPlaceholder →
+  - `ClipboardSettings`：记录开关 / 捕获图片 / 捕获文件（`clipboardCaptureEnabled/Images/Files`）、历史上限 Picker 50/100/200/500（`clipboardMaxItems`，ClipboardMonitor.maxItems 读它）、已存条目数、清空历史（保留置顶）、打开存储文件夹（`storageFolderURL`）
+  - `TodoSettings`：提醒事项权限状态胶囊 + 允许/去设置、默认提醒 Picker（`todoDefaultReminder`：不提醒/今天18:00/明天9:00/明天18:00 → QuickInputView 预选）、显示已完成开关（`todoShowCompleted` → TodoViews 过滤）、已加载数、立即刷新、打开提醒事项
+  - `NotesSettings`：同步到备忘录开关（`notesSyncToNotesApp` → QuickNoteStore.add/retryUnsynced 尊重它，NotesView 显示「仅本地保存」+ internaldrive 图标）、备忘录文件夹名（`notesFolderName` → AppleScript 用该文件夹）、未同步计数+重试、已存记事数、打开备忘录、打开本地存储
+  - 新增 44 条 zh-Hans 文案
+  - 实测：设置窗侧栏 剪贴板 / 待办 / 笔记 三页 AX 全部控件命中 ✓
 - - **歌词导出 A：旁挂 .lrc（2026-12-21 19:20）**：新增 `yanque/managers/LyricsExport.swift`（LyricsExporter）+ `AudioTagWriter.swift`（pbxproj 已加）。
   - 文本 = `Lyrics.description`（idTags + `[tr]` 译文附件行，可被 LyricsKit 原样读回）
   - 入口：桌面歌词窗右键菜单（保存歌词为 .lrc… / 保存到本地歌词文件夹 / 写入音乐文件）、菜单栏「歌词」子菜单、设置→歌词→Export lyrics（自动保存开关 + 保存按钮）

@@ -110,11 +110,11 @@ struct SettingsView: View {
                 case "Shelf":
                     Shelf()
                 case "Clipboard":
-                    SettingsPlaceholder(title: "Clipboard", icon: "doc.on.clipboard", message: "Clipboard history settings — coming soon (Stage 4).")
+                    ClipboardSettings()
                 case "Todo":
-                    SettingsPlaceholder(title: "Todo", icon: "checklist", message: "Reminders / to-do settings — coming soon (Stage 4).")
+                    TodoSettings()
                 case "Notes":
-                    SettingsPlaceholder(title: "Notes", icon: "pencil.line", message: "Quick notes folder & settings — coming soon (Stage 4).")
+                    NotesSettings()
                 case "Transfer":
                     TransferSettings()
                 case "Cast":
@@ -2082,6 +2082,227 @@ func warningBadge(_ text: String, _ description: String) -> some View {
             }
             Spacer()
         }
+    }
+}
+
+
+// MARK: - [yanque] 剪贴板设置
+
+struct ClipboardSettings: View {
+    @ObservedObject private var monitor = ClipboardMonitor.shared
+    @Default(.clipboardCaptureEnabled) private var captureEnabled
+    @Default(.clipboardCaptureImages) private var captureImages
+    @Default(.clipboardCaptureFiles) private var captureFiles
+    @Default(.clipboardMaxItems) private var maxItems
+
+    var body: some View {
+        Form {
+            Section {
+                Defaults.Toggle(key: .clipboardCaptureEnabled) {
+                    Text("Record clipboard history")
+                }
+                Defaults.Toggle(key: .clipboardCaptureImages) {
+                    Text("Capture images")
+                }
+                .disabled(!captureEnabled)
+                Defaults.Toggle(key: .clipboardCaptureFiles) {
+                    Text("Capture files")
+                }
+                .disabled(!captureEnabled)
+            } header: {
+                Text("Capture")
+            } footer: {
+                Text("Polls the system pasteboard for text, images and copied files. Picking an item from the list writes it back without re-capturing.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Picker("History limit", selection: $maxItems) {
+                    Text("50 items").tag(50)
+                    Text("100 items").tag(100)
+                    Text("200 items").tag(200)
+                    Text("500 items").tag(500)
+                }
+                LabeledContent("Items stored") {
+                    Text("\(monitor.items.count)")
+                }
+            } header: {
+                Text("History")
+            } footer: {
+                Text("Pinned items are never dropped when the limit is reached.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Button("Clear history (pins kept)") { monitor.clearAll() }
+                    .disabled(monitor.items.allSatisfy { $0.pinned })
+                Button("Reveal storage folder") { NSWorkspace.shared.open(monitor.storageFolderURL) }
+            } header: {
+                Text("Storage")
+            } footer: {
+                Text("~/Library/Application Support/Yanque/Clipboard")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Clipboard")
+    }
+}
+
+// MARK: - [yanque] 待办设置
+
+struct TodoSettings: View {
+    @ObservedObject private var todo = TodoManager.shared
+    @Default(.todoDefaultReminder) private var defaultReminder
+    @Default(.todoShowCompleted) private var showCompleted
+    @State private var status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .reminder)
+
+    private var hasAccess: Bool {
+        if #available(macOS 14.0, *) { return status == .fullAccess }
+        return status == .authorized
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 8) {
+                    Label("Reminders access", systemImage: "checklist")
+                    Spacer()
+                    badge
+                    if status == .notDetermined {
+                        Button("Allow") {
+                            Task {
+                                await todo.requestAccessIfNeeded()
+                                status = EKEventStore.authorizationStatus(for: .reminder)
+                            }
+                        }
+                    } else if !hasAccess {
+                        Button("Open Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text("Permissions")
+            } footer: {
+                Text("To-dos are stored in the system Reminders app and sync to your iPhone through iCloud.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Picker("Default reminder", selection: $defaultReminder) {
+                    Text("None").tag("none")
+                    Text("Today 18:00").tag("todayEvening")
+                    Text("Tomorrow 9:00").tag("tomorrowMorning")
+                    Text("Tomorrow 18:00").tag("tomorrowEvening")
+                }
+                Defaults.Toggle(key: .todoShowCompleted) {
+                    Text("Show completed to-dos")
+                }
+            } header: {
+                Text("New to-do")
+            } footer: {
+                Text("The default reminder is preselected in the quick add window (⌘⇧T). You can still type a time like “tomorrow 9:00” in the title.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                LabeledContent("To-dos loaded") {
+                    Text("\(todo.items.count)")
+                }
+                Button("Refresh now") { Task { await todo.reload() } }
+                Button("Open Reminders") {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Reminders.app"))
+                }
+            } header: {
+                Text("Data")
+            }
+        }
+        .navigationTitle("Todo")
+        .task {
+            status = EKEventStore.authorizationStatus(for: .reminder)
+            await todo.requestAccessIfNeeded()
+            status = EKEventStore.authorizationStatus(for: .reminder)
+        }
+    }
+
+    @ViewBuilder private var badge: some View {
+        if hasAccess {
+            Text("Allowed")
+                .font(.caption)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Capsule().fill(Color.green.opacity(0.15)))
+                .foregroundStyle(.green)
+        } else if status == .notDetermined {
+            Text("Not requested")
+                .font(.caption)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Capsule().fill(Color.orange.opacity(0.15)))
+                .foregroundStyle(.orange)
+        } else {
+            Text("Denied")
+                .font(.caption)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Capsule().fill(Color.red.opacity(0.15)))
+                .foregroundStyle(.red)
+        }
+    }
+}
+
+// MARK: - [yanque] 记事设置
+
+struct NotesSettings: View {
+    @ObservedObject private var store = QuickNoteStore.shared
+    @Default(.notesSyncToNotesApp) private var syncToNotes
+    @Default(.notesFolderName) private var folderName
+
+    private var unsyncedCount: Int { store.notes.filter { !$0.synced }.count }
+
+    var body: some View {
+        Form {
+            Section {
+                Defaults.Toggle(key: .notesSyncToNotesApp) {
+                    Text("Sync quick notes to the Notes app")
+                }
+                HStack {
+                    Text("Notes folder")
+                    Spacer()
+                    TextField("檐雀", text: $folderName)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 140)
+                        .disabled(!syncToNotes)
+                }
+                LabeledContent("Unsynced") {
+                    Text("\(unsyncedCount)")
+                }
+                if syncToNotes && unsyncedCount > 0 {
+                    Button("Retry unsynced notes") { store.retryUnsynced() }
+                }
+            } header: {
+                Text("Sync")
+            } footer: {
+                Text("Every quick note is saved locally and a copy is created in the Notes app folder above (requires Automation access to Notes).")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                LabeledContent("Notes stored") {
+                    Text("\(store.notes.count)")
+                }
+                Button("Open Notes") {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Notes.app"))
+                }
+                Button("Reveal local storage folder") { NSWorkspace.shared.open(store.storageFolderURL) }
+            } header: {
+                Text("Data")
+            } footer: {
+                Text("~/Library/Application Support/Yanque/Notes/notes.json")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Notes")
     }
 }
 

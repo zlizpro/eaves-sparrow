@@ -148,6 +148,18 @@ extension Defaults.Keys {
     static let lyricsLocalFolderName = Key<String>("lyricsLocalFolderName", default: "")
     // [yanque] 歌词导出：自动保存到本地歌词文件夹
     static let lyricsAutoSaveToLocalFolder = Key<Bool>("lyricsAutoSaveToLocalFolder", default: false)
+
+    // [yanque] 剪贴板设置
+    static let clipboardCaptureEnabled = Key<Bool>("clipboardCaptureEnabled", default: true)
+    static let clipboardCaptureImages = Key<Bool>("clipboardCaptureImages", default: true)
+    static let clipboardCaptureFiles = Key<Bool>("clipboardCaptureFiles", default: true)
+    static let clipboardMaxItems = Key<Int>("clipboardMaxItems", default: 200)
+    // [yanque] 待办设置
+    static let todoDefaultReminder = Key<String>("todoDefaultReminder", default: "none")
+    static let todoShowCompleted = Key<Bool>("todoShowCompleted", default: true)
+    // [yanque] 记事设置
+    static let notesSyncToNotesApp = Key<Bool>("notesSyncToNotesApp", default: true)
+    static let notesFolderName = Key<String>("notesFolderName", default: "檐雀")
     /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
     static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
     static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 24)

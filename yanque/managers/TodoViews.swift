@@ -5,6 +5,7 @@
 //  Stage 4 / C2：刘海「待办」tab —— 系统 Reminders 列表、勾选完成、快速添加、删除。
 //
 
+import Defaults
 import EventKit
 import SwiftUI
 
@@ -12,6 +13,11 @@ struct TodoView: View {
     @ObservedObject private var todo = TodoManager.shared
     @State private var editingDue: TodoItem?
     @State private var dueDraft = Date()
+    @Default(.todoShowCompleted) private var showCompleted
+
+    private var visibleItems: [TodoItem] {
+        showCompleted ? todo.items : todo.items.filter { !$0.isCompleted }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -34,7 +40,7 @@ struct TodoView: View {
                 accessPrompt
             } else {
                 addRow
-                if todo.items.isEmpty {
+                if visibleItems.isEmpty {
                     Spacer()
                     Text(L.t("没有待办 —— 在上面输入一条，回车添加", "No to-dos — type above and press Return to add"))
                         .font(.system(size: 12))
@@ -44,7 +50,7 @@ struct TodoView: View {
                 } else {
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(spacing: 3) {
-                            ForEach(todo.items.prefix(80)) { item in
+                            ForEach(visibleItems.prefix(80)) { item in
                                 row(item)
                             }
                         }

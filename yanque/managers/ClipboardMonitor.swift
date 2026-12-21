@@ -8,6 +8,7 @@
 
 import AppKit
 import Combine
+import Defaults
 
 struct ClipboardItem: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
@@ -40,7 +41,11 @@ final class ClipboardMonitor: ObservableObject {
     static let shared = ClipboardMonitor()
 
     @Published private(set) var items: [ClipboardItem] = []
-    let maxItems = 200
+    /// 历史上限（设置 → 剪贴板）
+    var maxItems: Int { max(10, Defaults[.clipboardMaxItems]) }
+
+    /// 存储文件夹（设置里「Reveal storage folder」用）
+    var storageFolderURL: URL { baseDir }
 
     /// 显示顺序：置顶在前（各自按最近顺序），其余按时间倒序
     var displayItems: [ClipboardItem] {
@@ -81,6 +86,7 @@ final class ClipboardMonitor: ObservableObject {
         let cc = pb.changeCount
         guard cc != lastChangeCount else { return }
         lastChangeCount = cc
+        guard Defaults[.clipboardCaptureEnabled] else { return }
         if cc == ignoreChangeCount { return }        // our own write-back (copy from history)
         guard let item = capture(from: pb) else { return }
         insert(item)
@@ -88,12 +94,14 @@ final class ClipboardMonitor: ObservableObject {
 
     private func capture(from pb: NSPasteboard) -> ClipboardItem? {
         // files (Finder copy)
-        if let urls = pb.readObjects(forClasses: [NSURL.self],
+        if Defaults[.clipboardCaptureFiles],
+           let urls = pb.readObjects(forClasses: [NSURL.self],
                                      options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
             return ClipboardItem(kind: "files", files: urls.map { $0.path })
         }
         // image
-        if let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff),
+        if Defaults[.clipboardCaptureImages],
+           let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff),
            let png = rep.representation(using: .png, properties: [:]) {
             let id = UUID()
             let name = id.uuidString + ".png"

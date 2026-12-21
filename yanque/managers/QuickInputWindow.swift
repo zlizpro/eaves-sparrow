@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Defaults
 import SwiftUI
 
 final class QuickInputPanel: NSPanel {
@@ -121,9 +122,19 @@ struct QuickInputView: View {
     enum ReminderChoice: Hashable { case none, todayEvening, tomorrowMorning, tomorrowEvening, custom }
 
     @State private var text = ""
-    @State private var choice: ReminderChoice = .none
+    @State private var choice: ReminderChoice = QuickInputView.defaultChoice
     @State private var customDate: Date = QuickInputView.nextMorning()
     @FocusState private var focused: Bool
+
+    /// 设置里的「默认提醒」→ 小窗预选
+    static var defaultChoice: ReminderChoice {
+        switch Defaults[.todoDefaultReminder] {
+        case "todayEvening": return .todayEvening
+        case "tomorrowMorning": return .tomorrowMorning
+        case "tomorrowEvening": return .tomorrowEvening
+        default: return .none
+        }
+    }
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)

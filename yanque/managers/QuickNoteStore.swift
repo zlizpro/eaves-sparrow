@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Defaults
 import SwiftUI
 
 struct QuickNote: Identifiable, Codable, Equatable {
@@ -30,6 +31,9 @@ final class QuickNoteStore: ObservableObject {
     }
     private var storeURL: URL { dir.appendingPathComponent("notes.json") }
 
+    /// 本地存储目录（设置里「Reveal local storage folder」用）
+    var storageFolderURL: URL { dir }
+
     private init() { load() }
 
     /// 保存一条记事：插到列表顶部 + 写 JSON + 尝试同步到系统备忘录
@@ -38,7 +42,7 @@ final class QuickNoteStore: ObservableObject {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return false }
         var note = QuickNote(text: t)
-        note.synced = syncToNotesApp(note)
+        note.synced = Defaults[.notesSyncToNotesApp] ? syncToNotesApp(note) : false
         notes.insert(note, at: 0)
         if notes.count > 500 { notes = Array(notes.prefix(500)) }
         save()
@@ -53,6 +57,7 @@ final class QuickNoteStore: ObservableObject {
 
     /// 重试所有未同步的条目
     func retryUnsynced() {
+        guard Defaults[.notesSyncToNotesApp] else { return }
         for i in notes.indices where !notes[i].synced {
             notes[i].synced = syncToNotesApp(notes[i])
         }
@@ -65,12 +70,16 @@ final class QuickNoteStore: ObservableObject {
         let esc = body
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
+        let rawFolder = Defaults[.notesFolderName].trimmingCharacters(in: .whitespacesAndNewlines)
+        let folder = rawFolder.isEmpty ? "檐雀" : rawFolder
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
         let src = """
         tell application "Notes"
-            if not (exists folder "檐雀") then
-                make new folder with properties {name:"檐雀"}
+            if not (exists folder "\(folder)") then
+                make new folder with properties {name:"\(folder)"}
             end if
-            make new note at folder "檐雀" with properties {body:"\(esc)"}
+            make new note at folder "\(folder)" with properties {body:"\(esc)"}
         end tell
         """
         guard let script = NSAppleScript(source: src) else {

@@ -5,10 +5,12 @@
 //  Stage 4 / C3：刘海「笔记」tab —— 快速记事列表 + 输入条；每条同步写入系统「备忘录」。
 //
 
+import Defaults
 import SwiftUI
 
 struct NotesView: View {
     @ObservedObject private var store = QuickNoteStore.shared
+    @Default(.notesSyncToNotesApp) private var syncEnabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -22,7 +24,11 @@ struct NotesView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Spacer()
-                if let err = store.lastError {
+                if !syncEnabled {
+                    Text(L.t("仅本地保存", "Local only"))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                } else if let err = store.lastError {
                     Button(L.t("同步失败 · 重试", "Sync failed · retry")) {
                         store.retryUnsynced()
                     }
@@ -87,10 +93,10 @@ struct NotesView: View {
                 .lineLimit(1)
                 .foregroundStyle(.white.opacity(0.92))
             Spacer(minLength: 4)
-            Image(systemName: note.synced ? "checkmark.circle" : "exclamationmark.circle")
+            Image(systemName: !syncEnabled ? "internaldrive" : (note.synced ? "checkmark.circle" : "exclamationmark.circle"))
                 .font(.system(size: 11))
-                .foregroundStyle(note.synced ? Color.secondary : Color.orange)
-                .help(note.synced ? L.t("已在备忘录", "In Notes") : L.t("未同步到备忘录", "Not synced"))
+                .foregroundStyle(syncEnabled && !note.synced ? Color.orange : Color.secondary)
+                .help(!syncEnabled ? L.t("仅保存在本地", "Saved locally only") : (note.synced ? L.t("已在备忘录", "In Notes") : L.t("未同步到备忘录", "Not synced")))
             Text(Self.timeString(note.date))
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(.secondary)
