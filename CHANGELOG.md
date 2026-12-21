@@ -39,6 +39,8 @@
 - **UxPlay 不做**（12-21 哥：系统已带隔空播放接收器）→ CastSettings 去掉 UxPlay 区块与 AirPlay(UxPlay) 开关，协议页脚注改为说明系统「隔空播放接收器」；拷贝来的 UxPlay.app 已删除
 - 许可：THIRD-PARTY.md 加 zlizpro/MacastNext（GPL-3.0）与 libmpv/FFmpeg
 - 实测：cast-receiver started pid→:8009 forward=/cast-forward；SSDP 1900、DLNA HTTP、LocalSend 53317（幕投未运行时）；libmpv 2.6
+- **设置页补齐**（F2 收尾）：投屏设置页现有 投屏接收（开关/设备名/端口/地址/启动后自动接收）· 文件传送（LocalSend）· 协议（Google Cast/NVA）· 播放（播放器选择 内嵌MPV/外部mpv/IINA/浏览器、窗口大小 小/标准/大、窗口位置 5 档、默认音量滑块、图片轮播间隔、窗口置顶、硬解）· 直播频道 M3U8（频道点播 + TextEditor 编辑 + 保存）· 高级（HTTP 端口应用、打开配置文件夹、打开网页设置、打开消息窗口）；菜单栏菜单加「投屏接收」开关；新增 30 条 zh-Hans
+- 未做：T1 扫码网页传 与 幕投 `/files` 网页上传合并；libmpv dylib 闭包打包进 app（dev 仍走 /opt/homebrew/lib）；照片/音频/直播/NVA 真机验证
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）

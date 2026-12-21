@@ -55,6 +55,9 @@ struct DynamicNotchApp: App {
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             CheckForUpdatesView(updater: updaterController.updater)
             Toggle("Desktop lyrics", isOn: $desktopLyricsEnabled)
+            Toggle("Cast receiver", isOn: Binding(
+                get: { AppModel.shared.isRunning },
+                set: { on in if on { AppModel.shared.start() } else { AppModel.shared.stop() } }))
             Divider()
             Button("重启檐雀") {
                 ApplicationRelauncher.restart()
