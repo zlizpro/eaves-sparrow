@@ -328,9 +328,44 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     #endif
 
+    #if DEBUG
+    /// 开发演示：YANQUE_LYRICS_DEMO="歌名|歌手|时长秒" 注入一条"正在播放"假状态并打开刘海，用于截屏验收（仅 DEBUG）
+    private func runLyricsDemoIfRequested() {
+        guard let spec = ProcessInfo.processInfo.environment["YANQUE_LYRICS_DEMO"] else { return }
+        let parts = spec.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        let title = parts.count > 0 ? parts[0] : ""
+        let artist = parts.count > 1 ? parts[1] : ""
+        let dur = parts.count > 2 ? (Double(parts[2]) ?? 0) : 0
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            let mm = MusicManager.shared
+            mm.songTitle = title
+            mm.artistName = artist
+            mm.album = ""
+            mm.songDuration = dur
+            mm.elapsedTime = 30
+            mm.timestampDate = Date()
+            mm.isPlaying = true
+            mm.isPlayerIdle = false
+            LyricsManager.shared.search(title: title, artist: artist, duration: dur)
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            self.vm.open()
+            // 模拟进度推进（防止真实 NowPlaying 空状态把 isPlaying 盖掉）
+            for i in 0..<120 {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                mm.isPlaying = true
+                mm.isPlayerIdle = false
+                mm.elapsedTime = 30 + Double(i) * 0.5
+                mm.timestampDate = Date()
+            }
+        }
+    }
+    #endif
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
         if runLyricsProbeIfRequested() { return }
+        runLyricsDemoIfRequested()
         #endif
 
         NotificationCenter.default.addObserver(

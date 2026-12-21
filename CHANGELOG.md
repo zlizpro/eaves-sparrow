@@ -30,6 +30,10 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
-### 歌词（后续）
-- 现状：Boring Notch 自带单行 Marquee 同步歌词（`enableLyrics`，Beta）
-- D2：`NotchLyricsView` 多行同步（当前行高亮 + 自动滚动）挂进主页歌词区，时间源接 NowPlayingController
+### 歌词同步视图（D2，2026-12-21）
+- `components/Notch/NotchLyricsView.swift`：三行窗口同步歌词——当前行白色加粗、上下行 38% 白、二分查找当前行、TimelineView 0.25s 推进（`elapsedTime + timestampDate × playbackRate`）
+- 主页 `songInfo` 旧的单行 Marquee 歌词块 → `NotchLyricsView`（`Defaults[.enableLyrics]` 控制）
+- MusicManager：删掉旧歌词抓取（Apple Music AppleScript + 简易 lrclib），`fetchLyricsIfAvailable` 改转调 `LyricsManager.shared.search(title:artist:duration:)`（带 state.duration）；空曲目状态 reset
+- `enableLyrics` 默认改 true（主打功能）
+- DEBUG demo：`YANQUE_LYRICS_DEMO="歌名|歌手|时长"` 注入假播放态并自动打开刘海（截图验收用）
+- 实测：晴天/周杰伦 → 0:32 高亮「故事的小黄花」→ 0:37 自动推进「童年的荡秋千」，三行窗口居中 ✓
