@@ -25685,6 +25685,16 @@
           }
         }
       }
+    },
+    "Permissions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "权限"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

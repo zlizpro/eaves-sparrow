@@ -68,7 +68,10 @@
 - 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 - 反馈（哥 16:51）：去掉灵动岛主页歌词，改为竖排三段：**最上歌名+歌手 → 中间一行播放按钮（居中）→ 最下进度条+时间**；删 `NotchLyricsView.swift`（pbxproj 同步），歌词只在桌面逐行歌词窗显示；「日历/摄像头时隐藏两端槽位」改回仅日历+摄像头同时开才隐藏（新布局里按钮行独占整行，日历不再挤），设置里「启用歌词」toggle 从媒体页移除、歌词页改名 Enable lyrics/启用歌词（仍控制歌词抓取供桌面歌词窗）
 - **F3 回归（2026-12-21 18:47）**：自动化检查全过 —— app 运行 ✓ / cast-receiver started + 8009 监听 ✓ / ⌘⇧I 开刘海 + tab 栏 ✓ / 文件架(文件快传) ✓ / 剪贴板(剪贴板历史) ✓ / 待办 ✓ / 记事 ✓ / 投屏面板(接收协议) ✓ / 主页(12月) ✓ / 设置窗口(700 宽) ✓ / pbcopy → Clipboard/items.json 捕获 ✓。Release 构建成功，`Yanque.app` 109M（Frameworks 70M · Resources 20M 含 bin/cast-receiver 17M · MacOS 19M）
-- **歌词三项（LyricsX 差距补齐）**：
+- **设置 → 权限中心 + 一键开启（2026-12-21 19:05）**：新增 `yanque/managers/PermissionsCenter.swift`（pbxproj 四件套）；侧栏「权限」（lock.shield）→ 7 项状态列表（相机/日历/提醒事项/通知/本地网络/自动化/辅助功能）+ 状态胶囊 + 逐项按钮；顶部「一键开启」：
+  - 可弹框的（相机/日历/提醒/通知）依次 `requestAccess`/`requestFullAccess*`/`requestAuthorization`，仅对 notDetermined 触发；辅助功能走 XPCHelperClient 系统引导+跳设置；本地网络/自动化用 `x-apple.systempreferences:…?Privacy_LocalNetwork/Privacy_Automation` 深链
+  - 实测：页面 7 项渲染正确（UI 为中文；相机未授权/日历+提醒+通知+辅助功能已授权/本地网络+自动化「系统按需询问」）；点「一键开启」弹出系统相机授权框（410×326 UserNotificationCenter 窗）✓；测试点了「不允许」→ 相机变已拒绝（已 `tccutil reset Camera com.zliz.yanque`，但状态仍显示已拒绝，需系统设置里手开）
+- - **歌词三项（LyricsX 差距补齐）**：
   - 歌词偏移：`Defaults.lyricsOffsetMs`（±5000ms，步进 50），桌面歌词渲染 elapsed 加 offset；设置→歌词 Stepper + 重置
   - 翻译/双语行：`line.attachments.translation()`（LyricsKit 已带，NetEase/QQ/Kugou 解析），设置 Toggle「Show translation line」，桌面歌词当前行下方小一号显示译文
   - 桌面歌词外观：字体族 Picker（System/Rounded/Serif/Monospaced/Kaiti）、ColorPicker 文字色（hex 存 Defaults；自定义色优先于专辑取色）、描边开关（4 向 1px 黑阴影）、不透明度滑块（0.3–1.0）、背景胶囊开关；窗口 collectionBehavior 加 `.fullScreenAuxiliary`（全屏 App 也能显示），窗口高 110→150

@@ -73,6 +73,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
+                NavigationLink(value: "Permissions") {
+                    Label("Permissions", systemImage: "lock.shield")
+                }
                 // NavigationLink(value: "Extensions") {
                 //     Label("Extensions", systemImage: "puzzlepiece.extension")
                 // }
@@ -118,6 +121,8 @@ struct SettingsView: View {
                     CastSettings()
                 case "Shortcuts":
                     Shortcuts()
+                case "Permissions":
+                    PermissionsSettings()
                 case "Extensions":
                     GeneralSettings()
                 case "Advanced":
