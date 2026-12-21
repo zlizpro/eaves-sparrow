@@ -439,6 +439,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        if let v = ProcessInfo.processInfo.environment["YANQUE_LOGINITEM_TEST"], !v.isEmpty {
+            let on = (v == "1" || v.lowercased() == "on" || v.lowercased() == "true")
+            let ok = LaunchAtLoginManager.setEnabled(on)
+            Log.shared.info("login item test: setEnabled(\(on)) -> \(ok); isEnabled=\(LaunchAtLoginManager.isEnabled)")
+        }
         // 通知中心代理：前台也显示横幅 + 点击通知跳对应功能
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         Task { @MainActor in

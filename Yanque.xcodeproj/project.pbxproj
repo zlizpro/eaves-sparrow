@@ -89,6 +89,7 @@
 		FA9000000000000000002007 /* QuickInputWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001007 /* QuickInputWindow.swift */; };
 		FA9000000000000000002009 /* AudioTagWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001009 /* AudioTagWriter.swift */; };
 		FA900000000000000000200A /* LyricsExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100A /* LyricsExport.swift */; };
+		FA900000000000000000200B /* LaunchAtLoginManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100B /* LaunchAtLoginManager.swift */; };
 		FA9000000000000000002008 /* PermissionsCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001008 /* PermissionsCenter.swift */; };
 		FA9000000000000000002005 /* QuickNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001005 /* QuickNoteStore.swift */; };
 		FA9000000000000000002006 /* NotesViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001006 /* NotesViews.swift */; };
@@ -313,6 +314,7 @@
 		FA9000000000000000001007 /* QuickInputWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickInputWindow.swift; sourceTree = "<group>"; };
 		FA9000000000000000001009 /* AudioTagWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTagWriter.swift; sourceTree = "<group>"; };
 		FA900000000000000000100A /* LyricsExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsExport.swift; sourceTree = "<group>"; };
+		FA900000000000000000100B /* LaunchAtLoginManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginManager.swift; sourceTree = "<group>"; };
 		FA9000000000000000001008 /* PermissionsCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsCenter.swift; sourceTree = "<group>"; };
 		FA9000000000000000001005 /* QuickNoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNoteStore.swift; sourceTree = "<group>"; };
 		FA9000000000000000001006 /* NotesViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesViews.swift; sourceTree = "<group>"; };
@@ -638,6 +640,7 @@
 				FA9000000000000000001007 /* QuickInputWindow.swift */,
 				FA9000000000000000001009 /* AudioTagWriter.swift */,
 				FA900000000000000000100A /* LyricsExport.swift */,
+				FA900000000000000000100B /* LaunchAtLoginManager.swift */,
 				FA9000000000000000001008 /* PermissionsCenter.swift */,
 				FA9000000000000000001005 /* QuickNoteStore.swift */,
 				FA9000000000000000001006 /* NotesViews.swift */,
@@ -1144,6 +1147,7 @@
 				FA9000000000000000002007 /* QuickInputWindow.swift in Sources */,
 				FA9000000000000000002009 /* AudioTagWriter.swift in Sources */,
 				FA900000000000000000200A /* LyricsExport.swift in Sources */,
+				FA900000000000000000200B /* LaunchAtLoginManager.swift in Sources */,
 				FA9000000000000000002008 /* PermissionsCenter.swift in Sources */,
 				FA9000000000000000002005 /* QuickNoteStore.swift in Sources */,
 				FA9000000000000000002006 /* NotesViews.swift in Sources */,
@@ -1289,14 +1293,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YanqueXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = YanqueXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.10;
+				MARKETING_VERSION = 0.1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.yanque.YanqueXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1314,14 +1318,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = YanqueXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = YanqueXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.10;
+				MARKETING_VERSION = 0.1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.yanque.YanqueXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1468,7 +1472,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"yanque/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1507,7 +1511,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.10;
+				MARKETING_VERSION = 0.1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.yanque;
 				PRODUCT_NAME = "Yanque";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1534,7 +1538,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"yanque/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1572,7 +1576,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.10;
+				MARKETING_VERSION = 0.1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.yanque;
 				PRODUCT_NAME = "Yanque";
 				PROVISIONING_PROFILE_SPECIFIER = "";

@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.11（2026-12-21 修复「登录时启动」）
+- 设置 → 通用 → 登录时启动：不再用 LaunchAtLogin 包（SMAppService 注册失败时静默吞错）
+- 新的 LaunchAtLoginManager：先试 SMAppService.mainApp.register()，失败（ad-hoc 签名被系统拒绝）则写 ~/Library/LaunchAgents/com.zliz.yanque.login.plist（/usr/bin/open -g -a <App>，RunAtLoad）
+- 开关状态按「SMAppService 已启用 或 LaunchAgent 文件存在」读取；失败会弹提示并写日志
+- 版本 0.1.11 / build 12
+
 ## v0.1.10（2026-12-21 文件架右键「保存到…」）
 - 文件架右键菜单新增「保存到…」：弹文件夹选择面板，把选中的文件拷贝到该位置（重名自动加序号，支持多选），完成后发通知（点击通知回文件架）
 - 版本 0.1.10 / build 11

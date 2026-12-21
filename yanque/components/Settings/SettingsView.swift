@@ -9,7 +9,6 @@ import AVFoundation
 import Defaults
 import EventKit
 import KeyboardShortcuts
-import LaunchAtLogin
 import LyricsCore
 import Sparkle
 import SwiftUI
@@ -193,6 +192,8 @@ struct GeneralSettings: View {
     @Default(.openNotchOnHover) var openNotchOnHover
     @Default(.appLanguage) var appLanguage
     @State private var showLanguageRestartAlert = false
+    @State private var launchAtLoginOn: Bool = LaunchAtLoginManager.isEnabled
+    @State private var launchAtLoginError: String?
 
     var body: some View {
         Form {
@@ -223,8 +224,26 @@ struct GeneralSettings: View {
                     Text("Show menu bar icon")
                 }
                 .tint(.effectiveAccent)
-                LaunchAtLogin.Toggle {
+                Toggle(isOn: Binding(
+                    get: { launchAtLoginOn },
+                    set: { newValue in
+                        launchAtLoginOn = newValue
+                        if !LaunchAtLoginManager.setEnabled(newValue) {
+                            launchAtLoginOn = LaunchAtLoginManager.isEnabled
+                            launchAtLoginError = L.t("设置登录项失败，详情见日志。", "Failed to update the login item — see logs.")
+                        }
+                    }
+                )) {
                     Text("Launch at login")
+                }
+                .onAppear { launchAtLoginOn = LaunchAtLoginManager.isEnabled }
+                .alert(L.t("登录时启动", "Launch at login"), isPresented: Binding(
+                    get: { launchAtLoginError != nil },
+                    set: { if !$0 { launchAtLoginError = nil } }
+                )) {
+                    Button("OK") { launchAtLoginError = nil }
+                } message: {
+                    Text(launchAtLoginError ?? "")
                 }
                 Defaults.Toggle(key: .showOnAllDisplays) {
                     Text("Show on all displays")
