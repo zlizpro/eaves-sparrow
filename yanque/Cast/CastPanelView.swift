@@ -195,12 +195,6 @@ struct CastPanelView: View {
                     .frame(width: 172, alignment: .trailing)
                 }
             }
-            settingRow(L.t("消息 / 发文件", "Messages / Files")) {
-                Button(L.t("打开窗口…", "Open…")) { MessageWindowController.shared.show() }
-                    .controlSize(.regular)
-                    .font(.system(size: 13))
-                    .frame(width: 172, alignment: .trailing)
-            }
         }
     }
 

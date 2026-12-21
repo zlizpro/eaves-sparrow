@@ -80,6 +80,21 @@ struct ShelfView: View {
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 6) {
                     Button {
+                        MessageWindowController.shared.show()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bubble.left.and.bubble.right.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text("Messages").font(.system(size: 11, weight: .medium))
+                        }
+                        .foregroundStyle(.white.opacity(0.85))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.white.opacity(0.1)))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Messages · send files")
+                    Button {
                         castModel.setLocalSend(!castModel.settings.localSendEnabled)
                     } label: {
                         HStack(spacing: 4) {
