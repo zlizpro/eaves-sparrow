@@ -23,6 +23,8 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        // 去沙盒一次性迁移（先于任何 Defaults 读取）
+        SandboxMigration.migrateIfNeeded()
         // 语言选择：在读取任何本地化字符串前先把 AppleLanguages 落好
         LanguageManager.applyStoredLanguage()
 
@@ -96,6 +98,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         MusicManager.shared.destroy()
         cleanupDragDetectors()
         cleanupWindows()
+        MainActor.assumeIsolated { AppModel.shared.stopSync() }
         XPCHelperClient.shared.stopMonitoringAccessibilityAuthorization()
     }
 
@@ -416,6 +419,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in
             DesktopLyricsWindowController.shared.start()
+        }
+        // 投屏接收（融合幕投 Macast Next 的 AppModel：DLNA / LocalSend / 播放器）
+        Task { @MainActor in
+            AppModel.shared.startIfNeeded()
         }
         #if DEBUG
         if runTransferProbeIfRequested() { return }

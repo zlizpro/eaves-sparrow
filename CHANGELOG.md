@@ -30,6 +30,21 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
+### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
+- **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
+- `helpers/SandboxMigration.swift`：首次启动把容器偏好 plist（全量覆盖，15 key）与 `Application Support/yanque`（搁架/歌词缓存/收件箱）拷到非容器路径；DEBUG env `YANQUE_FORCE_MIGRATE` 强制重跑；实测迁移后 `lyricsDesktopEnabled`/`menubarIcon`/`appLanguage` 都在
+  - 坑：容器还在时 `defaults` CLI 仍读写容器 plist → 验证要看 `~/Library/Preferences/com.zliz.yanque.plist`（plutil/PlistBuddy）
+- **vendor 幕投服务层** 37 文件 → `yanque/Cast/`（排除 `MacastNextApp`/`main`/`MenuBarView`/`SettingsView`/`SettingsWindow`/`StatusBarController`）；`AppModel` 屏蔽 StatusBarController 引用；`AppIdentity` → 檐雀 / Eaves Sparrow；默认设备名 檐雀(host)；数据目录改 `~/Library/Application Support/Yanque/Cast`（幕投独立，不共用）；日志 `~/Library/Logs/YanqueCast.log`；`localSendEnabled` 默认 true
+- pbxproj：新 PBXGroup `Cast` + 38 fileRefs/buildFiles（FA70…）；`OTHER_LDFLAGS = -L/opt/homebrew/lib -lmpv`、`SWIFT_INCLUDE_PATHS = Vendor/CLibMPV`、rpath `/opt/homebrew/lib`
+- 接入：`applicationDidFinishLaunching` → `AppModel.shared.startIfNeeded()`；`applicationWillTerminate` → `stopSync()`
+- `FileInbox` → `~/Library/Application Support/Yanque/Inbox/<date>/`（与 T1 扫码网页传共用）；`AppModel.receiveFile` → 自动进搁架（Bookmark → ShelfStateViewModel.add）
+- UI：设置侧栏新增「投屏」页 `CastSettings`（投屏接收开关 / 设备名+重命名 / DLNA 端口 / LocalSend 端口 / 地址 / LocalSend 开关 / Google Cast · NVA · AirPlay 开关）；刘海顶栏投屏中 tv 胶囊（点击停止）；`TransferSettings`/`CastSettings` 加 navigationTitle
+- 实测：
+  - 启动日志：SSDP 1900 加入 239.255.255.250；libmpv initialized (api 2.6)；DLNA http=61497；LocalSend port=53318（53317 被独立幕投占用时自动 +1）
+  - DLNA：`MacastSwift/Scripts/sim_client.py` **31 项全 PASS**；libmpv 加载 test.mp4 (640×360) → 播放窗 640×392 出现；顶栏 tv 胶囊出现（截图）
+  - LocalSend：python 模拟 prepare-upload → upload 200 → Inbox/localsend_test.txt 内容一致 → 搁架 +1（测试条目已清理）
+  - 设置→投屏 中文正常
+
 ### Stage 3 / T1 扫码网页传 MVP（2026-12-21）
 - `managers/TransferServer.swift`：NWListener TCP/HTTP 服务（ephemeral 端口）。路由：`GET /?t=`（手机页）、`POST /api/upload?t=&name=`（原始 body 流式写盘、512K 块、进度回调）、`GET /api/files`（搁架文件 JSON）、`GET /api/download/<id>`（流式下发，UTF-8 Content-Disposition）、`/api/ping`、`/api/cancel`。token 错一律 403；>2GB → 413；文件名净化 + 重名 `(1)`
 - `managers/TransferWebPage.swift`：单文件内嵌 HTML（无外链、离线可用）：多选上传 + XHR 进度条 + 已传列表 + Mac 文件列表（5s 刷新）下载；token 从 `?t=` 读

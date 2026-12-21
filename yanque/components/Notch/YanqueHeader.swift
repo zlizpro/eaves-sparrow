@@ -13,6 +13,7 @@ struct YanqueHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = YanqueViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
+    @ObservedObject var castModel = AppModel.shared
     var body: some View {
         HStack(spacing: 0) {
             HStack {
@@ -57,6 +58,21 @@ struct YanqueHeader: View {
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
+                        }
+                        if castModel.nowPlaying != nil {
+                            Button(action: { castModel.stopPlayback() }) {
+                                Capsule()
+                                    .fill(.black)
+                                    .frame(width: 30, height: 30)
+                                    .overlay {
+                                        Image(systemName: "tv")
+                                            .foregroundColor(.white)
+                                            .padding()
+                                            .imageScale(.medium)
+                                    }
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .help("Casting · click to stop")
                         }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {

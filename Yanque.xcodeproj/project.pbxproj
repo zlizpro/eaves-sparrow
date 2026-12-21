@@ -153,6 +153,45 @@
 		B1F747F92EC7E94000F841DB /* LottieView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1F747F82EC7E94000F841DB /* LottieView.swift */; };
 		B1FEB4992C7686630066EBBC /* PanGesture.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FEB4982C7686630066EBBC /* PanGesture.swift */; };
 		F38DE6482D8243E7008B5C6D /* BatteryActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */; };
+		FA7000000000000000002001 /* AirPlayService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001001 /* AirPlayService.swift */; };
+		FA7000000000000000002002 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001002 /* AppModel.swift */; };
+		FA7000000000000000002003 /* AudioArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001003 /* AudioArtwork.swift */; };
+		FA7000000000000000002004 /* AudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001004 /* AudioCache.swift */; };
+		FA7000000000000000002005 /* AudioWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001005 /* AudioWindow.swift */; };
+		FA7000000000000000002006 /* BiliAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001006 /* BiliAPI.swift */; };
+		FA7000000000000000002007 /* BrowserEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001007 /* BrowserEngine.swift */; };
+		FA7000000000000000002008 /* CLIRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001008 /* CLIRunner.swift */; };
+		FA7000000000000000002009 /* CastService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001009 /* CastService.swift */; };
+		FA7000000000000000002010 /* DLNACore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001010 /* DLNACore.swift */; };
+		FA7000000000000000002011 /* Descriptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001011 /* Descriptions.swift */; };
+		FA7000000000000000002012 /* FileInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001012 /* FileInbox.swift */; };
+		FA7000000000000000002013 /* GENAEventPump.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001013 /* GENAEventPump.swift */; };
+		FA7000000000000000002014 /* HTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001014 /* HTTPServer.swift */; };
+		FA7000000000000000002015 /* LibMPVEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001015 /* LibMPVEngine.swift */; };
+		FA7000000000000000002016 /* LivePlaylist.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001016 /* LivePlaylist.swift */; };
+		FA7000000000000000002017 /* LocalSendService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001017 /* LocalSendService.swift */; };
+		FA7000000000000000002018 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001018 /* Localization.swift */; };
+		FA7000000000000000002019 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001019 /* Log.swift */; };
+		FA7000000000000000002020 /* MPVProcessEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001020 /* MPVProcessEngine.swift */; };
+		FA7000000000000000002021 /* MessageWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001021 /* MessageWindow.swift */; };
+		FA7000000000000000002022 /* Migration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001022 /* Migration.swift */; };
+		FA7000000000000000002023 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001023 /* Models.swift */; };
+		FA7000000000000000002024 /* NVA.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001024 /* NVA.swift */; };
+		FA7000000000000000002025 /* NVADanmaku.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001025 /* NVADanmaku.swift */; };
+		FA7000000000000000002026 /* NetworkInterfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001026 /* NetworkInterfaces.swift */; };
+		FA7000000000000000002027 /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001027 /* Notifier.swift */; };
+		FA7000000000000000002028 /* PhotoCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001028 /* PhotoCache.swift */; };
+		FA7000000000000000002029 /* Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001029 /* Playback.swift */; };
+		FA7000000000000000002030 /* PlayerWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001030 /* PlayerWindow.swift */; };
+		FA7000000000000000002031 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001031 /* Router.swift */; };
+		FA7000000000000000002032 /* SOAP.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001032 /* SOAP.swift */; };
+		FA7000000000000000002033 /* SSDP.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001033 /* SSDP.swift */; };
+		FA7000000000000000002034 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001034 /* SettingsStore.swift */; };
+		FA7000000000000000002035 /* URLHeaderParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001035 /* URLHeaderParser.swift */; };
+		FA7000000000000000002036 /* UserScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001036 /* UserScripts.swift */; };
+		FA7000000000000000002037 /* WebAdmin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001037 /* WebAdmin.swift */; };
+		FA7000000000000000002038 /* SandboxMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001038 /* SandboxMigration.swift */; };
+		FA7000000000000000002050 /* CastSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001050 /* CastSettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -329,6 +368,45 @@
 		B1F747F82EC7E94000F841DB /* LottieView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LottieView.swift; sourceTree = "<group>"; };
 		B1FEB4982C7686630066EBBC /* PanGesture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanGesture.swift; sourceTree = "<group>"; };
 		F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryActivityManager.swift; sourceTree = "<group>"; };
+		FA7000000000000000001001 /* AirPlayService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayService.swift; sourceTree = "<group>"; };
+		FA7000000000000000001002 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		FA7000000000000000001003 /* AudioArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioArtwork.swift; sourceTree = "<group>"; };
+		FA7000000000000000001004 /* AudioCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCache.swift; sourceTree = "<group>"; };
+		FA7000000000000000001005 /* AudioWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioWindow.swift; sourceTree = "<group>"; };
+		FA7000000000000000001006 /* BiliAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliAPI.swift; sourceTree = "<group>"; };
+		FA7000000000000000001007 /* BrowserEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserEngine.swift; sourceTree = "<group>"; };
+		FA7000000000000000001008 /* CLIRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIRunner.swift; sourceTree = "<group>"; };
+		FA7000000000000000001009 /* CastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastService.swift; sourceTree = "<group>"; };
+		FA7000000000000000001010 /* DLNACore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DLNACore.swift; sourceTree = "<group>"; };
+		FA7000000000000000001011 /* Descriptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Descriptions.swift; sourceTree = "<group>"; };
+		FA7000000000000000001012 /* FileInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileInbox.swift; sourceTree = "<group>"; };
+		FA7000000000000000001013 /* GENAEventPump.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GENAEventPump.swift; sourceTree = "<group>"; };
+		FA7000000000000000001014 /* HTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPServer.swift; sourceTree = "<group>"; };
+		FA7000000000000000001015 /* LibMPVEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibMPVEngine.swift; sourceTree = "<group>"; };
+		FA7000000000000000001016 /* LivePlaylist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePlaylist.swift; sourceTree = "<group>"; };
+		FA7000000000000000001017 /* LocalSendService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSendService.swift; sourceTree = "<group>"; };
+		FA7000000000000000001018 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		FA7000000000000000001019 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
+		FA7000000000000000001020 /* MPVProcessEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPVProcessEngine.swift; sourceTree = "<group>"; };
+		FA7000000000000000001021 /* MessageWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageWindow.swift; sourceTree = "<group>"; };
+		FA7000000000000000001022 /* Migration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Migration.swift; sourceTree = "<group>"; };
+		FA7000000000000000001023 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		FA7000000000000000001024 /* NVA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NVA.swift; sourceTree = "<group>"; };
+		FA7000000000000000001025 /* NVADanmaku.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NVADanmaku.swift; sourceTree = "<group>"; };
+		FA7000000000000000001026 /* NetworkInterfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkInterfaces.swift; sourceTree = "<group>"; };
+		FA7000000000000000001027 /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
+		FA7000000000000000001028 /* PhotoCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCache.swift; sourceTree = "<group>"; };
+		FA7000000000000000001029 /* Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback.swift; sourceTree = "<group>"; };
+		FA7000000000000000001030 /* PlayerWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerWindow.swift; sourceTree = "<group>"; };
+		FA7000000000000000001031 /* Router.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
+		FA7000000000000000001032 /* SOAP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOAP.swift; sourceTree = "<group>"; };
+		FA7000000000000000001033 /* SSDP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSDP.swift; sourceTree = "<group>"; };
+		FA7000000000000000001034 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		FA7000000000000000001035 /* URLHeaderParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLHeaderParser.swift; sourceTree = "<group>"; };
+		FA7000000000000000001036 /* UserScripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserScripts.swift; sourceTree = "<group>"; };
+		FA7000000000000000001037 /* WebAdmin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAdmin.swift; sourceTree = "<group>"; };
+		FA7000000000000000001038 /* SandboxMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxMigration.swift; sourceTree = "<group>"; };
+		FA7000000000000000001050 /* CastSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastSettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -483,6 +561,7 @@
 				5955950C2E900ED800C66711 /* ApplicationRelauncher.swift */,
 				14288E0B2C6F8EC000B9F80C /* AppIcons.swift */,
 				FA1000000000000000000005 /* LanguageManager.swift */,
+				FA7000000000000000001038 /* SandboxMigration.swift */,
 			);
 			path = helpers;
 			sourceTree = "<group>";
@@ -599,6 +678,7 @@
 				14D570BA2C5E98E30011E668 /* enums */,
 				14D570B72C5E98960011E668 /* animations */,
 				147163B52C5D804B0068B555 /* managers */,
+				FA7000000000000000000000 /* Cast */,
 				1153BD8E2D986B1F00979FB0 /* MediaControllers */,
 				B15063502C63D3F600EBB0E3 /* extensions */,
 				1471639B2C5D362F0068B555 /* components */,
@@ -785,6 +865,51 @@
 				B1C4489A2C97376A001F0858 /* TipStore.swift */,
 			);
 			path = Tips;
+			sourceTree = "<group>";
+		};
+		FA7000000000000000000000 /* Cast */ = {
+			isa = PBXGroup;
+			children = (
+				FA7000000000000000001001 /* AirPlayService.swift */,
+				FA7000000000000000001002 /* AppModel.swift */,
+				FA7000000000000000001003 /* AudioArtwork.swift */,
+				FA7000000000000000001004 /* AudioCache.swift */,
+				FA7000000000000000001005 /* AudioWindow.swift */,
+				FA7000000000000000001006 /* BiliAPI.swift */,
+				FA7000000000000000001007 /* BrowserEngine.swift */,
+				FA7000000000000000001008 /* CLIRunner.swift */,
+				FA7000000000000000001009 /* CastService.swift */,
+				FA7000000000000000001010 /* DLNACore.swift */,
+				FA7000000000000000001011 /* Descriptions.swift */,
+				FA7000000000000000001012 /* FileInbox.swift */,
+				FA7000000000000000001013 /* GENAEventPump.swift */,
+				FA7000000000000000001014 /* HTTPServer.swift */,
+				FA7000000000000000001015 /* LibMPVEngine.swift */,
+				FA7000000000000000001016 /* LivePlaylist.swift */,
+				FA7000000000000000001017 /* LocalSendService.swift */,
+				FA7000000000000000001018 /* Localization.swift */,
+				FA7000000000000000001019 /* Log.swift */,
+				FA7000000000000000001020 /* MPVProcessEngine.swift */,
+				FA7000000000000000001021 /* MessageWindow.swift */,
+				FA7000000000000000001022 /* Migration.swift */,
+				FA7000000000000000001023 /* Models.swift */,
+				FA7000000000000000001024 /* NVA.swift */,
+				FA7000000000000000001025 /* NVADanmaku.swift */,
+				FA7000000000000000001026 /* NetworkInterfaces.swift */,
+				FA7000000000000000001027 /* Notifier.swift */,
+				FA7000000000000000001028 /* PhotoCache.swift */,
+				FA7000000000000000001029 /* Playback.swift */,
+				FA7000000000000000001030 /* PlayerWindow.swift */,
+				FA7000000000000000001031 /* Router.swift */,
+				FA7000000000000000001032 /* SOAP.swift */,
+				FA7000000000000000001033 /* SSDP.swift */,
+				FA7000000000000000001034 /* SettingsStore.swift */,
+				FA7000000000000000001035 /* URLHeaderParser.swift */,
+				FA7000000000000000001036 /* UserScripts.swift */,
+				FA7000000000000000001037 /* WebAdmin.swift */,
+				FA7000000000000000001050 /* CastSettingsView.swift */,
+			);
+			path = Cast;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -994,6 +1119,45 @@
 				FA6000000000000000000012 /* TransferWebPage.swift in Sources */,
 				FA6000000000000000000013 /* TransferSession.swift in Sources */,
 				FA6000000000000000000014 /* TransferViews.swift in Sources */,
+				FA7000000000000000002001 /* AirPlayService.swift in Sources */,
+				FA7000000000000000002002 /* AppModel.swift in Sources */,
+				FA7000000000000000002003 /* AudioArtwork.swift in Sources */,
+				FA7000000000000000002004 /* AudioCache.swift in Sources */,
+				FA7000000000000000002005 /* AudioWindow.swift in Sources */,
+				FA7000000000000000002006 /* BiliAPI.swift in Sources */,
+				FA7000000000000000002007 /* BrowserEngine.swift in Sources */,
+				FA7000000000000000002008 /* CLIRunner.swift in Sources */,
+				FA7000000000000000002009 /* CastService.swift in Sources */,
+				FA7000000000000000002010 /* DLNACore.swift in Sources */,
+				FA7000000000000000002011 /* Descriptions.swift in Sources */,
+				FA7000000000000000002012 /* FileInbox.swift in Sources */,
+				FA7000000000000000002013 /* GENAEventPump.swift in Sources */,
+				FA7000000000000000002014 /* HTTPServer.swift in Sources */,
+				FA7000000000000000002015 /* LibMPVEngine.swift in Sources */,
+				FA7000000000000000002016 /* LivePlaylist.swift in Sources */,
+				FA7000000000000000002017 /* LocalSendService.swift in Sources */,
+				FA7000000000000000002018 /* Localization.swift in Sources */,
+				FA7000000000000000002019 /* Log.swift in Sources */,
+				FA7000000000000000002020 /* MPVProcessEngine.swift in Sources */,
+				FA7000000000000000002021 /* MessageWindow.swift in Sources */,
+				FA7000000000000000002022 /* Migration.swift in Sources */,
+				FA7000000000000000002023 /* Models.swift in Sources */,
+				FA7000000000000000002024 /* NVA.swift in Sources */,
+				FA7000000000000000002025 /* NVADanmaku.swift in Sources */,
+				FA7000000000000000002026 /* NetworkInterfaces.swift in Sources */,
+				FA7000000000000000002027 /* Notifier.swift in Sources */,
+				FA7000000000000000002028 /* PhotoCache.swift in Sources */,
+				FA7000000000000000002029 /* Playback.swift in Sources */,
+				FA7000000000000000002030 /* PlayerWindow.swift in Sources */,
+				FA7000000000000000002031 /* Router.swift in Sources */,
+				FA7000000000000000002032 /* SOAP.swift in Sources */,
+				FA7000000000000000002033 /* SSDP.swift in Sources */,
+				FA7000000000000000002034 /* SettingsStore.swift in Sources */,
+				FA7000000000000000002035 /* URLHeaderParser.swift in Sources */,
+				FA7000000000000000002036 /* UserScripts.swift in Sources */,
+				FA7000000000000000002037 /* WebAdmin.swift in Sources */,
+				FA7000000000000000002038 /* SandboxMigration.swift in Sources */,
+				FA7000000000000000002050 /* CastSettingsView.swift in Sources */,
 				B1B112932C6A577E00093D8F /* MouseTracker.swift in Sources */,
 				B1C448962C9712C4001F0858 /* ActionBar.swift in Sources */,
 				118EBE312E9717DB00D54B5A /* URL+SecurityScoped.swift in Sources */,
@@ -1302,6 +1466,16 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
+					"/opt/homebrew/lib",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-L/opt/homebrew/lib",
+					"-lmpv",
+				);
+				SWIFT_INCLUDE_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 2.7.3;
@@ -1357,6 +1531,16 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
+					"/opt/homebrew/lib",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-L/opt/homebrew/lib",
+					"-lmpv",
+				);
+				SWIFT_INCLUDE_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 2.7.3;

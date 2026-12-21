@@ -175,5 +175,6 @@ struct TransferSettings: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .navigationTitle("Transfer")
     }
 }

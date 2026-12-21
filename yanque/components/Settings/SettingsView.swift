@@ -67,6 +67,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Transfer") {
                     Label("Transfer", systemImage: "square.and.arrow.up.on.square")
                 }
+                NavigationLink(value: "Cast") {
+                    Label("Cast", systemImage: "tv")
+                }
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
@@ -111,6 +114,8 @@ struct SettingsView: View {
                     SettingsPlaceholder(title: "Notes", icon: "pencil.line", message: "Quick notes folder & settings — coming soon (Stage 4).")
                 case "Transfer":
                     TransferSettings()
+                case "Cast":
+                    CastSettings()
                 case "Shortcuts":
                     Shortcuts()
                 case "Extensions":
