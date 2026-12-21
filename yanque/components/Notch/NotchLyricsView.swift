@@ -25,7 +25,16 @@ struct NotchLyricsView: View {
             let elapsed = elapsedTime(at: timeline.date)
             content(elapsed: elapsed)
                 .frame(width: width, height: rowHeight * 3, alignment: .leading)
-                .clipped()
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.06),
+                            .init(color: .black, location: 0.94),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                )
                 .opacity(musicManager.isPlaying ? 1 : 0.65)
         }
     }

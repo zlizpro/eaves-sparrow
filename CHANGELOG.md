@@ -30,6 +30,11 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
+### 主页布局重设计（2026-12-21）
+- `MusicControlsView` 重构为单一 GeometryReader 三段式：**顶行** 歌名/歌手（左）+ 播放槽位按钮（右对齐，槽位区宽 184）→ **歌词三行** → **进度条（含时间）**
+- 修复：播放按钮 ⏮⏸⏭ 原来压在进度条上（GeometryReader 溢出 + slotToolbar 居中）→ 槽位改到右上角；底部时间贴边被裁 → 压紧 padding（顶 4、VStack 间距 4、行高=字号+5）
+- `NotchLyricsView` 上下边 6% 渐隐 mask；层次：当前行白色 semibold、上下行 38% 白
+
 ### 歌词体验（D3，2026-12-21）
 - **新增设置页「歌词」**（设置侧栏 → 歌词）：启用开关、字号（小 11 / 中 13 / 大 15，视图 clamp 11…15）、来源开关（网易云 / QQ 音乐 / 酷狗音乐 / lrclib.net 兜底）、首选来源（自动 / 网易云 / QQ / 酷狗）、本地 LRC 目录选择（NSOpenPanel + security-scoped bookmark，可清除）、歌词缓存条数 + 清空按钮
 - **磁盘缓存**：`Application Support/yanque/Lyrics/<sha256>.lrcx`（LyricsKit `description` 写，`Lyrics(text)` 读），搜索链：内存缓存 → 本地 LRC → 磁盘缓存 → providers → lrclib

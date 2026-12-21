@@ -120,44 +120,45 @@ struct MusicControlsView: View {
     @Default(.musicControlSlotLimit) private var slotLimit
 
     var body: some View {
-        VStack(alignment: .leading) {
-            songInfoAndSlider
-            slotToolbar
+        GeometryReader { geo in
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        MarqueeText(
+                            $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
+                            frameWidth: max(geo.size.width - slotAreaWidth - 10, 120))
+                        MarqueeText(
+                            $musicManager.artistName,
+                            font: .headline,
+                            nsFont: .headline,
+                            textColor: Defaults[.playerColorTinting]
+                                ? Color(nsColor: musicManager.avgColor)
+                                    .ensureMinimumBrightness(factor: 0.6) : .gray,
+                            frameWidth: max(geo.size.width - slotAreaWidth - 10, 120)
+                        )
+                        .fontWeight(.medium)
+                    }
+                    Spacer(minLength: 0)
+                    slotToolbar
+                        .frame(width: slotAreaWidth, alignment: .trailing)
+                }
+
+                if Defaults[.enableLyrics] {
+                    NotchLyricsView(width: geo.size.width)
+                }
+
+                musicSlider
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 4)
+            .padding(.leading, 5)
+            .padding(.trailing, 4)
         }
         .buttonStyle(PlainButtonStyle())
     }
 
-    private var songInfoAndSlider: some View {
-        GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 4) {
-                songInfo(width: geo.size.width)
-                musicSlider
-            }
-        }
-        .padding(.top, 10)
-        .padding(.leading, 5)
-    }
-
-    private func songInfo(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MarqueeText(
-                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
-                frameWidth: width)
-            MarqueeText(
-                $musicManager.artistName,
-                font: .headline,
-                nsFont: .headline,
-                textColor: Defaults[.playerColorTinting]
-                    ? Color(nsColor: musicManager.avgColor)
-                        .ensureMinimumBrightness(factor: 0.6) : .gray,
-                frameWidth: width
-            )
-            .fontWeight(.medium)
-            if Defaults[.enableLyrics] {
-            NotchLyricsView(width: width)
-            }
-        }
-    }
+    /// 右侧槽位区宽度（最多 5 个槽位 × 约 30pt + 间距）
+    private var slotAreaWidth: CGFloat { 184 }
 
     private var musicSlider: some View {
         TimelineView(.animation(minimumInterval: musicManager.playbackRate > 0 ? 0.1 : nil)) { timeline in
@@ -175,8 +176,7 @@ struct MusicControlsView: View {
             ) { newValue in
                 MusicManager.shared.seek(to: newValue)
             }
-            .padding(.top, 5)
-            .frame(height: 36)
+            .frame(height: 30)
         }
     }
 
@@ -188,7 +188,6 @@ struct MusicControlsView: View {
                     .frame(alignment: .center)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     private var activeSlots: [MusicControlButton] {
