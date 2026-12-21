@@ -157,7 +157,6 @@
 		FA7000000000000000002038 /* SandboxMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001038 /* SandboxMigration.swift */; };
 		FA7000000000000000002003 /* AudioArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001003 /* AudioArtwork.swift */; };
 		FA7000000000000000002004 /* AudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001004 /* AudioCache.swift */; };
-		FA7000000000000000002005 /* AudioWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001005 /* AudioWindow.swift */; };
 		FA7000000000000000002006 /* BiliAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001006 /* BiliAPI.swift */; };
 		FA7000000000000000002007 /* BrowserEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001007 /* BrowserEngine.swift */; };
 		FA7000000000000000002008 /* CLIRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001008 /* CLIRunner.swift */; };
@@ -371,7 +370,6 @@
 		FA7000000000000000001038 /* SandboxMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxMigration.swift; sourceTree = "<group>"; };
 		FA7000000000000000001003 /* AudioArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioArtwork.swift; sourceTree = "<group>"; };
 		FA7000000000000000001004 /* AudioCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCache.swift; sourceTree = "<group>"; };
-		FA7000000000000000001005 /* AudioWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioWindow.swift; sourceTree = "<group>"; };
 		FA7000000000000000001006 /* BiliAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliAPI.swift; sourceTree = "<group>"; };
 		FA7000000000000000001007 /* BrowserEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserEngine.swift; sourceTree = "<group>"; };
 		FA7000000000000000001008 /* CLIRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIRunner.swift; sourceTree = "<group>"; };
@@ -871,7 +869,6 @@
 				FA7000000000000000001002 /* AppModel.swift */,
 				FA7000000000000000001003 /* AudioArtwork.swift */,
 				FA7000000000000000001004 /* AudioCache.swift */,
-				FA7000000000000000001005 /* AudioWindow.swift */,
 				FA7000000000000000001006 /* BiliAPI.swift */,
 				FA7000000000000000001007 /* BrowserEngine.swift */,
 				FA7000000000000000001008 /* CLIRunner.swift */,
@@ -1121,7 +1118,6 @@
 				FA7000000000000000002038 /* SandboxMigration.swift in Sources */,
 				FA7000000000000000002003 /* AudioArtwork.swift in Sources */,
 				FA7000000000000000002004 /* AudioCache.swift in Sources */,
-				FA7000000000000000002005 /* AudioWindow.swift in Sources */,
 				FA7000000000000000002006 /* BiliAPI.swift in Sources */,
 				FA7000000000000000002007 /* BrowserEngine.swift in Sources */,
 				FA7000000000000000002008 /* CLIRunner.swift in Sources */,

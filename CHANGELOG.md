@@ -64,6 +64,7 @@
 - 余下仅有真机验证项（Google Cast 真机投 / NVA 真机 / 照片·音频·直播真机 / LocalSend 手机→檐雀 / 网页 /files 浏览器看）+ Developer ID 签名/公证（要发版才做）
 - 反馈（哥 16:35 验证通过）：文件架右上角三个胶囊顺序改为 **文件快传 · 互传 · 消息**（消息放互传后面）
 - 反馈（哥 16:38）：投屏设置的播放器窗口设置没对齐幕投 → 窗口大小补全 5 档并带尺寸标注：小 (640×360) / 标准 (960×540) / 大 (1280×720) / 自动 (屏幕 90%) / 全屏（之前只有 small/standard/large 3 档，缺 auto 与 fullscreen）
+- 反馈（哥 16:40）：取消音频投播的独立弹窗（灵动岛主页已显示）→ 删 `AudioWindow.swift`（pbxproj 同步），AppModel setAudioMode/endAudio 不再调 AudioWindowController；`CastHomePlayerView` 在 `audioMode` 时补上「上一首 / 下一首」按钮（audioPrevious/audioNextTrack + audioHasPrev/Next 禁用态）。实测 DLNA 投 mp3：audio mode → on、无弹窗（仅刘海窗+桌面歌词窗）、主页显示 音频/正在播放/来自 DLNA/进度/上一首·暂停·下一首·停止 ✓
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）

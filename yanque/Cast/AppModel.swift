@@ -249,12 +249,9 @@ final class AppModel: ObservableObject {
         let changed = on != audioMode
         audioMode = on
         if on {
-            AudioWindowController.shared.show()
             if changed {
                 Log.shared.info("audio mode → on source=\(audioSource) title=\(audioTitle) artist=\(audioArtist)")
             }
-        } else {
-            AudioWindowController.shared.hide()
         }
     }
 
@@ -267,7 +264,6 @@ final class AppModel: ObservableObject {
         audioArtist = ""
         audioAlbum = ""
         audioCover = nil
-        AudioWindowController.shared.hide()
         Log.shared.info("audio mode → off (was \(was))")
     }
 

@@ -305,6 +305,17 @@ struct CastHomePlayerView: View {
                     }
                     Spacer(minLength: 0)
                     HStack(spacing: 8) {
+                        if model.audioMode {
+                            Button {
+                                model.audioPrevious()
+                            } label: {
+                                Label(L.t("上一首", "Prev"), systemImage: "backward.fill")
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.white.opacity(0.5))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .disabled(!model.audioHasPrev)
+                        }
                         Button {
                             model.togglePlayPause()
                         } label: {
@@ -314,6 +325,17 @@ struct CastHomePlayerView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(.white.opacity(0.18))
                         .foregroundStyle(.white)
+                        if model.audioMode {
+                            Button {
+                                model.audioNextTrack()
+                            } label: {
+                                Label(L.t("下一首", "Next"), systemImage: "forward.fill")
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.white.opacity(0.5))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .disabled(!model.audioHasNext)
+                        }
                         Button {
                             model.stopPlayback()
                         } label: {
