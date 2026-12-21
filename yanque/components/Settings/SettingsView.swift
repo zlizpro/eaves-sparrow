@@ -883,6 +883,12 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsAutoSaveToLocalFolder) {
                     Text("Auto-save lyrics to local folder")
                 }
+                Defaults.Toggle(key: .lyricsAutoSaveBesideTrack) {
+                    Text("Auto-save .lrc beside track")
+                }
+                Defaults.Toggle(key: .lyricsAutoEmbedTag) {
+                    Text("Auto-write lyrics to audio tag")
+                }
                 Button("Save current lyrics to local folder") {
                     LyricsExporter.showResultAlert(
                         LyricsExporter.saveToLocalFolder().map { "已保存到 \($0.path)" },

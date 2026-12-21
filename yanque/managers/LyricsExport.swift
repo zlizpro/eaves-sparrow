@@ -119,6 +119,54 @@ enum LyricsExporter {
         #endif
     }
 
+    /// 保存 .lrc 到当前曲目所在文件夹（与音频文件同名，如 `Song.mp3` → `Song.lrc`）
+    @discardableResult
+    static func saveBesideTrack() -> Result<URL, Error> {
+        guard let text = currentLRCText() else { return .failure(LyricsExportError.noLyrics) }
+        guard let track = currentTrackFileURL() else { return .failure(LyricsExportError.noTrackFile) }
+        let url = track.deletingPathExtension().appendingPathExtension("lrc")
+        do {
+            if (try? String(contentsOf: url, encoding: .utf8)) == text { return .success(url) }
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            return .success(url)
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private static func stableHash(_ s: String) -> UInt64 {
+        var h: UInt64 = 1469598103934665603
+        for b in s.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
+        return h
+    }
+
+    /// 歌词更新后自动执行（菜单栏/设置里的三个勾选项）：本地文件夹自动保存、歌曲同目录 .lrc、自动写入音频标签
+    static func autoRunAfterLyricsLoaded() {
+        autoSaveToLocalFolder()
+        if Defaults[.lyricsAutoSaveBesideTrack] {
+            let r = saveBesideTrack()
+            #if DEBUG
+            switch r {
+            case .success(let url): NSLog("[lyrics-export] autoSaveBeside ok -> %@", url.path)
+            case .failure(let e): NSLog("[lyrics-export] autoSaveBeside failed: %@", e.localizedDescription)
+            }
+            #endif
+        }
+        if Defaults[.lyricsAutoEmbedTag], let url = currentTrackFileURL(), let text = currentLRCText() {
+            let sig = "\(url.path)#\(stableHash(text))"
+            if UserDefaults.standard.string(forKey: "lyricsAutoEmbedLastSig") != sig {
+                let r = embedLyrics(into: url)
+                switch r {
+                case .success(let msg):
+                    UserDefaults.standard.set(sig, forKey: "lyricsAutoEmbedLastSig")
+                    NSLog("[lyrics-export] autoEmbed ok: %@", msg)
+                case .failure(let e):
+                    NSLog("[lyrics-export] autoEmbed failed: %@", e.localizedDescription)
+                }
+            }
+        }
+    }
+
     // MARK: - B. 写入音乐文件
 
     /// 当前播放曲目的本地文件。仅 Apple Music（Music.app）能通过 AppleScript 拿 `location of current track`。

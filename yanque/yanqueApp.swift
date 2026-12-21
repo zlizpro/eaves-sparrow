@@ -19,6 +19,9 @@ struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Default(.menubarIcon) var showMenuBarIcon
     @Default(.lyricsDesktopEnabled) var desktopLyricsEnabled
+    @Default(.lyricsAutoSaveToLocalFolder) var lyricsAutoSaveToLocalFolder
+    @Default(.lyricsAutoSaveBesideTrack) var lyricsAutoSaveBesideTrack
+    @Default(.lyricsAutoEmbedTag) var lyricsAutoEmbedTag
     @Environment(\.openWindow) var openWindow
 
     let updaterController: SPUStandardUpdaterController
@@ -57,9 +60,12 @@ struct DynamicNotchApp: App {
             CheckForUpdatesView(updater: updaterController.updater)
             Toggle("Desktop lyrics", isOn: $desktopLyricsEnabled)
             Menu("歌词") {
+                Toggle("Auto-save lyrics to local folder", isOn: $lyricsAutoSaveToLocalFolder)
+                Toggle("Auto-save .lrc beside track", isOn: $lyricsAutoSaveBesideTrack)
+                Toggle("Auto-write lyrics to audio tag", isOn: $lyricsAutoEmbedTag)
+                Divider()
                 Button("保存歌词为 .lrc…") { Task { @MainActor in LyricsExporter.actionSaveAs() } }
                 Button("保存到本地歌词文件夹") { Task { @MainActor in LyricsExporter.actionSaveToLocalFolder() } }
-                Divider()
                 Button("写入音乐文件（当前曲目）") { Task { @MainActor in LyricsExporter.actionEmbedIntoMusicFile() } }
             }
             Toggle("Cast receiver", isOn: Binding(

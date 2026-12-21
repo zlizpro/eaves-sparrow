@@ -7,6 +7,15 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.13（2026-12-21 歌词自动执行勾选项）
+- 菜单栏「歌词」子菜单改为可打勾的自动开关（歌词加载后自动执行）：
+  - 自动保存到本地歌词文件夹（沿用原设置）
+  - 自动保存 .lrc 到歌曲同目录（新键 lyricsAutoSaveBesideTrack）
+  - 自动写入音乐文件标签（新键 lyricsAutoEmbedTag；同一曲目同一歌词只写一次，写前备份）
+- 三个开关同时出现在 设置 → 歌词 → 导出歌词
+- 手动动作（另存 .lrc… / 立即写入）仍保留在菜单下方
+- 版本 0.1.13 / build 14
+
 ## v0.1.12（2026-12-21 修复日历/提醒事项权限无法弹出授权框）
 - 原因：代码用 macOS 14 的 requestFullAccessToEvents / requestFullAccessToReminders，但 Info.plist 只有旧的 NSCalendarsUsageDescription / NSRemindersUsageDescription；缺少新键导致请求直接失败、不弹系统授权框（一键开启时只能跳去系统设置）
 - 构建配置补上 `NSCalendarsFullAccessUsageDescription`、`INFOPLIST_KEY_NSRemindersFullAccessUsageDescription`

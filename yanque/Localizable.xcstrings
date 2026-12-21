@@ -26385,6 +26385,26 @@
           }
         }
       }
+    },
+    "Auto-save .lrc beside track": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动保存 .lrc 到歌曲同目录"
+          }
+        }
+      }
+    },
+    "Auto-write lyrics to audio tag": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动写入音乐文件标签"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

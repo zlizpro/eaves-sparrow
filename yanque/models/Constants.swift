@@ -149,6 +149,8 @@ extension Defaults.Keys {
     static let lyricsLocalFolderName = Key<String>("lyricsLocalFolderName", default: "")
     // [yanque] 歌词导出：自动保存到本地歌词文件夹
     static let lyricsAutoSaveToLocalFolder = Key<Bool>("lyricsAutoSaveToLocalFolder", default: false)
+    static let lyricsAutoSaveBesideTrack = Key<Bool>("lyricsAutoSaveBesideTrack", default: false)
+    static let lyricsAutoEmbedTag = Key<Bool>("lyricsAutoEmbedTag", default: false)
 
     // [yanque] 剪贴板设置
     static let clipboardCaptureEnabled = Key<Bool>("clipboardCaptureEnabled", default: true)
