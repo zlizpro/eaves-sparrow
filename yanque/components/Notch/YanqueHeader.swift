@@ -84,6 +84,7 @@ struct YanqueHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
+                        .hoverTip(L.t("投屏", "Cast"), alignTrailing: true)
                         .help("Cast · 投屏")
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
@@ -103,6 +104,8 @@ struct YanqueHeader: View {
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
+                            .hoverTip(L.t("设置", "Settings"), alignTrailing: true)
+                            .help(L.t("设置", "Settings"))
                         }
                         if Defaults[.showBatteryIndicator] {
                             YanqueBatteryView(

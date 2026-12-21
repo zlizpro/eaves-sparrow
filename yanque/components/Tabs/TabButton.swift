@@ -7,13 +7,49 @@
 
 import SwiftUI
 
+/// 悬停时在控件正下方浮出的文字提示（tab / 投屏 / 设置 共用）
+struct HoverTipModifier: ViewModifier {
+    let text: String
+    var fontSize: CGFloat = 12
+    var alignTrailing: Bool = false
+
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering = $0 }
+            .overlay(alignment: alignTrailing ? .bottomTrailing : .bottom) {
+                if hovering {
+                    Text(text)
+                        .font(.system(size: fontSize, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.96))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color(white: 0.12).opacity(0.95)))
+                        .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+                        .fixedSize()
+                        .offset(y: fontSize + 9)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                }
+            }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+    }
+}
+
+extension View {
+    /// 悬停提示：`alignTrailing: true` 用于靠右边缘的按钮，避免提示超出窗口右侧
+    func hoverTip(_ text: String, fontSize: CGFloat = 12, alignTrailing: Bool = false) -> some View {
+        modifier(HoverTipModifier(text: text, fontSize: fontSize, alignTrailing: alignTrailing))
+    }
+}
+
 struct TabButton: View {
     let label: String
     let icon: String
     let selected: Bool
     let onClick: () -> Void
-
-    @State private var hovering = false
 
     var body: some View {
         Button(action: onClick) {
@@ -22,29 +58,13 @@ struct TabButton: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())
-        .onHover { hovering = $0 }
-        .overlay(alignment: .bottom) {
-            if hovering {
-                Text(label)
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.95))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1.5)
-                    .background(Capsule().fill(Color.black.opacity(0.82)))
-                    .overlay(Capsule().stroke(Color.white.opacity(0.15), lineWidth: 0.5))
-                    .fixedSize()
-                    .offset(y: 16)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: 0.12), value: hovering)
+        .hoverTip(label)
         .help(label)
     }
 }
 
 #Preview {
-    TabButton(label: "Home", icon: "tray.fill", selected: true) {
+    TabButton(label: "主页", icon: "tray.fill", selected: true) {
         print("Tapped")
     }
 }
