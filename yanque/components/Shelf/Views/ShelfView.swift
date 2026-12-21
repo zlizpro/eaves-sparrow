@@ -13,6 +13,7 @@ struct ShelfView: View {
     @StateObject var tvm = ShelfStateViewModel.shared
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
+    @ObservedObject private var transfer = TransferSession.shared
     private let spacing: CGFloat = 8
 
     var body: some View {
@@ -75,11 +76,33 @@ struct ShelfView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { selection.clear() }
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    transfer.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: transfer.isActive ? "xmark.circle.fill" : "qrcode")
+                            .font(.system(size: 11, weight: .semibold))
+                        if !transfer.isActive {
+                            Text("Transfer").font(.system(size: 11, weight: .medium))
+                        }
+                    }
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                .padding(8)
+                .help(transfer.isActive ? "Stop" : "Scan to transfer")
+            }
     }
 
     var content: some View {
         Group {
-            if tvm.isEmpty {
+            if transfer.isActive {
+                TransferPanelView()
+            } else if tvm.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "tray.and.arrow.down")
                         .symbolVariant(.fill)

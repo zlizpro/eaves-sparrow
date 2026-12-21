@@ -82,6 +82,10 @@
 		1471639A2C5D35FF0068B555 /* MusicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147163992C5D35FF0068B555 /* MusicManager.swift */; };
 		FA3000000000000000000002 /* LyricsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3000000000000000000001 /* LyricsManager.swift */; };
 		FA5000000000000000000002 /* DesktopLyricsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5000000000000000000001 /* DesktopLyricsWindowController.swift */; };
+		FA6000000000000000000011 /* TransferServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000001 /* TransferServer.swift */; };
+		FA6000000000000000000012 /* TransferWebPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000002 /* TransferWebPage.swift */; };
+		FA6000000000000000000013 /* TransferSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000003 /* TransferSession.swift */; };
+		FA6000000000000000000014 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000004 /* TransferViews.swift */; };
 		1471A8592C6281BD0058408D /* YanqueWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1471A8582C6281BD0058408D /* YanqueWindow.swift */; };
 		149E0B972C737D00006418B1 /* WebcamManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149E0B962C737D00006418B1 /* WebcamManager.swift */; };
 		149E0B9A2C737D40006418B1 /* WebcamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149E0B992C737D40006418B1 /* WebcamView.swift */; };
@@ -256,6 +260,10 @@
 		147163992C5D35FF0068B555 /* MusicManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicManager.swift; sourceTree = "<group>"; };
 		FA3000000000000000000001 /* LyricsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsManager.swift; sourceTree = "<group>"; };
 		FA5000000000000000000001 /* DesktopLyricsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopLyricsWindowController.swift; sourceTree = "<group>"; };
+		FA6000000000000000000001 /* TransferServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferServer.swift; sourceTree = "<group>"; };
+		FA6000000000000000000002 /* TransferWebPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferWebPage.swift; sourceTree = "<group>"; };
+		FA6000000000000000000003 /* TransferSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferSession.swift; sourceTree = "<group>"; };
+		FA6000000000000000000004 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
 		1471A8582C6281BD0058408D /* YanqueWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YanqueWindow.swift; sourceTree = "<group>"; };
 		149E0B962C737D00006418B1 /* WebcamManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebcamManager.swift; sourceTree = "<group>"; };
 		149E0B992C737D40006418B1 /* WebcamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebcamView.swift; sourceTree = "<group>"; };
@@ -530,6 +538,10 @@
 				147163992C5D35FF0068B555 /* MusicManager.swift */,
 				FA3000000000000000000001 /* LyricsManager.swift */,
 				FA5000000000000000000001 /* DesktopLyricsWindowController.swift */,
+				FA6000000000000000000001 /* TransferServer.swift */,
+				FA6000000000000000000002 /* TransferWebPage.swift */,
+				FA6000000000000000000003 /* TransferSession.swift */,
+				FA6000000000000000000004 /* TransferViews.swift */,
 				149E0B962C737D00006418B1 /* WebcamManager.swift */,
 				14C08BB52C8DE42D000F8AA0 /* CalendarManager.swift */,
 				B1F0A0012E60000100000001 /* BrightnessManager.swift */,
@@ -978,6 +990,10 @@
 				1471639A2C5D35FF0068B555 /* MusicManager.swift in Sources */,
 				FA3000000000000000000002 /* LyricsManager.swift in Sources */,
 				FA5000000000000000000002 /* DesktopLyricsWindowController.swift in Sources */,
+				FA6000000000000000000011 /* TransferServer.swift in Sources */,
+				FA6000000000000000000012 /* TransferWebPage.swift in Sources */,
+				FA6000000000000000000013 /* TransferSession.swift in Sources */,
+				FA6000000000000000000014 /* TransferViews.swift in Sources */,
 				B1B112932C6A577E00093D8F /* MouseTracker.swift in Sources */,
 				B1C448962C9712C4001F0858 /* ActionBar.swift in Sources */,
 				118EBE312E9717DB00D54B5A /* URL+SecurityScoped.swift in Sources */,

@@ -110,7 +110,7 @@ struct SettingsView: View {
                 case "Notes":
                     SettingsPlaceholder(title: "Notes", icon: "pencil.line", message: "Quick notes folder & settings — coming soon (Stage 4).")
                 case "Transfer":
-                    SettingsPlaceholder(title: "File Transfer", icon: "square.and.arrow.up.on.square", message: "QR web transfer / LocalSend settings — coming soon (Stage 3).")
+                    TransferSettings()
                 case "Shortcuts":
                     Shortcuts()
                 case "Extensions":

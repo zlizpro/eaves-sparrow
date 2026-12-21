@@ -30,6 +30,17 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
+### Stage 3 / T1 扫码网页传 MVP（2026-12-21）
+- `managers/TransferServer.swift`：NWListener TCP/HTTP 服务（ephemeral 端口）。路由：`GET /?t=`（手机页）、`POST /api/upload?t=&name=`（原始 body 流式写盘、512K 块、进度回调）、`GET /api/files`（搁架文件 JSON）、`GET /api/download/<id>`（流式下发，UTF-8 Content-Disposition）、`/api/ping`、`/api/cancel`。token 错一律 403；>2GB → 413；文件名净化 + 重名 `(1)`
+- `managers/TransferWebPage.swift`：单文件内嵌 HTML（无外链、离线可用）：多选上传 + XHR 进度条 + 已传列表 + Mac 文件列表（5s 刷新）下载；token 从 `?t=` 读
+- `managers/TransferSession.swift`：token（128-bit hex）、15 分钟无活动自动关（30s 轮询）、LAN IPv4 探测（跳过 utun/awdl/198.18 等）、uploads 进度、收到文件 → Bookmark → `ShelfStateViewModel.add`
+- `managers/TransferViews.swift`：`TransferQR`（CIFilter.qrCodeGenerator + 整数倍放大）、`TransferQRCodeView`、`TransferPanelView`（刘海面板：104pt 二维码 + 短地址 + 进度 + Stop）、`TransferSettings`（设置→互传：开关 + 190pt 二维码 + 复制链接 / 换一个链接 + 进度）
+- 接入：ShelfView 收件箱面板右上「互传」按钮（qrcode 图标+文字），激活时面板切换为互传面板；Settings 侧栏 Transfer 占位页 → `TransferSettings()`
+- 落盘：`Application Support/Yanque/Inbox/yyyy-MM-dd/<name>`（沙盒容器内）
+- DEBUG 探针 `YANQUE_TRANSFER_PROBE=1`：起会话打印 `TRANSFER_URL`，60s 后打印 `TRANSFER_RECEIVED`
+- 实测（python 模拟手机）：页面 200；坏 token 403；上传 200 → 出现在 `/api/files`（搁架写入）→ 下载 50B 完全一致；LAN IP（192.168.0.114）路径同样 200；UI：收件箱出现 测试文件.txt + 互传按钮；按互传 → 二维码被 Vision 解码为 `http://192.168.0.114:60494/?t=…`；设置→互传页中文正常
+- 待真机：鸿蒙浏览器扫码实测（同 Wi-Fi）；进度显示目前只在刘海面板/设置页
+
 ### 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗，2026-12-21）
 - 新文件 `managers/DesktopLyricsWindowController.swift`：无边框透明悬浮窗（.floating / canJoinAllSpaces），600×110 窗口内居中一个**贴合文字的黑色圆角胶囊**（radius = 字号/2，黑 62%）
 - **当前行粗体 + 逐字/整行进度填充**：优先用 LRC timetag（`line.attachments.timetag.tags` 的 index/time 插值）；没有 timetag 就按「本行开始 → 下一行开始」线性填充；已唱部分用封面主色（playerColorTinting）或白色，未唱部分 45% 白

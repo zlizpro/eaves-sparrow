@@ -291,6 +291,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     #if DEBUG
+    /// 开发探针：YANQUE_TRANSFER_PROBE=1 → 起互传会话并打印 URL，60s 后打印收到的文件并退出
+    private func runTransferProbeIfRequested() -> Bool {
+        guard ProcessInfo.processInfo.environment["YANQUE_TRANSFER_PROBE"] != nil else { return false }
+        Task { @MainActor in
+            let s = TransferSession.shared
+            s.start()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            print("TRANSFER_URL=\(s.url?.absoluteString ?? "START_FAILED host=\(s.host) err=\(s.lastError ?? "")")")
+            fflush(stdout)
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            print("TRANSFER_RECEIVED=\(s.receivedNames)")
+            fflush(stdout)
+            exit(0)
+        }
+        return true
+    }
+
     /// 开发探针：YANQUE_LYRICS_PROBE="[lrclib:]标题|歌手|时长秒" → 打印解析结果后退出
     private func runLyricsProbeIfRequested() -> Bool {
         if let cand = ProcessInfo.processInfo.environment["YANQUE_LYRICS_CANDIDATES"] {
@@ -401,6 +418,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             DesktopLyricsWindowController.shared.start()
         }
         #if DEBUG
+        if runTransferProbeIfRequested() { return }
         if runLyricsProbeIfRequested() { return }
         runLyricsDemoIfRequested()
         #endif
