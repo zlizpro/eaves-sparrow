@@ -1,0 +1,256 @@
+{
+  "object" : {
+    "artifacts" : [
+      {
+        "kind" : {
+          "xcframework" : {
+
+          }
+        },
+        "packageRef" : {
+          "identity" : "lottie-spm",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/airbnb/lottie-spm.git",
+          "name" : "lottie-spm"
+        },
+        "path" : "/Users/zliz/dev/yanque/.xcodebuild-dd/SourcePackages/artifacts/lottie-spm/Lottie/Lottie.xcframework",
+        "source" : {
+          "checksum" : "92206ff6af80373903767214ac16215838f6da11dedca789c0439299b46b6694",
+          "type" : "remote",
+          "url" : "https://github.com/airbnb/lottie-ios/releases/download/4.5.2/Lottie.xcframework.zip"
+        },
+        "targetName" : "Lottie"
+      },
+      {
+        "kind" : {
+          "xcframework" : {
+
+          }
+        },
+        "packageRef" : {
+          "identity" : "sparkle",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/sparkle-project/Sparkle",
+          "name" : "Sparkle"
+        },
+        "path" : "/Users/zliz/dev/yanque/.xcodebuild-dd/SourcePackages/artifacts/sparkle/Sparkle/Sparkle.xcframework",
+        "source" : {
+          "checksum" : "9fec2b888e6e2940b1bfbd5d3d010b9f67076b52170923549095cbb74132403b",
+          "type" : "remote",
+          "url" : "https://github.com/sparkle-project/Sparkle/releases/download/2.9.1/Sparkle-for-Swift-Package-Manager.zip"
+        },
+        "targetName" : "Sparkle"
+      }
+    ],
+    "dependencies" : [
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "asyncxpcconnection",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/ChimeHQ/AsyncXPCConnection",
+          "name" : "AsyncXPCConnection"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "da31dbcaa1b57949e46dcc19360b17d1a8de06bd",
+            "version" : "1.3.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "AsyncXPCConnection"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "defaults",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/sindresorhus/Defaults",
+          "name" : "Defaults"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "8192b0986611e105355a9433e99bf5c79469fbbd",
+            "version" : "9.0.6"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "Defaults"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "keyboardshortcuts",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/sindresorhus/KeyboardShortcuts",
+          "name" : "KeyboardShortcuts"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "1aef85578fdd4f9eaeeb8d53b7b4fc31bf08fe27",
+            "version" : "2.4.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "KeyboardShortcuts"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "launchatlogin-modern",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/sindresorhus/LaunchAtLogin-Modern",
+          "name" : "LaunchAtLogin-Modern"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "a04ec1c363be3627734f6dad757d82f5d4fa8fcc",
+            "version" : "1.1.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "LaunchAtLogin-Modern"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "lottie-spm",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/airbnb/lottie-spm.git",
+          "name" : "lottie-spm"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "04f2fd18cc9404a0a0917265a449002674f24ec9",
+            "version" : "4.5.2"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "lottie-spm"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "macrovisionkit",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/TheBoredTeam/MacroVisionKit",
+          "name" : "MacroVisionKit"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "da481a6be8d8b1bf7fcb218507a72428bbcae7b0",
+            "version" : "0.2.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "MacroVisionKit"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "pow",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/EmergeTools/Pow",
+          "name" : "Pow"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "a504eb6d144bcf49f4f33029a2795345cb39e6b4",
+            "version" : "1.0.5"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "Pow"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "skylightwindow",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/Lakr233/SkyLightWindow",
+          "name" : "SkyLightWindow"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "b7bd99f62a0673a99bed4bfd31098ca1dcdd10eb",
+            "version" : "1.0.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "SkyLightWindow"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "sparkle",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/sparkle-project/Sparkle",
+          "name" : "Sparkle"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "066e75a8b3e99962685d6a90cdd5293ebffd9261",
+            "version" : "2.9.1"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "Sparkle"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-collections",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-collections.git",
+          "name" : "swift-collections"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "7b847a3b7008b2dc2f47ca3110d8c782fb2e5c7e",
+            "version" : "1.3.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-collections"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-syntax",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/swiftlang/swift-syntax",
+          "name" : "swift-syntax"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "4799286537280063c85a32f09884cfbca301b1a1",
+            "version" : "602.0.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-syntax"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swiftui-introspect",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/siteline/swiftui-introspect",
+          "name" : "swiftui-introspect"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "807f73ce09a9b9723f12385e592b4e0aaebd3336",
+            "version" : "1.3.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swiftui-introspect"
+      }
+    ],
+    "prebuilts" : [
+
+    ]
+  },
+  "version" : 7
+}

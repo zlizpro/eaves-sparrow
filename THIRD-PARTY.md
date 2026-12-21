@@ -1,0 +1,28 @@
+# THIRD-PARTY 许可清单（檐雀 / Yanque）
+
+## 基底与融合
+
+| 项目 | 许可 | 说明 |
+|---|---|---|
+| [TheBoredTeam/boring.notch](https://github.com/TheBoredTeam/boring.notch) | GPL-3.0 | 本项目基底；保留其 LICENSE 与版权头 |
+| [dddddxxx/LyricsKit](https://github.com/ddddxxx/LyricsKit) | MPL-2.0 | 歌词搜索/解析/缓存数据层（P1 引入）；MPL 文件保留原许可头 |
+| [dddddxxx/ColorArtwork](https://github.com/ddddxxx/ColorArtwork) | MIT | 封面取色（可选二期） |
+
+## SPM 依赖（Xcode Package.resolved）
+
+| 包 | 版本 | 许可 |
+|---|---|---|
+| ChimeHQ/AsyncXPCConnection | 1.3.0 | MIT |
+| sindresorhus/Defaults | 9.0.6 | MIT |
+| sindresorhus/KeyboardShortcuts | 2.4.0 | MIT |
+| sindresorhus/LaunchAtLogin-Modern | 1.1.0 | MIT |
+| airbnb/lottie-spm (Lottie) | 4.5.2 | Apache-2.0 |
+| TheBoredTeam/MacroVisionKit | 0.2.0 | （上游许可） |
+| EmergeTools/Pow | 1.0.5 | MIT |
+| Lakr233/SkyLightWindow | 1.0.0 | （上游许可；SkyLight 私有框架封装） |
+| sparkle-project/Sparkle | 2.9.1 | BSD-3 |
+| apple/swift-collections | 1.3.0 | Apache-2.0 |
+| swiftlang/swift-syntax | 602.0.0 | Apache-2.0 |
+| siteline/swiftui-introspect | 1.3.0 | MIT |
+
+> 各包精确许可以其仓库 LICENSE 为准；引入新版本时同步更新本表。

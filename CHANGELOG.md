@@ -1,0 +1,18 @@
+# CHANGELOG — 檐雀（Yanque）
+
+> GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
+
+## 2026-12-21 基线 + 檐雀化
+
+### 品牌（Boring Notch → 檐雀/Yanque）
+- 产品名 / 显示名 / Bundle ID 全面替换：`Yanque.app`，显示名「檐雀」，Bundle ID `com.zliz.yanque`（XPC helper：`com.zliz.yanque.YanqueXPCHelper`，服务名同步）
+- 目标 / 模块 / 目录 / 类名：`boringNotch`→`yanque`，`BoringNotchXPCHelper`→`YanqueXPCHelper`，`Boring*` 类 → `Yanque*`
+- 工程改名 `Yanque.xcodeproj`（scheme：yanque / YanqueXPCHelper）
+- UI 文案：欢迎页 / 权限引导 / 设置窗标题 / 菜单 → 檐雀；releaseName 代号 "檐雀 🐦"
+- Sparkle 更新源切走：SUFeedURL → `https://zlizpro.github.io/yanque/appcast.xml`（appcast 置空，自有更新历史从 0 开始；SUPublicEDKey 待 P3 发布时换自有 EdDSA 密钥对）
+- 文档重写：README / CONTRIBUTING / SECURITY；新增 THIRD-PARTY.md（GPL-3.0 + MPL-2.0 组合说明）
+- 保留项（合规要求，非品牌）：GPL-3.0 LICENSE、原版权头、THIRD_PARTY_LICENSES、SPM 依赖上游仓库地址
+
+### 歌词（规划中）
+- 现状：Boring Notch 自带单行 Marquee 同步歌词（`enableLyrics`，Beta）
+- 计划 P1/P2：引入 LyricsKit（MPL-2.0）多 provider 数据层 + 自研 SwiftUI 滚动歌词视图（逐行高亮 + 自动跟随 + 拼音可选）
