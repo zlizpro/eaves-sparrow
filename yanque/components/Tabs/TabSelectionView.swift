@@ -16,7 +16,10 @@ struct TabModel: Identifiable {
 
 let tabs = [
     TabModel(label: "Home", icon: "house.fill", view: .home),
-    TabModel(label: "Shelf", icon: "tray.fill", view: .shelf)
+    TabModel(label: "Shelf", icon: "tray.fill", view: .shelf),
+    TabModel(label: "Clipboard", icon: "doc.on.clipboard", view: .clipboard),
+    TabModel(label: "Todo", icon: "checklist", view: .todo),
+    TabModel(label: "Notes", icon: "pencil.line", view: .notes)
 ]
 
 struct TabSelectionView: View {
@@ -47,6 +50,28 @@ struct TabSelectionView: View {
             }
         }
         .clipShape(Capsule())
+    }
+}
+
+struct TabPlaceholderView: View {
+    let icon: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(.white)
+            Text(subtitle)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, 6)
     }
 }
 

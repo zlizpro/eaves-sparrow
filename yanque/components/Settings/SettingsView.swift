@@ -51,6 +51,18 @@ struct SettingsView: View {
                 NavigationLink(value: "Shelf") {
                     Label("Shelf", systemImage: "books.vertical")
                 }
+                NavigationLink(value: "Clipboard") {
+                    Label("Clipboard", systemImage: "doc.on.clipboard")
+                }
+                NavigationLink(value: "Todo") {
+                    Label("Todo", systemImage: "checklist")
+                }
+                NavigationLink(value: "Notes") {
+                    Label("Notes", systemImage: "pencil.line")
+                }
+                NavigationLink(value: "Transfer") {
+                    Label("Transfer", systemImage: "square.and.arrow.up.on.square")
+                }
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
@@ -85,6 +97,14 @@ struct SettingsView: View {
                     Charge()
                 case "Shelf":
                     Shelf()
+                case "Clipboard":
+                    SettingsPlaceholder(title: "Clipboard", icon: "doc.on.clipboard", message: "Clipboard history settings — coming soon (Stage 4).")
+                case "Todo":
+                    SettingsPlaceholder(title: "Todo", icon: "checklist", message: "Reminders / to-do settings — coming soon (Stage 4).")
+                case "Notes":
+                    SettingsPlaceholder(title: "Notes", icon: "pencil.line", message: "Quick notes folder & settings — coming soon (Stage 4).")
+                case "Transfer":
+                    SettingsPlaceholder(title: "File Transfer", icon: "square.and.arrow.up.on.square", message: "QR web transfer / LocalSend settings — coming soon (Stage 3).")
                 case "Shortcuts":
                     Shortcuts()
                 case "Extensions":
@@ -1791,6 +1811,30 @@ func warningBadge(_ text: String, _ description: String) -> some View {
             }
             Spacer()
         }
+    }
+}
+
+/// Stage 1 占位：剪贴板 / 待办 / 笔记 / 文件传输 设置页（Stage 3/4 换实现）
+struct SettingsPlaceholder: View {
+    let title: String
+    let icon: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 40))
+                .foregroundStyle(.secondary)
+            Text(title)
+                .font(.title3)
+                .fontWeight(.semibold)
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

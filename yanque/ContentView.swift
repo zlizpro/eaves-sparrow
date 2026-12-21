@@ -349,6 +349,12 @@ struct ContentView: View {
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
                         ShelfView()
+                    case .clipboard:
+                        TabPlaceholderView(icon: "doc.on.clipboard", title: "剪贴板", subtitle: "Coming soon · Stage 4")
+                    case .todo:
+                        TabPlaceholderView(icon: "checklist", title: "待办", subtitle: "Coming soon · Stage 4")
+                    case .notes:
+                        TabPlaceholderView(icon: "pencil.line", title: "笔记", subtitle: "Coming soon · Stage 4")
                     }
                 }
                 .transition(
