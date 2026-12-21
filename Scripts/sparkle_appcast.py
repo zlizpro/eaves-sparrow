@@ -6,7 +6,7 @@ sparkle_appcast.py — 给檐雀的 Sparkle appcast 生成/插入一个发布条
   python3 Scripts/sparkle_appcast.py \
       --version 0.31.0 --build 310 \
       --zip ~/Downloads/Yanque-0.31.0.zip \
-      --download-url https://github.com/zlizpro/yanque/releases/download/v0.31.0/Yanque-0.31.0.zip \
+      --download-url https://github.com/zlizpro/eaves-sparrow/releases/download/v0.31.0/Yanque-0.31.0.zip \
       --notes "本次更新内容…" \
       [--notes-url https://...] [--min-system 14.0] \
       [--appcast updater/appcast.xml] [--dry-run]

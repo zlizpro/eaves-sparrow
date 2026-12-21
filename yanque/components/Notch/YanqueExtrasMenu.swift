@@ -43,7 +43,7 @@ struct YanqueExtrasMenu : View {
     var github: some View {
         YanqueLargeButtons(
             action: {
-                if let url = URL(string: "https://github.com/zlizpro/yanque") {
+                if let url = URL(string: "https://github.com/zlizpro/eaves-sparrow") {
                     NSWorkspace.shared.open(url)
                 }
             },

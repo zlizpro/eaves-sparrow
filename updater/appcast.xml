@@ -2,17 +2,17 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
     <channel>
         <title>檐雀 (Yanque) Updates</title>
-        <link>https://zlizpro.github.io/yanque/appcast.xml</link>
+        <link>https://zlizpro.github.io/eaves-sparrow/appcast.xml</link>
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
-            <title>Version 0.1.0</title>
-            <pubDate>Mon, 21 Dec 2026 19:28:30 +0800</pubDate>
-            <sparkle:version>1</sparkle:version>
-            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <title>Version 0.1.1</title>
+            <pubDate>Mon, 21 Dec 2026 19:54:46 +0800</pubDate>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[檐雀首个公开版 v0.1.0：音乐控制+桌面歌词（多源/译文/偏移/外观/导出）、日历、文件架+互传、剪贴板历史、待办、记事、投屏接收（DLNA/Cast/NVA）、手势控制、权限中心。基于 Boring Notch 的 GPL-3.0 衍生作品。]]></description>
-            <enclosure url="https://github.com/zlizpro/yanque/releases/download/v0.1.0/Yanque-0.1.0.zip" sparkle:edSignature="nm687tD0Skc/5D2mSvVbgp31wP4CccjF/7aO6gQlcykxFFYA0t/CpCqVzEYg3jv2F4iGMi2Fexmc23MQM8iLCQ==" length="46656941" type="application/octet-stream" />
+            <description><![CDATA[v0.1.1：GitHub 仓库更名 zlizpro/eaves-sparrow，Sparkle 更新地址迁至 zlizpro.github.io/eaves-sparrow/appcast.xml；含 12-21 代码 review 全部修复（剪贴板隐私类型过滤、记事后台同步、收件箱流式下载、局域网 413/403/429 防护、英文待办时间解析、备份单份等）]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.1.1/Yanque-0.1.1.zip" sparkle:edSignature="5GaqpfuK1yjLtjTGFLQaQOKWfw6Ba9xxIhw9rMAS0+8IBUMbDA0pQOHWr5/C9QSD9rItGxkgCC8LnvkrDe/eCw==" length="46668106" type="application/octet-stream" />
         </item>
     </channel>
 </rss>

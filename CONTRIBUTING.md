@@ -8,7 +8,7 @@
 ## 本地构建
 
 ```bash
-git clone https://github.com/zlizpro/yanque.git
+git clone https://github.com/zlizpro/eaves-sparrow.git
 cd yanque
 open Yanque.xcodeproj   # ⌘R（scheme: yanque）
 ```

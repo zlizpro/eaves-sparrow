@@ -30,7 +30,7 @@
 
 ## 安装
 
-1. 到 [Releases](https://github.com/zlizpro/yanque/releases) 下载 `Yanque-<版本>.zip`，解压后把 `Yanque.app` 拖进「应用程序」
+1. 到 [Releases](https://github.com/zlizpro/eaves-sparrow/releases) 下载 `Yanque-<版本>.zip`，解压后把 `Yanque.app` 拖进「应用程序」
 2. 当前发布为 **ad-hoc 签名**（未做 Apple 公证），首次打开需：右键 `Yanque.app` → 打开；或终端执行
    ```shell
    xattr -dr com.apple.quarantine /Applications/Yanque.app
@@ -40,7 +40,7 @@
 ## 构建（开发）
 
 ```shell
-git clone https://github.com/zlizpro/yanque.git
+git clone https://github.com/zlizpro/eaves-sparrow.git
 cd yanque
 open Yanque.xcodeproj        # Xcode 中 ⌘R 运行（scheme: yanque / YanqueXPCHelper）
 ```
@@ -57,10 +57,10 @@ xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Debug build
 xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Release -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY=- build
 ditto -c -k --keepParent .xcodebuild-dd-release/Build/Products/Release/Yanque.app Yanque-<版本>.zip
 python3 Scripts/sparkle_appcast.py --version <版本> --build <build> --zip Yanque-<版本>.zip \
-    --download-url https://github.com/zlizpro/yanque/releases/download/v<版本>/Yanque-<版本>.zip --notes "…"
+    --download-url https://github.com/zlizpro/eaves-sparrow/releases/download/v<版本>/Yanque-<版本>.zip --notes "…"
 ```
 
-> 更新 feed 位于 `https://zlizpro.github.io/yanque/appcast.xml`（GitHub Pages：`.github/workflows/static.yml` 在 main 推送时把 `updater/` 部署到 Pages）；EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`。
+> 更新 feed 位于 `https://zlizpro.github.io/eaves-sparrow/appcast.xml`（GitHub Pages：`.github/workflows/static.yml` 在 main 推送时把 `updater/` 部署到 Pages）；EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`。
 
 ## 许可与分发
 
