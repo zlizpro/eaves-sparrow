@@ -76,13 +76,13 @@ struct CastPanelView: View {
                 if model.photoMode && model.photoCount > 0 {
                     HStack(spacing: 4) {
                         Button(L.t("◀ 上一张", "◀ Prev")) { model.photoStep(-1) }
-                            .controlSize(.mini)
+                            .controlSize(.small)
                         Button(L.t("下一张 ▶", "Next ▶")) { model.photoStep(1) }
-                            .controlSize(.mini)
+                            .controlSize(.small)
                         Button(model.photoAuto ? L.t("⏸ 轮播中", "⏸ Slideshow") : L.t("▶ 自动轮播", "▶ Slideshow")) {
                             model.togglePhotoAuto()
                         }
-                        .controlSize(.mini)
+                        .controlSize(.small)
                         Spacer(minLength: 0)
                         Text("\(model.photoIndex + 1) / \(model.photoCount)")
                             .font(.system(size: 13, design: .monospaced))
@@ -90,7 +90,7 @@ struct CastPanelView: View {
                     }
                 } else {
                     ProgressView(value: np.duration > 0 ? min(np.position / np.duration, 1) : 0)
-                        .controlSize(.mini)
+                        .controlSize(.small)
                     HStack {
                         Text(formatTime(np.position))
                         Spacer()
