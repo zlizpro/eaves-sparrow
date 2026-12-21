@@ -1,6 +1,8 @@
-# 檐雀 (Yanque)
+# 檐雀 Eaves Sparrow (Yanque)
 
 檐雀是运行在 MacBook 刘海（notch）上的动态控制中心：音乐控制台 + 同步歌词 + 实时视觉化 + 日历 + 文件搁架（AirDrop）+ 系统 HUD 替换，全部收进屏幕顶部那块"檐下"——像麻雀栖在檐上唱歌。
+
+> 英文名 **Eaves Sparrow**（eave 屋檐 + sparrow 麻雀）；技术名 / 仓库 / Bundle ID 沿用 `Yanque` / `com.zliz.yanque`。显示名随系统语言本地化：中文系统显示「檐雀」，英文系统显示 "Eaves Sparrow"；也可在 设置 → 通用 → 语言 手动选择（支持 16 种语言 / 跟随系统）。
 
 > 檐雀是基于 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL-3.0，TheBoredTeam）修改的衍生作品，并融合 LyricsX 生态（[LyricsKit](https://github.com/ddddxxx/LyricsKit)，MPL-2.0）的歌词能力。按 GPLv3 要求在此声明：本项目为 Boring Notch 的衍生作品，保留其原有版权与许可；本项目的改动记录见 `CHANGELOG.md`。
 

@@ -1,0 +1,3 @@
+/* App display name (Finder, menu bar, About) — 简体中文 */
+CFBundleDisplayName = "檐雀";
+CFBundleName = "檐雀";

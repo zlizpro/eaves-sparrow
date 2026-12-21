@@ -1,0 +1,3 @@
+/* App display name (Finder, menu bar, About) — English */
+CFBundleDisplayName = "Eaves Sparrow";
+CFBundleName = "Eaves Sparrow";

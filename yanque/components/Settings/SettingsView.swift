@@ -167,10 +167,30 @@ struct GeneralSettings: View {
     @Default(.automaticallySwitchDisplay) var automaticallySwitchDisplay
     @Default(.enableGestures) var enableGestures
     @Default(.openNotchOnHover) var openNotchOnHover
-    
+    @Default(.appLanguage) var appLanguage
+    @State private var showLanguageRestartAlert = false
 
     var body: some View {
         Form {
+            Section {
+                Picker("Language", selection: $appLanguage) {
+                    Text("Follow System").tag(LanguageManager.systemValue)
+                    Divider()
+                    ForEach(LanguageManager.available) { lang in
+                        Text(lang.name).tag(lang.code)
+                    }
+                }
+                .onChange(of: appLanguage) {
+                    LanguageManager.applyStoredLanguage()
+                    showLanguageRestartAlert = true
+                }
+            } header: {
+                Text("Language")
+            } footer: {
+                Text("Follow System uses the macOS language. Choosing a language restarts the app to apply it.")
+                    .foregroundStyle(.secondary)
+            }
+
             Section {
                 Toggle(isOn: Binding(
                     get: { Defaults[.menubarIcon] },
@@ -295,6 +315,14 @@ struct GeneralSettings: View {
             if !openNotchOnHover {
                 enableGestures = true
             }
+        }
+        .alert("Restart Required", isPresented: $showLanguageRestartAlert) {
+            Button("Restart Now") {
+                ApplicationRelauncher.restart()
+            }
+            Button("Later", role: .cancel) {}
+        } message: {
+            Text("The app needs to restart to apply the new language.")
         }
     }
 

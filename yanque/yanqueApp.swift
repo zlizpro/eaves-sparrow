@@ -21,6 +21,9 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        // 语言选择：在读取任何本地化字符串前先把 AppleLanguages 落好
+        LanguageManager.applyStoredLanguage()
+
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
 
@@ -70,6 +73,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // 再次确保语言覆盖在窗口/菜单创建前生效（App.init 里也已调用）
+        LanguageManager.applyStoredLanguage()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
