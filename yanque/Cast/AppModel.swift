@@ -19,34 +19,25 @@ final class AppModel: ObservableObject {
     @Published var playerKind: PlayerKind
     @Published var liveChannels: [LiveChannel] = []
     @Published var castPort: UInt16 = 0
-    @Published var airplayRunning = false
     @Published var localSendRunning = false
     @Published var localSendPort: UInt16 = 0
     @Published var messages: [ReceivedMessage] = []
     @Published var localSendDevices: [LSDevice] = []
     @Published var fileSendStatus: String?
-    @Published var uxplayAvailable = AirPlayService.isAvailable   // optional UxPlay component installed?
-    @Published var uxplayInstalling = false
-    @Published var uxplayInstallMessage: String?
-    @Published var updateStatus: String?
-    @Published var updateChecking = false
     // cast-photo local slideshow (see PhotoCache)
     @Published var photoMode = false      // current item is a cast photo
     @Published var photoIndex = 0
     @Published var photoCount = 0
     @Published var photoAuto = false
-    // unified audio mode: DLNA audio items + AirPlay audio (via UxPlay -md/-ca files)
+    // unified audio mode: DLNA audio items
     @Published var audioMode = false
-    @Published var audioSource = ""       // "dlna" | "airplay"
+    @Published var audioSource = ""       // "dlna"
     @Published var audioTitle = ""
     @Published var audioArtist = ""
     @Published var audioAlbum = ""
     @Published var audioCover: NSImage?
     @Published var audioList: [AudioEntry] = []   // cached cast audio (chronological, newest last)
     @Published var audioIndex: Int = -1            // index in audioList of the current track
-    private var airplayWatchTimer: Timer?
-    private var lastAirplayMetaDate: Date?
-    private var lastAirplayCoverDate: Date?
     private var photoTimer: Timer?
     private var pendingPhotoURI = ""
     private var pendingPhotoTitle = ""
@@ -58,7 +49,6 @@ final class AppModel: ObservableObject {
     private var core: DLNACore?
     private var gena: GENAEventPump?
     private let castService = CastService()
-    private let airPlayService = AirPlayService()
     private var localSend: LocalSendService?
     private var nva: NVAManager?
     private var didStart = false
@@ -281,69 +271,6 @@ final class AppModel: ObservableObject {
         Log.shared.info("audio mode → off (was \(was))")
     }
 
-    // AirPlay audio: UxPlay writes metadata text (-md) and cover art (-ca) files; poll them.
-    private func startAirPlayWatch() {
-        airplayWatchTimer?.invalidate()
-        lastAirplayMetaDate = nil
-        lastAirplayCoverDate = nil
-        airplayWatchTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.pollAirPlayAudio() }
-        }
-    }
-
-    private func stopAirPlayWatch() {
-        airplayWatchTimer?.invalidate()
-        airplayWatchTimer = nil
-        lastAirplayMetaDate = nil
-        lastAirplayCoverDate = nil
-        if audioSource == "airplay" { endAudio() }
-    }
-
-    private func pollAirPlayAudio() {
-        let fm = FileManager.default
-        // metadata text
-        if let a = try? fm.attributesOfItem(atPath: AirPlayService.metaPath),
-           let mdate = a[.modificationDate] as? Date, mdate != lastAirplayMetaDate {
-            lastAirplayMetaDate = mdate
-            var text = String(decoding: (try? Data(contentsOf: URL(fileURLWithPath: AirPlayService.metaPath))) ?? Data(), as: UTF8.self)
-            if let z = text.firstIndex(of: "\0") { text = String(text[..<z]) }
-            text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if text.isEmpty || text.hasPrefix("no data") {
-                if audioSource == "airplay" { endAudio() }
-            } else {
-                var f: [String: String] = [:]
-                for line in text.split(separator: "\n") {
-                    if let r = line.firstIndex(of: ":") {
-                        let k = line[..<r].trimmingCharacters(in: .whitespaces).lowercased()
-                        let v = line[line.index(after: r)...].trimmingCharacters(in: .whitespaces)
-                        if f[k] == nil || k == "title" || k == "artist" || k == "album" { f[k] = v }
-                    }
-                }
-                let t = f["title"] ?? f["sort name"] ?? ""
-                let art = f["artist"] ?? f["album artist"] ?? ""
-                let alb = f["album"] ?? ""
-                if !(t.isEmpty && art.isEmpty && alb.isEmpty) {
-                    audioSource = "airplay"
-                    audioTitle = t
-                    audioArtist = art
-                    audioAlbum = alb
-                    if audioSource == "airplay" && !audioMode { audioCover = nil }
-                    setAudioMode(true)
-                    Log.shared.info("AirPlay audio metadata: title=\(t) artist=\(art) album=\(alb)")
-                }
-            }
-        }
-        // cover art image file (ignore UxPlay's 95-byte placeholder png)
-        if let a = try? fm.attributesOfItem(atPath: AirPlayService.coverPath),
-           let cdate = a[.modificationDate] as? Date, cdate != lastAirplayCoverDate {
-            lastAirplayCoverDate = cdate
-            if let raw = try? Data(contentsOf: URL(fileURLWithPath: AirPlayService.coverPath)),
-               raw.count > 200, let img = NSImage(data: raw), audioSource == "airplay" {
-                audioCover = img
-            }
-        }
-    }
-
     /// (main) a cast photo was downloaded into the local cache — it is the newest (= current) one.
     /// If it was the pending SetAVTransportURI photo, play the cached local copy now (single fetch).
     func photoCached(_ local: URL) {
@@ -484,7 +411,7 @@ final class AppModel: ObservableObject {
         // HTTP/UPnP header values must be US-ASCII: operatingSystemVersionString is localized
         // ("版本27.3（版号26C62）" on zh systems) and can make client UPnP parsers drop the reply.
         let osv = ProcessInfo.processInfo.operatingSystemVersion
-        let serverHeader = "Darwin/\(osv.majorVersion).\(osv.minorVersion).\(osv.patchVersion) UPnP/1.0 MacastNext/0.3"
+        let serverHeader = "Darwin/\(osv.majorVersion).\(osv.minorVersion).\(osv.patchVersion) UPnP/1.0 Yanque/1.0"
 
         let gena = GENAEventPump()
         let engine = makeEngine()
@@ -521,8 +448,8 @@ final class AppModel: ObservableObject {
                    let n = attrs[.size] as? Int64 { sz = n }
                 self?.receiveFile(from: L.t("网页", "Web"), url: url, size: sz, source: "web")
                 Notifier.notify(title: AppIdentity.name,
-                                body: L.t("收到文件：\(url.lastPathComponent) → 下载/幕投/",
-                                          "File received: \(url.lastPathComponent) → Downloads/幕投/"))
+                                body: L.t("收到文件：\(url.lastPathComponent) → 檐雀收件箱",
+                                          "File received: \(url.lastPathComponent) → Inbox"))
             }
         }
         router.onMessage = { [weak self] text in
@@ -611,10 +538,9 @@ final class AppModel: ObservableObject {
 
         let ips = getIPv4Interfaces().map { $0.ip }
         addressText = "\(ips.isEmpty ? "127.0.0.1" : ips.joined(separator: "/")):\(http.port) · DLNA"
-        Log.shared.info("MacastNext started http=\(http.port) name=\(s.friendlyName) player=\(s.player)")
+        Log.shared.info("Yanque cast started http=\(http.port) name=\(s.friendlyName) player=\(s.player)")
 
         if s.castEnabled { startCastIfNeeded() }
-        if s.airplayEnabled { startAirPlayIfNeeded() }
         if s.localSendEnabled { startLocalSendIfNeeded() }
 
         // dev/test hook: MACASTSWIFT_DEBUG=openmessages → show the messages window shortly after launch
@@ -653,13 +579,6 @@ final class AppModel: ObservableObject {
                         Log.shared.info("debug sendmsg → \(targetAlias) ok=\(ok) err=\(err)")
                     }
                 }
-            }
-        }
-
-        // Auto check updates at launch (Macast's "Auto Check Updates").
-        if s.autoCheckUpdate {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-                self?.checkForUpdates()
             }
         }
 
@@ -710,9 +629,6 @@ final class AppModel: ObservableObject {
         ssdp?.stop()
         castService.stop()
         castPort = 0
-        airPlayService.stop()
-        airplayRunning = false
-        stopAirPlayWatch()
         endAudio()
         stopLocalSend()
         nva?.stop()
@@ -730,7 +646,7 @@ final class AppModel: ObservableObject {
         photoMode = false
         stopPhotoTimer()
         syncPhotoHUD()
-        Log.shared.info("MacastNext stopped")
+        Log.shared.info("Yanque cast stopped")
     }
 
     func toggle() {
@@ -750,14 +666,12 @@ final class AppModel: ObservableObject {
     func stopSync() {
         ssdp?.stop()
         castService.stop()
-        airPlayService.stop()
-        stopAirPlayWatch()
         endAudio()
         stopLocalSend()
         nva?.stop()
         engine?.shutdownSync()
         http?.stop()
-        Log.shared.info("MacastNext stopSync done")
+        Log.shared.info("Yanque cast stopSync done")
     }
 
     // MARK: - Google Cast (external Go cast-receiver)
@@ -785,7 +699,7 @@ final class AppModel: ObservableObject {
             if CastService.resolveBinary() == nil {
                 // Intel build ships without the (arm64-only) Go cast-receiver binary
                 Notifier.notify(title: AppIdentity.name,
-                                body: L.t("此版本不包含 Google Cast 接收器（仅 DLNA / AirPlay / NVA / 文件传送可用）",
+                                body: L.t("此版本不包含 Google Cast 接收器（仅 DLNA / NVA / 文件传送可用）",
                                           "This build has no Google Cast receiver (DLNA / AirPlay / NVA / file transfer only)"))
                 Log.shared.info("Google Cast: cast-receiver binary not bundled in this build")
                 store.update { $0.castEnabled = false }
@@ -796,51 +710,6 @@ final class AppModel: ObservableObject {
         } else {
             castService.stop()
             castPort = 0
-        }
-    }
-
-    // MARK: - AirPlay (external UxPlay sidecar)
-
-    private func startAirPlayIfNeeded() {
-        uxplayAvailable = AirPlayService.isAvailable
-        guard store.settings.airplayEnabled else { return }
-        if AirPlayService.isAvailable {
-            airPlayService.start(name: settings.friendlyName)
-            airplayRunning = airPlayService.running
-            if airplayRunning { startAirPlayWatch() }
-        } else {
-            airplayRunning = false
-            // optional component missing → turn the switch back off quietly (install it from 设置 → 协议)
-            store.update { $0.airplayEnabled = false }
-            settings = store.settings
-            Log.shared.info("AirPlay: UxPlay optional component not installed — airplayEnabled reset to false")
-        }
-    }
-
-    /// Download + install the optional UxPlay component (设置 → 协议 → 安装 UxPlay).
-    func installUxPlay() {
-        guard AirPlayService.uxplaySupported else {
-            uxplayInstallMessage = L.t("Intel 版不支持 UxPlay 组件，请直接用系统的「隔空播放接收器」",
-                                       "UxPlay is not available on Intel builds — use the system AirPlay Receiver")
-            return
-        }
-        guard !uxplayInstalling else { return }
-        uxplayInstalling = true
-        uxplayInstallMessage = L.t("正在下载 UxPlay…", "Downloading UxPlay…")
-        AirPlayService.install(progress: { [weak self] msg in
-            self?.uxplayInstallMessage = msg
-        }) { [weak self] ok, err in
-            guard let self = self else { return }
-            self.uxplayInstalling = false
-            self.uxplayAvailable = AirPlayService.isAvailable
-            if ok {
-                self.uxplayInstallMessage = nil
-                Log.shared.info("UxPlay optional install: ready (available=\(self.uxplayAvailable))")
-                if self.store.settings.airplayEnabled { self.startAirPlayIfNeeded() }
-            } else {
-                self.uxplayInstallMessage = L.t("安装失败：", "Install failed: ") + (err ?? "?")
-                Log.shared.error("UxPlay optional install failed: \(err ?? "?")")
-            }
         }
     }
 
@@ -990,8 +859,8 @@ final class AppModel: ObservableObject {
         svc.onFilesReceived = { count, bytes, from in
             let mb = String(format: "%.1f", Double(bytes) / 1_048_576.0)
             Notifier.notify(title: AppIdentity.name,
-                            body: L.t("收到 \(count) 个文件（\(from)，\(mb) MB）→ 下载/幕投/",
-                                      "Received \(count) file(s) from \(from), \(mb) MB → Downloads/幕投/"))
+                            body: L.t("收到 \(count) 个文件（\(from)，\(mb) MB）→ 檐雀收件箱",
+                                      "Received \(count) file(s) from \(from), \(mb) MB → Inbox"))
         }
         svc.onIncoming = { from, n in
             Log.shared.info("LocalSend: incoming \(n) file(s) from \(from)")
@@ -1040,19 +909,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setAirPlay(_ on: Bool) {
-        guard on != store.settings.airplayEnabled else { return }
-        store.update { $0.airplayEnabled = on }
-        settings = store.settings
-        if on {
-            startAirPlayIfNeeded()
-        } else {
-            airPlayService.stop()
-            airplayRunning = false
-            stopAirPlayWatch()
-        }
-    }
-
     /// NVA (哔哩必连) adds a NirvanaControl service to the device description → restart the server.
     func setNVA(_ on: Bool) {
         guard on != store.settings.nvaEnabled else { return }
@@ -1090,11 +946,6 @@ final class AppModel: ObservableObject {
         store.update { $0.forceDedicatedGPU = on }
         settings = store.settings
         if isRunning { softReloadEngine() }
-    }
-
-    func setAutoCheckUpdate(_ on: Bool) {
-        store.update { $0.autoCheckUpdate = on }
-        settings = store.settings
     }
 
     /// Finder → the config directory (settings.json, live.m3u8, macast.ass, watch_later…).
@@ -1235,79 +1086,6 @@ final class AppModel: ObservableObject {
         store.update { $0.mpvPath = p }
         settings = store.settings
         if isRunning, playerKind == .mpv { softReloadEngine() }
-    }
-
-    // MARK: - update check (About tab)
-
-    func checkForUpdates() {
-        guard !updateChecking else { return }
-        updateChecking = true
-        updateStatus = L.t("正在检查…", "Checking…")
-        // github.com/…/releases/latest → 302 → …/releases/tag/vX.Y.Z: no API rate limit
-        // (api.github.com is rate-limited on shared IPs, so it is only the fallback)
-        let relURL = URL(string: "https://github.com/zlizpro/MacastNext/releases/latest")!
-        var req = URLRequest(url: relURL)
-        req.setValue("MacastNext", forHTTPHeaderField: "User-Agent")
-        req.timeoutInterval = 8
-        URLSession.shared.dataTask(with: req) { [weak self] _, resp, err in
-            if err == nil, let final = resp?.url?.absoluteString,
-               let r = final.range(of: "/releases/tag/") {
-                let t = String(final[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
-                if !t.isEmpty {
-                    DispatchQueue.main.async { self?.finishUpdateCheck(tag: t) }
-                    return
-                }
-            }
-            let url = URL(string: "https://api.github.com/repos/zlizpro/MacastNext/releases/latest")!
-            var req2 = URLRequest(url: url)
-            req2.setValue("MacastNext", forHTTPHeaderField: "User-Agent")
-            req2.timeoutInterval = 8
-            URLSession.shared.dataTask(with: req2) { [weak self] data, _, err2 in
-                if let data = data,
-                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let t = obj["tag_name"] as? String {
-                    DispatchQueue.main.async { self?.finishUpdateCheck(tag: t) }
-                } else {
-                    let msg = L.t("暂无发布记录（或网络不可用）", "No releases found (or network unavailable)")
-                    DispatchQueue.main.async {
-                        self?.updateChecking = false
-                        self?.updateStatus = msg
-                        Log.shared.info("update check: \(msg) \(err2?.localizedDescription ?? "")")
-                    }
-                }
-            }.resume()
-        }.resume()
-    }
-
-    private static func versionTuple(_ s: String) -> [Int] {
-        s.split(separator: ".").map { Int($0.prefix(while: { $0.isNumber })) ?? 0 }
-    }
-
-    private static func versionIsNewer(_ a: String, than b: String) -> Bool {
-        let x = versionTuple(a), y = versionTuple(b)
-        for i in 0..<max(x.count, y.count) {
-            let xv = i < x.count ? x[i] : 0
-            let yv = i < y.count ? y[i] : 0
-            if xv != yv { return xv > yv }
-        }
-        return false
-    }
-
-    /// Called on the main queue with the latest release tag (e.g. "v0.8.1").
-    private func finishUpdateCheck(tag: String) {
-        let latest = tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
-        let cur = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.1"
-        // Semantic compare: only a strictly newer tag counts (a stale GitHub 302 cache may
-        // still point at the previous release right after a publish).
-        let hasNew = AppModel.versionIsNewer(latest, than: cur)
-        let msg = hasNew ? L.t("发现新版本 \(latest)", "New version available: \(latest)")
-            : L.t("已是最新版本", "Already up to date")
-        if hasNew {
-            Notifier.notify(title: AppIdentity.name, body: L.t("发现新版本 \(latest)（当前 \(cur)）", "New version \(latest) available (current \(cur))"))
-        }
-        updateChecking = false
-        updateStatus = msg
-        Log.shared.info("update check: \(msg)")
     }
 
     // MARK: - live playlist

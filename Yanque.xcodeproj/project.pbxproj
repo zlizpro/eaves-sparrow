@@ -153,8 +153,8 @@
 		B1F747F92EC7E94000F841DB /* LottieView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1F747F82EC7E94000F841DB /* LottieView.swift */; };
 		B1FEB4992C7686630066EBBC /* PanGesture.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FEB4982C7686630066EBBC /* PanGesture.swift */; };
 		F38DE6482D8243E7008B5C6D /* BatteryActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */; };
-		FA7000000000000000002001 /* AirPlayService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001001 /* AirPlayService.swift */; };
 		FA7000000000000000002002 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001002 /* AppModel.swift */; };
+		FA7000000000000000002038 /* SandboxMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001038 /* SandboxMigration.swift */; };
 		FA7000000000000000002003 /* AudioArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001003 /* AudioArtwork.swift */; };
 		FA7000000000000000002004 /* AudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001004 /* AudioCache.swift */; };
 		FA7000000000000000002005 /* AudioWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001005 /* AudioWindow.swift */; };
@@ -174,7 +174,6 @@
 		FA7000000000000000002019 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001019 /* Log.swift */; };
 		FA7000000000000000002020 /* MPVProcessEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001020 /* MPVProcessEngine.swift */; };
 		FA7000000000000000002021 /* MessageWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001021 /* MessageWindow.swift */; };
-		FA7000000000000000002022 /* Migration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001022 /* Migration.swift */; };
 		FA7000000000000000002023 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001023 /* Models.swift */; };
 		FA7000000000000000002024 /* NVA.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001024 /* NVA.swift */; };
 		FA7000000000000000002025 /* NVADanmaku.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001025 /* NVADanmaku.swift */; };
@@ -190,7 +189,6 @@
 		FA7000000000000000002035 /* URLHeaderParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001035 /* URLHeaderParser.swift */; };
 		FA7000000000000000002036 /* UserScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001036 /* UserScripts.swift */; };
 		FA7000000000000000002037 /* WebAdmin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001037 /* WebAdmin.swift */; };
-		FA7000000000000000002038 /* SandboxMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001038 /* SandboxMigration.swift */; };
 		FA7000000000000000002050 /* CastSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001050 /* CastSettingsView.swift */; };
 		FA7000000000000000002051 /* CastPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001051 /* CastPanelView.swift */; };
 /* End PBXBuildFile section */
@@ -369,8 +367,8 @@
 		B1F747F82EC7E94000F841DB /* LottieView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LottieView.swift; sourceTree = "<group>"; };
 		B1FEB4982C7686630066EBBC /* PanGesture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanGesture.swift; sourceTree = "<group>"; };
 		F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryActivityManager.swift; sourceTree = "<group>"; };
-		FA7000000000000000001001 /* AirPlayService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayService.swift; sourceTree = "<group>"; };
 		FA7000000000000000001002 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		FA7000000000000000001038 /* SandboxMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxMigration.swift; sourceTree = "<group>"; };
 		FA7000000000000000001003 /* AudioArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioArtwork.swift; sourceTree = "<group>"; };
 		FA7000000000000000001004 /* AudioCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCache.swift; sourceTree = "<group>"; };
 		FA7000000000000000001005 /* AudioWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioWindow.swift; sourceTree = "<group>"; };
@@ -390,7 +388,6 @@
 		FA7000000000000000001019 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
 		FA7000000000000000001020 /* MPVProcessEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPVProcessEngine.swift; sourceTree = "<group>"; };
 		FA7000000000000000001021 /* MessageWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageWindow.swift; sourceTree = "<group>"; };
-		FA7000000000000000001022 /* Migration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Migration.swift; sourceTree = "<group>"; };
 		FA7000000000000000001023 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		FA7000000000000000001024 /* NVA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NVA.swift; sourceTree = "<group>"; };
 		FA7000000000000000001025 /* NVADanmaku.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NVADanmaku.swift; sourceTree = "<group>"; };
@@ -406,7 +403,6 @@
 		FA7000000000000000001035 /* URLHeaderParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLHeaderParser.swift; sourceTree = "<group>"; };
 		FA7000000000000000001036 /* UserScripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserScripts.swift; sourceTree = "<group>"; };
 		FA7000000000000000001037 /* WebAdmin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAdmin.swift; sourceTree = "<group>"; };
-		FA7000000000000000001038 /* SandboxMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxMigration.swift; sourceTree = "<group>"; };
 		FA7000000000000000001050 /* CastSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastSettingsView.swift; sourceTree = "<group>"; };
 		FA7000000000000000001051 /* CastPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastPanelView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -872,7 +868,6 @@
 		FA7000000000000000000000 /* Cast */ = {
 			isa = PBXGroup;
 			children = (
-				FA7000000000000000001001 /* AirPlayService.swift */,
 				FA7000000000000000001002 /* AppModel.swift */,
 				FA7000000000000000001003 /* AudioArtwork.swift */,
 				FA7000000000000000001004 /* AudioCache.swift */,
@@ -893,7 +888,6 @@
 				FA7000000000000000001019 /* Log.swift */,
 				FA7000000000000000001020 /* MPVProcessEngine.swift */,
 				FA7000000000000000001021 /* MessageWindow.swift */,
-				FA7000000000000000001022 /* Migration.swift */,
 				FA7000000000000000001023 /* Models.swift */,
 				FA7000000000000000001024 /* NVA.swift */,
 				FA7000000000000000001025 /* NVADanmaku.swift */,
@@ -1123,8 +1117,8 @@
 				FA6000000000000000000012 /* TransferWebPage.swift in Sources */,
 				FA6000000000000000000013 /* TransferSession.swift in Sources */,
 				FA6000000000000000000014 /* TransferViews.swift in Sources */,
-				FA7000000000000000002001 /* AirPlayService.swift in Sources */,
 				FA7000000000000000002002 /* AppModel.swift in Sources */,
+				FA7000000000000000002038 /* SandboxMigration.swift in Sources */,
 				FA7000000000000000002003 /* AudioArtwork.swift in Sources */,
 				FA7000000000000000002004 /* AudioCache.swift in Sources */,
 				FA7000000000000000002005 /* AudioWindow.swift in Sources */,
@@ -1144,7 +1138,6 @@
 				FA7000000000000000002019 /* Log.swift in Sources */,
 				FA7000000000000000002020 /* MPVProcessEngine.swift in Sources */,
 				FA7000000000000000002021 /* MessageWindow.swift in Sources */,
-				FA7000000000000000002022 /* Migration.swift in Sources */,
 				FA7000000000000000002023 /* Models.swift in Sources */,
 				FA7000000000000000002024 /* NVA.swift in Sources */,
 				FA7000000000000000002025 /* NVADanmaku.swift in Sources */,
@@ -1160,7 +1153,6 @@
 				FA7000000000000000002035 /* URLHeaderParser.swift in Sources */,
 				FA7000000000000000002036 /* UserScripts.swift in Sources */,
 				FA7000000000000000002037 /* WebAdmin.swift in Sources */,
-				FA7000000000000000002038 /* SandboxMigration.swift in Sources */,
 				FA7000000000000000002050 /* CastSettingsView.swift in Sources */,
 				FA7000000000000000002051 /* CastPanelView.swift in Sources */,
 				B1B112932C6A577E00093D8F /* MouseTracker.swift in Sources */,

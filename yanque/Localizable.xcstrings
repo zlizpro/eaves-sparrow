@@ -25311,6 +25311,23 @@
           }
         }
       }
+    },
+    "Optional protocols: Google Cast (bundled cast-receiver) and Bilibili NVA. AirPlay is provided by the system AirPlay Receiver (macOS 12+).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional protocols: Google Cast (bundled cast-receiver) and Bilibili NVA. AirPlay is provided by the system AirPlay Receiver (macOS 12+)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选协议：Google Cast（内置 cast-receiver）与哔哩必连（NVA）。AirPlay 使用系统自带的「隔空播放接收器」（macOS 12+）。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

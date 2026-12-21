@@ -94,7 +94,7 @@ final class LocalSendService {
 
     func start() {
         guard !running else { return }
-        let srv = HTTPServer(serverHeader: "Darwin MacastNext LocalSend") { [weak self] req in
+        let srv = HTTPServer(serverHeader: "Darwin Yanque LocalSend") { [weak self] req in
             self?.handle(req) ?? HTTPResponse(status: 500)
         }
         var started = false

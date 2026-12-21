@@ -50,7 +50,7 @@ struct AudioPlayerView: View {
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                 }
-                Text(model.audioSource == "airplay" ? "AirPlay" : "DLNA")
+                Text("DLNA")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .padding(.top, 2)
@@ -81,10 +81,6 @@ struct AudioPlayerView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
-            } else {
-                Text(L.t("通过 AirPlay 投送的音频", "Audio streamed over AirPlay"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
             }
         }
         .padding(20)

@@ -71,8 +71,8 @@ enum WebAdmin {
 
         default:
             return jsonResponse([
-                "api?query=log": "get logs of 幕投",
-                "api?query=launch-param": "get settings of 幕投",
+                "api?query=log": "get logs of 檐雀",
+                "api?query=launch-param": "get settings of 檐雀",
                 "api?query=plugin-info": "built-in players / protocols",
             ])
         }
@@ -82,15 +82,14 @@ enum WebAdmin {
     /// loader, so this reports the native capabilities instead).
     static func pluginInfo() -> [[String: Any]] {
         [
-            ["type": "renderer", "title": "内嵌 MPV (libmpv)", "desc": "内嵌 libmpv + 自绘 HUD 播放窗", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "renderer", "title": "外部 mpv", "desc": "系统 mpv 子进程 + IPC", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "renderer", "title": "IINA", "desc": "iina-cli + mpv IPC", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "renderer", "title": "浏览器", "desc": "系统默认浏览器打开（可选复制链接）", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "renderer", "title": "直播列表", "desc": "M3U8 直播频道列表", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "protocol", "title": "DLNA", "desc": "UPnP/DLNA MediaRenderer (AVTransport/RenderingControl/ConnectionManager)", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "protocol", "title": "NVA 哔哩必连", "desc": "云视听小电视 NirvanaControl 协议 + 弹幕", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "protocol", "title": "Google Cast", "desc": "外挂 cast-receiver (v2)", "author": "幕投", "version": version, "platform": "darwin"],
-            ["type": "protocol", "title": "AirPlay", "desc": "外挂 UxPlay（iPhone/iPad/Mac 屏幕镜像 + 音频，GPLv3）", "author": "幕投", "version": version, "platform": "darwin"],
+            ["type": "renderer", "title": "内嵌 MPV (libmpv)", "desc": "内嵌 libmpv + 自绘 HUD 播放窗", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "renderer", "title": "外部 mpv", "desc": "系统 mpv 子进程 + IPC", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "renderer", "title": "IINA", "desc": "iina-cli + mpv IPC", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "renderer", "title": "浏览器", "desc": "系统默认浏览器打开（可选复制链接）", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "renderer", "title": "直播列表", "desc": "M3U8 直播频道列表", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "protocol", "title": "DLNA", "desc": "UPnP/DLNA MediaRenderer (AVTransport/RenderingControl/ConnectionManager)", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "protocol", "title": "NVA 哔哩必连", "desc": "云视听小电视 NirvanaControl 协议 + 弹幕", "author": "檐雀", "version": version, "platform": "darwin"],
+            ["type": "protocol", "title": "Google Cast", "desc": "外挂 cast-receiver (v2)", "author": "檐雀", "version": version, "platform": "darwin"],
         ]
     }
 
@@ -104,7 +103,7 @@ enum WebAdmin {
     <!doctype html>
     <html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>幕投 · 高级设置</title>
+    <title>檐雀 · 高级设置</title>
     <style>
       body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#222}
       h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:26px 0 8px}
@@ -129,7 +128,7 @@ enum WebAdmin {
         hr{border-top-color:#2a2a2a}
       }
     </style></head><body>
-    <h1>幕投 <span class="sub">高级设置 · v<span id="ver">–</span></span></h1>
+    <h1>檐雀 <span class="sub">高级设置 · v<span id="ver">–</span></span></h1>
     <div class="sub">DLNA / NVA（哔哩必连）/ Google Cast 投屏接收 · <span id="host"></span></div>
     <hr>
     <h2>配置（JSON，等同 settings.json）</h2>
@@ -148,10 +147,10 @@ enum WebAdmin {
     <hr>
     <h2>FAQ</h2>
     <ul class="faq">
-      <li><b>怎么用？</b> 打开 幕投，菜单栏出现图标；手机/电视上的投屏按钮选择本机设备即可（DLNA、云视听小电视、Google Cast）。</li>
+      <li><b>怎么用？</b> 打开 檐雀，菜单栏出现图标；手机/电视上的投屏按钮选择本机设备即可（DLNA、云视听小电视、Google Cast）。</li>
       <li><b>找不到设备？</b> 确认手机与电脑在同一 Wi-Fi；路由器关闭 AP 隔离；检查 macOS 防火墙是否拦截；有线+无线混用时可在 <code>blockedInterfaces</code> 里屏蔽多余网卡（如 <code>["en1"]</code>，<code>ifconfig</code> 可查网卡名）。</li>
       <li><b>改完配置没生效？</b> 这个页面保存后会自动重启服务；修改 <code>port</code> 若端口被占用会自动换一个空闲端口并写回。</li>
-      <li><b>配置文件在哪？</b> <code>~/Library/Application Support/Yanque/Cast/settings.json</code>；直播列表 <code>live.m3u8</code> 同目录；日志 <code>~/Library/Logs/MacastNext.log</code>。</li>
+      <li><b>配置文件在哪？</b> <code>~/Library/Application Support/Yanque/Cast/settings.json</code>；直播列表 <code>live.m3u8</code> 同目录；日志 <code>~/Library/Logs/YanqueCast.log</code>。</li>
       <li><b>网卡过滤：</b> <code>blockedInterfaces</code> 排除（如 VPN 的 utun、桥接接口），<code>additionalInterfaces</code> 额外加入。</li>
     </ul>
     <script>
@@ -174,7 +173,7 @@ enum WebAdmin {
       } catch(e) {}
     }
     async function loadInfo(){
-      $('logpath').textContent = '~/Library/Logs/MacastNext.log';
+      $('logpath').textContent = '~/Library/Logs/YanqueCast.log';
       try { const r = await fetch('/api?query=plugin-info'); const j = await r.json();
         $('ver').textContent = j.version || '';
         $('plugins').innerHTML = (j.plugins||[]).map(p => '<span title="'+p.desc+'">'+(p.type==='protocol'?'协议 · ':'播放器 · ')+p.title+'</span>').join('');
@@ -186,7 +185,7 @@ enum WebAdmin {
     """#
     // MARK: - 文件传送网页（手机浏览器上传，配合 LocalSend）
 
-    /// GET /files — mobile-friendly upload page (browser → ~/Downloads/幕投/).
+    /// GET /files — mobile-friendly upload page (browser → ~/Downloads/檐雀/).
     static func filesPage() -> HTTPResponse {
         let html = """
 <!doctype html>
@@ -194,7 +193,7 @@ enum WebAdmin {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>幕投 · 文件传送</title>
+<title>檐雀 · 文件传送</title>
 <style>
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 680px; margin: 0 auto; padding: 22px 16px; color: #1d1d1f; background: #f5f6f8; }
   h1 { font-size: 20px; margin: 0 0 4px; }
@@ -216,18 +215,18 @@ enum WebAdmin {
 </style>
 </head>
 <body>
-  <h1>幕投 · 文件传送</h1>
-  <div class="sub">同一 Wi-Fi 下手机浏览器直接上传，无需安装 App · 保存到电脑「下载/幕投」文件夹</div>
+  <h1>檐雀 · 文件传送</h1>
+  <div class="sub">同一 Wi-Fi 下手机浏览器直接上传，无需安装 App · 保存到电脑的檐雀收件箱</div>
   <div class="card">
     <input id="pick" type="file" multiple>
     <div id="list"></div>
   </div>
   <div class="card">
     <div class="t">发消息到电脑</div>
-    <textarea id="msg" rows="3" placeholder="输入文字，发送后显示在电脑的「幕投 · 消息」窗口…"></textarea>
+    <textarea id="msg" rows="3" placeholder="输入文字，发送后显示在电脑的「檐雀 · 消息」窗口…"></textarea>
     <button id="sendmsg" type="button">发送消息</button><span id="mst"></span>
   </div>
-  <div class="sub"><a href="/">打开幕投高级设置</a></div>
+  <div class="sub"><a href="/">打开檐雀高级设置</a></div>
 <script>
   var dv = document.getElementById('list');
   document.getElementById('pick').addEventListener('change', async function (e) {
