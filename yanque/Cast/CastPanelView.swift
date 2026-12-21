@@ -1,0 +1,257 @@
+//
+//  CastPanelView.swift
+//  yanque
+//
+//  刘海「投屏」tab（方案 A）：把幕投的菜单栏面板横排塞进灵动岛展开区（640×146）。
+//  状态行 + 左「正在播放」卡片 + 右「快捷设置」列（协议/文件传送/播放器/直播/消息）。
+//
+
+import AppKit
+import SwiftUI
+
+struct CastPanelView: View {
+    @ObservedObject private var model = AppModel.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            statusRow
+            HStack(alignment: .top, spacing: 10) {
+                nowPlayingCard
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                settingsColumn
+                    .frame(width: 290, alignment: .leading)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 2)
+    }
+
+    // MARK: - 状态行
+
+    private var statusRow: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(model.isRunning ? Color.green : Color.secondary)
+                .frame(width: 6, height: 6)
+            Text(model.friendlyName)
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+            Text(model.isRunning ? L.t("正在接收投屏", "Receiving casts") : L.t("已停止", "Stopped"))
+                .font(.system(size: 10))
+                .foregroundStyle(model.isRunning ? Color.green : Color.secondary)
+            if model.isRunning, !model.addressText.isEmpty {
+                Text(model.addressText)
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button {
+                model.toggle()
+            } label: {
+                Label(model.isRunning ? L.t("停止投屏", "Stop casting") : L.t("开始投屏", "Start casting"),
+                      systemImage: model.isRunning ? "stop.fill" : "play.fill")
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.mini)
+            .tint(model.isRunning ? Color.red : Color.accentColor)
+        }
+    }
+
+    // MARK: - 正在播放卡片
+
+    @ViewBuilder
+    private var nowPlayingCard: some View {
+        if let np = model.nowPlaying, np.transport == .playing || np.transport == .pausedPlayback {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(np.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                Text("\(np.source) · \(np.transportLabel)")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if model.photoMode && model.photoCount > 0 {
+                    HStack(spacing: 4) {
+                        Button(L.t("◀ 上一张", "◀ Prev")) { model.photoStep(-1) }
+                            .controlSize(.mini)
+                        Button(L.t("下一张 ▶", "Next ▶")) { model.photoStep(1) }
+                            .controlSize(.mini)
+                        Button(model.photoAuto ? L.t("⏸ 轮播中", "⏸ Slideshow") : L.t("▶ 自动轮播", "▶ Slideshow")) {
+                            model.togglePhotoAuto()
+                        }
+                        .controlSize(.mini)
+                        Spacer(minLength: 0)
+                        Text("\(model.photoIndex + 1) / \(model.photoCount)")
+                            .font(.system(size: 9, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    ProgressView(value: np.duration > 0 ? min(np.position / np.duration, 1) : 0)
+                        .controlSize(.mini)
+                    HStack {
+                        Text(formatTime(np.position))
+                        Spacer()
+                        Text(formatTime(np.duration))
+                    }
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 6) {
+                    Button {
+                        model.togglePlayPause()
+                    } label: {
+                        Label(np.transport == .playing ? L.t("暂停", "Pause") : L.t("播放", "Play"),
+                              systemImage: np.transport == .playing ? "pause.fill" : "play.fill")
+                    }
+                    .controlSize(.small)
+                    Button {
+                        model.stopPlayback()
+                    } label: {
+                        Label(L.t("停止", "Stop"), systemImage: "stop.fill")
+                    }
+                    .controlSize(.small)
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+        } else {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.isRunning ? L.t("等待投屏…", "Waiting for casts…") : L.t("投屏已关闭", "Casting is off"))
+                    .font(.system(size: 12, weight: .medium))
+                if model.isRunning {
+                    Text(L.t("在手机投屏列表里选择 \(model.friendlyName)",
+                             "Pick \(model.friendlyName) in your phone's cast list"))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                } else {
+                    Text(L.t("点右上角「开始投屏」", "Press Start casting above"))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+        }
+    }
+
+    // MARK: - 快捷设置列
+
+    private var settingsColumn: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            settingRow(L.t("接收协议", "Protocol")) {
+                Picker("", selection: protocolSelection) {
+                    Text("DLNA").tag("dlna")
+                    Text("DLNA + Cast").tag("dlna+cast")
+                    Text("DLNA + AirPlay").tag("dlna+airplay")
+                    Text("DLNA + NVA").tag("dlna+nva")
+                    Text("DLNA + Cast + AirPlay").tag("dlna+cast+airplay")
+                    Text("DLNA + Cast + NVA").tag("dlna+cast+nva")
+                    Text("DLNA + AirPlay + NVA").tag("dlna+airplay+nva")
+                    Text("DLNA + Cast + AirPlay + NVA").tag("dlna+cast+airplay+nva")
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .controlSize(.mini)
+                .frame(width: 150, alignment: .trailing)
+            }
+            settingRow(L.t("文件传送", "File transfer")) {
+                Toggle("", isOn: Binding(get: { model.settings.localSendEnabled }, set: { model.setLocalSend($0) }))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .frame(width: 150, alignment: .trailing)
+            }
+            settingRow(L.t("播放器", "Player")) {
+                Picker("", selection: Binding(get: { model.playerKind }, set: { model.setPlayer($0) })) {
+                    ForEach(PlayerKind.allCases, id: \.self) { k in
+                        Text(k.title).tag(k)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .controlSize(.mini)
+                .frame(width: 150, alignment: .trailing)
+            }
+            if model.liveChannels.isEmpty {
+                HStack(spacing: 6) {
+                    Text(L.t("直播", "Live")).font(.system(size: 10)).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Text(L.t("列表为空（去设置→投屏添加）", "Empty (add in Settings → Cast)"))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            } else {
+                settingRow(L.t("直播频道", "Live channel")) {
+                    Picker("", selection: liveSelection) {
+                        Text(L.t("选择频道…", "Pick a channel…")).tag(String?.none)
+                        ForEach(model.liveChannels, id: \.id) { ch in
+                            Text(ch.title).tag(Optional(ch.url))
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .controlSize(.mini)
+                    .frame(width: 150, alignment: .trailing)
+                }
+            }
+            settingRow(L.t("消息 / 发文件", "Messages / Files")) {
+                Button(L.t("打开窗口…", "Open…")) { MessageWindowController.shared.show() }
+                    .controlSize(.mini)
+                    .frame(width: 150, alignment: .trailing)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func settingRow<Control: View>(_ title: String, @ViewBuilder _ control: () -> Control) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            control()
+        }
+    }
+
+    // MARK: - 绑定（同幕投 MenuBarView）
+
+    private var protocolSelection: Binding<String> {
+        Binding(
+            get: {
+                var tags = ["dlna"]
+                if model.settings.castEnabled { tags.append("cast") }
+                if model.settings.airplayEnabled { tags.append("airplay") }
+                if model.settings.nvaEnabled { tags.append("nva") }
+                return tags.joined(separator: "+")
+            },
+            set: { v in
+                model.setCast(v.contains("cast"))
+                model.setAirPlay(v.contains("airplay"))
+                model.setNVA(v.contains("nva"))
+            }
+        )
+    }
+
+    private var liveSelection: Binding<String?> {
+        Binding(
+            get: {
+                switch model.nowPlaying?.transport {
+                case .playing, .pausedPlayback: return model.nowPlaying?.url
+                default: return nil
+                }
+            },
+            set: { url in
+                guard let url = url, let ch = model.liveChannels.first(where: { $0.url == url }) else { return }
+                model.playLive(ch)
+            }
+        )
+    }
+}

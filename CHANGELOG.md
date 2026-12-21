@@ -41,6 +41,12 @@
 - 实测：cast-receiver started pid→:8009 forward=/cast-forward；SSDP 1900、DLNA HTTP、LocalSend 53317（幕投未运行时）；libmpv 2.6
 - **设置页补齐**（F2 收尾）：投屏设置页现有 投屏接收（开关/设备名/端口/地址/启动后自动接收）· 文件传送（LocalSend）· 协议（Google Cast/NVA）· 播放（播放器选择 内嵌MPV/外部mpv/IINA/浏览器、窗口大小 小/标准/大、窗口位置 5 档、默认音量滑块、图片轮播间隔、窗口置顶、硬解）· 直播频道 M3U8（频道点播 + TextEditor 编辑 + 保存）· 高级（HTTP 端口应用、打开配置文件夹、打开网页设置、打开消息窗口）；菜单栏菜单加「投屏接收」开关；新增 30 条 zh-Hans
 - 未做：T1 扫码网页传 与 幕投 `/files` 网页上传合并；libmpv dylib 闭包打包进 app（dev 仍走 /opt/homebrew/lib）；照片/音频/直播/NVA 真机验证
+### 2026-12-21 方案 A：刘海「投屏」tab（幕投界面进灵动岛）
+- 新增 `yanque/Cast/CastPanelView.swift`（640×146 横排）：状态行（状态点·设备名·正在接收投屏·地址·停止/开始投屏）→ 左「正在播放」卡片（标题 / 来源·状态 / 进度条+时间 或 照片 ◀上一张·下一张▶·轮播 + 计数 / 播放·暂停 + 停止；空闲时显示「等待投屏… 在手机投屏列表里选择 檐雀」）→ 右「快捷设置」列（接收协议 8 组合下拉 / 文件传送开关 / 播放器下拉 / 直播频道下拉 / 消息·发文件 打开窗口…）
+- tab 栏第 6 个 tab `tv`「投屏」（NotchViews.cast；TabSelectionView tabs；ContentView switch）
+- pbxproj：CastPanelView.swift 入 Cast group + Sources（FA70…1051/2051）
+- 实测：AX 确认 6 tab + 投屏面板全部元素；DLNA 播放状态卡片显示「檐雀 / 来自 DLNA · 127.0.0.1 · 已暂停 / 0:00:05 / 0:00:30 / 播放·停止」；空闲态「等待投屏…」
+- 调试注意：测试脚本 axdump 原 80 节点上限会被播放窗吃光 → 提到 600 节点；30s 测试片播完即 EOF，截图宜在 Pause 状态下截
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）

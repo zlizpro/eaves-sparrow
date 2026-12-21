@@ -192,6 +192,7 @@
 		FA7000000000000000002037 /* WebAdmin.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001037 /* WebAdmin.swift */; };
 		FA7000000000000000002038 /* SandboxMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001038 /* SandboxMigration.swift */; };
 		FA7000000000000000002050 /* CastSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001050 /* CastSettingsView.swift */; };
+		FA7000000000000000002051 /* CastPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001051 /* CastPanelView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -407,6 +408,7 @@
 		FA7000000000000000001037 /* WebAdmin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAdmin.swift; sourceTree = "<group>"; };
 		FA7000000000000000001038 /* SandboxMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxMigration.swift; sourceTree = "<group>"; };
 		FA7000000000000000001050 /* CastSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastSettingsView.swift; sourceTree = "<group>"; };
+		FA7000000000000000001051 /* CastPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastPanelView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -908,6 +910,7 @@
 				FA7000000000000000001036 /* UserScripts.swift */,
 				FA7000000000000000001037 /* WebAdmin.swift */,
 				FA7000000000000000001050 /* CastSettingsView.swift */,
+				FA7000000000000000001051 /* CastPanelView.swift */,
 			);
 			path = Cast;
 			sourceTree = "<group>";
@@ -1159,6 +1162,7 @@
 				FA7000000000000000002037 /* WebAdmin.swift in Sources */,
 				FA7000000000000000002038 /* SandboxMigration.swift in Sources */,
 				FA7000000000000000002050 /* CastSettingsView.swift in Sources */,
+				FA7000000000000000002051 /* CastPanelView.swift in Sources */,
 				B1B112932C6A577E00093D8F /* MouseTracker.swift in Sources */,
 				B1C448962C9712C4001F0858 /* ActionBar.swift in Sources */,
 				118EBE312E9717DB00D54B5A /* URL+SecurityScoped.swift in Sources */,
