@@ -28,62 +28,70 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $selectedTab) {
-                NavigationLink(value: "General") {
-                    Label("General", systemImage: "gear")
+                Section {
+                    NavigationLink(value: "General") {
+                        Label("General", systemImage: "gear")
+                    }
+                    NavigationLink(value: "Appearance") {
+                        Label("Appearance", systemImage: "eye")
+                    }
+                    NavigationLink(value: "Advanced") {
+                        Label("Advanced", systemImage: "gearshape.2")
+                    }
                 }
-                NavigationLink(value: "Appearance") {
-                    Label("Appearance", systemImage: "eye")
+                Section("Notch") {
+                    NavigationLink(value: "HUD") {
+                        Label("HUDs", systemImage: "dial.medium.fill")
+                    }
+                    NavigationLink(value: "Battery") {
+                        Label("Battery", systemImage: "battery.100.bolt")
+                    }
                 }
-                NavigationLink(value: "Media") {
-                    Label("Media", systemImage: "play.laptopcomputer")
+                Section("Content") {
+                    NavigationLink(value: "Media") {
+                        Label("Media", systemImage: "play.laptopcomputer")
+                    }
+                    NavigationLink(value: "Lyrics") {
+                        Label("Lyrics", systemImage: "quote.bubble")
+                    }
+                    NavigationLink(value: "Calendar") {
+                        Label("Calendar", systemImage: "calendar")
+                    }
                 }
-                NavigationLink(value: "Lyrics") {
-                    Label("Lyrics", systemImage: "quote.bubble")
+                Section("Tools") {
+                    NavigationLink(value: "Shelf") {
+                        Label("Shelf", systemImage: "books.vertical")
+                    }
+                    NavigationLink(value: "Clipboard") {
+                        Label("Clipboard", systemImage: "doc.on.clipboard")
+                    }
+                    NavigationLink(value: "Todo") {
+                        Label("Todo", systemImage: "checklist")
+                    }
+                    NavigationLink(value: "Notes") {
+                        Label("Notes", systemImage: "pencil.line")
+                    }
                 }
-                NavigationLink(value: "Calendar") {
-                    Label("Calendar", systemImage: "calendar")
+                Section("Connect") {
+                    NavigationLink(value: "Transfer") {
+                        Label("Transfer", systemImage: "square.and.arrow.up.on.square")
+                    }
+                    NavigationLink(value: "Cast") {
+                        Label("Cast", systemImage: "tv")
+                    }
                 }
-                NavigationLink(value: "HUD") {
-                    Label("HUDs", systemImage: "dial.medium.fill")
+                Section("System") {
+                    NavigationLink(value: "Shortcuts") {
+                        Label("Shortcuts", systemImage: "keyboard")
+                    }
+                    NavigationLink(value: "Permissions") {
+                        Label("Permissions", systemImage: "lock.shield")
+                    }
                 }
-                NavigationLink(value: "Battery") {
-                    Label("Battery", systemImage: "battery.100.bolt")
-                }
-//                NavigationLink(value: "Downloads") {
-//                    Label("Downloads", systemImage: "square.and.arrow.down")
-//                }
-                NavigationLink(value: "Shelf") {
-                    Label("Shelf", systemImage: "books.vertical")
-                }
-                NavigationLink(value: "Clipboard") {
-                    Label("Clipboard", systemImage: "doc.on.clipboard")
-                }
-                NavigationLink(value: "Todo") {
-                    Label("Todo", systemImage: "checklist")
-                }
-                NavigationLink(value: "Notes") {
-                    Label("Notes", systemImage: "pencil.line")
-                }
-                NavigationLink(value: "Transfer") {
-                    Label("Transfer", systemImage: "square.and.arrow.up.on.square")
-                }
-                NavigationLink(value: "Cast") {
-                    Label("Cast", systemImage: "tv")
-                }
-                NavigationLink(value: "Shortcuts") {
-                    Label("Shortcuts", systemImage: "keyboard")
-                }
-                NavigationLink(value: "Permissions") {
-                    Label("Permissions", systemImage: "lock.shield")
-                }
-                // NavigationLink(value: "Extensions") {
-                //     Label("Extensions", systemImage: "puzzlepiece.extension")
-                // }
-                NavigationLink(value: "Advanced") {
-                    Label("Advanced", systemImage: "gearshape.2")
-                }
-                NavigationLink(value: "About") {
-                    Label("About", systemImage: "info.circle")
+                Section {
+                    NavigationLink(value: "About") {
+                        Label("About", systemImage: "info.circle")
+                    }
                 }
             }
             .listStyle(SidebarListStyle())
@@ -773,7 +781,6 @@ struct Media: View {
 
 struct LyricsSettings: View {
     @Default(.enableLyrics) var enableLyrics
-    @Default(.lyricsFontSize) var lyricsFontSize
     @Default(.lyricsPreferredProvider) var lyricsPreferredProvider
     @Default(.lyricsUseNetease) var useNetease
     @Default(.lyricsUseQQ) var useQQ
@@ -798,15 +805,13 @@ struct LyricsSettings: View {
         Form {
             Section {
                 Defaults.Toggle(key: .enableLyrics) {
-                    Text("Enable lyrics")
-                }
-                Picker("Lyrics font size", selection: $lyricsFontSize) {
-                    Text("Small").tag(11.0)
-                    Text("Medium").tag(13.0)
-                    Text("Large").tag(15.0)
+                    Text("Fetch lyrics automatically")
                 }
             } header: {
                 Text("Lyrics")
+            } footer: {
+                Text("Lyrics are fetched for the current song and shown in the desktop lyrics window below.")
+                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -916,12 +921,6 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsDesktopShowNext) {
                     Text("Show next line")
                 }
-                Defaults.Toggle(key: .lyricsDesktopMouseHide) {
-                    Text("Hide when mouse passes")
-                }
-                Defaults.Toggle(key: .lyricsDesktopHideInScreenShot) {
-                    Text("Hide from screen recording")
-                }
                 Defaults.Toggle(key: .lyricsDesktopShowTranslation) {
                     Text("Show translation line")
                 }
@@ -929,6 +928,23 @@ struct LyricsSettings: View {
                     Text("Lyrics offset: \(lyricsOffsetMs) ms")
                 }
                 Button("Reset offset") { lyricsOffsetMs = 0 }
+                Defaults.Toggle(key: .lyricsDesktopMouseHide) {
+                    Text("Hide when mouse passes")
+                }
+                Defaults.Toggle(key: .lyricsDesktopHideInScreenShot) {
+                    Text("Hide from screen recording")
+                }
+                Button("Reset position") {
+                    DesktopLyricsWindowController.shared.resetPosition()
+                }
+            } header: {
+                Text("Desktop lyrics")
+            } footer: {
+                Text("A floating karaoke lyrics bar on the desktop: drag to move, the current line fills as it plays.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Picker("Font", selection: $fontDesign) {
                     Text("System").tag("default")
                     Text("Rounded").tag("rounded")
@@ -949,14 +965,8 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsDesktopBackground) {
                     Text("Background capsule")
                 }
-                Button("Reset position") {
-                    DesktopLyricsWindowController.shared.resetPosition()
-                }
             } header: {
-                Text("Desktop lyrics")
-            } footer: {
-                Text("A floating karaoke lyrics bar on the desktop: drag to move, the current line fills as it plays.")
-                    .foregroundStyle(.secondary)
+                Text("Desktop lyrics appearance")
             }
 
             Section {
@@ -1144,7 +1154,7 @@ struct About: View {
                             Text("(\(Bundle.main.buildVersionNumber ?? ""))")
                                 .foregroundStyle(.secondary)
                         }
-                        Text(Bundle.main.releaseVersionNumber ?? "unkown")
+                        Text(Bundle.main.releaseVersionNumber ?? "unknown")
                             .foregroundStyle(.secondary)
                     }
                     .onTapGesture {
@@ -2017,9 +2027,10 @@ struct Shortcuts: View {
     var body: some View {
         Form {
             Section {
+                KeyboardShortcuts.Recorder("Toggle Notch Open:", name: .toggleNotchOpen)
                 KeyboardShortcuts.Recorder("Toggle Sneak Peek:", name: .toggleSneakPeek)
             } header: {
-                Text("Media")
+                Text("Notch")
             } footer: {
                 Text(
                     "Sneak Peek shows the media title and artist under the notch for a few seconds."
@@ -2029,7 +2040,15 @@ struct Shortcuts: View {
                 .font(.caption)
             }
             Section {
-                KeyboardShortcuts.Recorder("Toggle Notch Open:", name: .toggleNotchOpen)
+                KeyboardShortcuts.Recorder("Quick note:", name: .quickNote)
+                KeyboardShortcuts.Recorder("New to-do:", name: .quickTodo)
+                KeyboardShortcuts.Recorder("Clipboard history:", name: .clipboardHistory)
+            } header: {
+                Text("Quick capture")
+            } footer: {
+                Text("Quick note and New to-do open a small floating window (Return saves, Esc cancels). Clipboard history jumps to the clipboard tab in the notch.")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
             }
         }
         .accentColor(.effectiveAccent)

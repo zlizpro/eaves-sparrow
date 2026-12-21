@@ -73,7 +73,13 @@
   - `ContentView.swift`：展开态左右两指滑 → 在 5 个 tab 间循环切换（主页/文件架/剪贴板/待办/笔记；在投屏面板时前进→主页、后退→笔记）；收起态左右两指滑 → 上一首/下一首（`musicManager.nextTrack/previousTrack`，空闲时不动作）；阈值 `max(40, gestureSensitivity*0.5)`，一次手势只触发一次（`horizontalFired`），带触感反馈
   - 设置→通用→手势控制：启用「用横向手势切换媒体」（原禁用占位）＋新增「用横向手势切换标签页」，页脚说明更新（zh 同步）
   - 实测（合成 pixel scrollWheel 事件 /tmp/scrollpost）：左滑 home→shelf→clipboard→todo→notes→home 循环 ✓，右滑反向 ✓；设置项显示 ✓
-- - **剪贴板 / 待办 / 笔记 三个设置页补全（2026-12-21 19:25）**：替换 SettingsPlaceholder →
+- - **设置重新梳理（2026-12-21 19:35）**：
+  - 侧栏 17 项由平铺改为 6 组（Section）：无标题组[通用/外观/高级] · 刘海[HUDs/电池] · 内容[媒体/歌词/日历] · 工具[文件架/剪贴板/待办/笔记] · 连接[互传/投屏] · 系统[快捷方式/权限] + 关于；设置窗默认 700×600 → 700×780（17 项一屏放下，已验证最底部「关于」y=823 < 窗口 bottom 856）
+  - 快捷方式页：原来只有 2 个录制器（切换刘海展开 / 触发速览）；补上已生效但没入口的 3 个：快速记事 ⌘⇧N、新建待办 ⌘⇧T、剪贴板历史 ⌘⇧V（新「快速新建」分区 + 说明），「Notch」分区收纳原两项
+  - 歌词页：删掉已失效的「Lyrics font size（小/中/大）」（刘海歌词移除后无人读取 `lyricsFontSize`）；「Enable lyrics」改名「自动抓取歌词」并加 footer 说明其只供桌面歌词窗；「桌面歌词」超长一栏拆成「桌面歌词（行为：开关/字号/下一行/译文/偏移/悬停隐藏/录屏隐藏/重置位置）」+「桌面歌词外观（字体/颜色/描边/不透明度/背景胶囊）」
+  - 关于页 typo 「unkown」→「unknown」；新增 12 条 zh 文案
+  - 审计过没问题：电池页的 Download indicators 整段本就注释掉（非死 UI）；文件架 Extensions 同样注释掉；HUD/日历页的权限提示保留（局部提示更直接，与权限中心不冲突）
+：替换 SettingsPlaceholder →
   - `ClipboardSettings`：记录开关 / 捕获图片 / 捕获文件（`clipboardCaptureEnabled/Images/Files`）、历史上限 Picker 50/100/200/500（`clipboardMaxItems`，ClipboardMonitor.maxItems 读它）、已存条目数、清空历史（保留置顶）、打开存储文件夹（`storageFolderURL`）
   - `TodoSettings`：提醒事项权限状态胶囊 + 允许/去设置、默认提醒 Picker（`todoDefaultReminder`：不提醒/今天18:00/明天9:00/明天18:00 → QuickInputView 预选）、显示已完成开关（`todoShowCompleted` → TodoViews 过滤）、已加载数、立即刷新、打开提醒事项
   - `NotesSettings`：同步到备忘录开关（`notesSyncToNotesApp` → QuickNoteStore.add/retryUnsynced 尊重它，NotesView 显示「仅本地保存」+ internaldrive 图标）、备忘录文件夹名（`notesFolderName` → AppleScript 用该文件夹）、未同步计数+重试、已存记事数、打开备忘录、打开本地存储
