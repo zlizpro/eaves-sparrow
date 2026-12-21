@@ -26225,6 +26225,16 @@
           }
         }
       }
+    },
+    "Reveal backups folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开备份文件夹"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

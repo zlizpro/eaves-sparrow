@@ -165,6 +165,29 @@ final class TodoManager: ObservableObject {
             return (work.isEmpty ? L.t("待办", "To-do") : work, d)
         }
 
+        // 1b) 英文：today / tomorrow / tonight / the day after tomorrow [at HH[:MM] [am|pm]]
+        if let re = regex("(?i)\\b(today|tomorrow|tonight|the day after tomorrow)\\b(?:\\s+at)?\\s*(?:(\\d{1,2})(?:[:：](\\d{2}))?\\s*(am|pm)?)"),
+           let m = re.firstMatch(in: work, range: NSRange(work.startIndex..., in: work)) {
+            let g = groups(m, work)
+            let word = g[1].lowercased()
+            let days: Int
+            switch word {
+            case "today", "tonight": days = 0
+            case "tomorrow": days = 1
+            default: days = 2
+            }
+            var h = Int(g[2]) ?? (word == "tonight" ? 18 : 9)
+            let mi = min(Int(g[3]) ?? 0, 59)
+            let ap = g[4].lowercased()
+            if ap == "pm", h < 12 { h += 12 }
+            if ap == "am", h == 12 { h = 0 }
+            let hour = min(max(h, 0), 23)
+            var d = cal.date(byAdding: .day, value: days, to: cal.startOfDay(for: now)) ?? now
+            d = cal.date(bySettingHour: hour, minute: mi, second: 0, of: d) ?? d
+            work = clean(m, work)
+            return (work.isEmpty ? L.t("待办", "To-do") : work, d)
+        }
+
         // 2) M/d 或 M月d日 [HH:mm]
         if let re = regex("(\\d{1,2})[月/](\\d{1,2})[日号]?\\s*(?:(\\d{1,2})[:：](\\d{2}))?"),
            let m = re.firstMatch(in: work, range: NSRange(work.startIndex..., in: work)) {

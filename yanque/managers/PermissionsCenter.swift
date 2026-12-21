@@ -171,8 +171,11 @@ final class PermissionsCenterModel: ObservableObject {
             }
         }
         await refresh()
-        if let left = PermKind.allCases.first(where: { !$0.canPrompt && $0 != .accessibility && states[$0] != .authorized }) {
-            openSettings(left)
+        // 只在确实有「能处理的未授权项」时才跳系统设置：
+        // 被拒绝的可弹框项 → 对应隐私面板；辅助功能未授权 → 引导 + 设置面板。
+        // localNetwork / automation 属于「系统按需询问」，不再主动弹设置页。
+        if let denied = PermKind.allCases.first(where: { $0.canPrompt && states[$0] == .denied }) {
+            openSettings(denied)
         } else if states[.accessibility] != .authorized {
             await request(.accessibility)
             openSettings(.accessibility)

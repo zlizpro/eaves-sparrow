@@ -867,6 +867,7 @@ struct LyricsSettings: View {
                         title: "保存歌词")
                 }
                 .disabled(localFolderName.isEmpty || LyricsManager.shared.lyrics == nil)
+                Button("Reveal backups folder") { LyricsExporter.revealBackupsFolder() }
             } header: {
                 Text("Export lyrics")
             } footer: {
@@ -2164,6 +2165,7 @@ struct ClipboardSettings: View {
             }
         }
         .navigationTitle("Clipboard")
+        .onChange(of: maxItems) { _, _ in monitor.pruneToLimit() }
     }
 }
 

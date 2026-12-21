@@ -20,6 +20,8 @@ struct HTTPResponse {
     var status: Int = 200
     var headers: [String: String] = [:]
     var body: Data = Data()
+    /// 若设置，writeResponse 会流式发送该文件（Content-Length 取文件大小，body 忽略）
+    var bodyFile: URL? = nil
     var isSOAP = false
     /// Overrides the status-line protocol (NVA answers `NVA/1.0 200 OK`).
     var protocolName: String? = nil
@@ -57,6 +59,9 @@ final class HTTPServer {
             }
         }
     }
+
+    /// 单请求体上限（防止局域网任意大上传把磁盘写满）
+    static let maxRequestBodyBytes = 2 * 1024 * 1024 * 1024
 
     private var listenSock: Int32 = -1
     private(set) var port: UInt16 = 0
@@ -202,6 +207,12 @@ final class HTTPServer {
             }
 
             let contentLength = max(0, Int(headers["content-length"] ?? "0") ?? 0)
+            if contentLength > HTTPServer.maxRequestBodyBytes {
+                Log.shared.info("HTTP reject from \(peer): body \(contentLength) B exceeds limit")
+                let tooBig = HTTPResponse(status: 413, contentType: "text/plain", body: "Payload Too Large")
+                writeResponse(tooBig, to: client, keepAlive: false)
+                return
+            }
             let inlineMax = 1_048_576
             var body = Data()
             var bodyFile: URL? = nil
@@ -279,12 +290,18 @@ final class HTTPServer {
         case 405: reason = "Method Not Allowed"
         case 409: reason = "Conflict"
         case 412: reason = "Precondition Failed"
+        case 413: reason = "Payload Too Large"
         case 422: reason = "Unprocessable Entity"
+        case 429: reason = "Too Many Requests"
         case 500: reason = "Internal Server Error"
         default: reason = "Error"
         }
+        var contentLength = resp.body.count
+        if let bf = resp.bodyFile,
+           let attrs = try? FileManager.default.attributesOfItem(atPath: bf.path),
+           let n = attrs[.size] as? Int { contentLength = n }
         var headers = resp.headers
-        headers["Content-Length"] = String(resp.body.count)
+        headers["Content-Length"] = String(contentLength)
         headers["Connection"] = keepAlive ? "keep-alive" : "close"
         headers["Server"] = serverHeader
         if resp.isSOAP { headers["EXT"] = "" }
@@ -292,17 +309,35 @@ final class HTTPServer {
         var head = "\(resp.protocolName ?? "HTTP/1.1") \(resp.status) \(reason)\r\n"
         for (k, v) in headers { head += "\(k): \(v)\r\n" }
         head += "\r\n"
+        Self.writeAll(Data(head.utf8), to: client)
 
-        var out = Data(head.utf8)
-        out.append(resp.body)
-        out.withUnsafeBytes { raw in
-            guard let base = raw.baseAddress else { return }
+        if let bf = resp.bodyFile {
+            // 大文件（收件箱下载）流式发送，避免整个读进内存
+            if let fh = try? FileHandle(forReadingFrom: bf) {
+                defer { try? fh.close() }
+                while true {
+                    let chunk = fh.readData(ofLength: 256 * 1024)
+                    if chunk.isEmpty { break }
+                    if !Self.writeAll(chunk, to: client) { break }
+                }
+            }
+        } else if !resp.body.isEmpty {
+            _ = Self.writeAll(resp.body, to: client)
+        }
+    }
+
+    /// 把 data 全部写进 socket；返回是否成功
+    @discardableResult
+    private static func writeAll(_ data: Data, to client: Int32) -> Bool {
+        data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return true }
             var sent = 0
             while sent < raw.count {
                 let n = send(client, base.advanced(by: sent), raw.count - sent, 0)
-                if n <= 0 { break }
+                if n <= 0 { return false }
                 sent += n
             }
+            return true
         }
     }
 }

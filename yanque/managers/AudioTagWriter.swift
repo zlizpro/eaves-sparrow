@@ -29,6 +29,9 @@ enum AudioTagWriter {
         }
     }
 
+    /// 支持写入歌词标签的扩展名（小写）
+    static let supportedExtensions: Set<String> = ["mp3", "m4a", "mp4", "m4b", "aac", "flac"]
+
     /// 把歌词写入音频文件标签（原地，原子写）。返回实际使用的格式说明。
     @discardableResult
     static func embedLyrics(_ lyrics: String, into url: URL) throws -> String {
@@ -161,6 +164,9 @@ enum AudioTagWriter {
         if data.count >= 10, data[0] == 0x49, data[1] == 0x44, data[2] == 0x33 {
             let ver = Int(data[3])
             let flags = Int(data[5])
+            if flags & 0x80 != 0 {
+                throw TagError.invalidFile("unsynchronised ID3 tag 暂不支持改写")
+            }
             let size = readSynchsafe(data, 6)
             let tagEnd = 10 + size
             guard tagEnd <= data.count else { throw TagError.invalidFile("ID3 标签长度超出文件") }

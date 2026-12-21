@@ -152,20 +152,32 @@ enum LyricsExporter {
         return embedLyrics(into: url)
     }
 
+    static var backupsFolderURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Yanque/Backups", isDirectory: true)
+    }
+
+    static func revealBackupsFolder() {
+        try? FileManager.default.createDirectory(at: backupsFolderURL, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(backupsFolderURL)
+    }
+
     /// 把当前歌词写进指定的本地音频文件（mp3 / m4a / flac）
     static func embedLyrics(into url: URL) -> Result<String, Error> {
         guard let text = currentLRCText() else { return .failure(LyricsExportError.noLyrics) }
         let ext = url.pathExtension.lowercased()
         if ext == "m4p" { return .failure(LyricsExportError.protectedFile) }
+        guard AudioTagWriter.supportedExtensions.contains(ext) else {
+            return .failure(AudioTagWriter.TagError.unsupportedFormat(ext))
+        }
         guard FileManager.default.isWritableFile(atPath: url.path) else {
             return .failure(LyricsExportError.protectedFile)
         }
-        // 写前备份一份到 App 数据目录（每个文件保留最近一次）
-        let backups = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Yanque/Backups", isDirectory: true)
-        try? FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
-        let stamp = Int(Date().timeIntervalSince1970)
-        let backup = backups.appendingPathComponent("\(sanitize(url.deletingPathExtension().lastPathComponent))-\(stamp).\(ext).bak")
+        // 写前备份：每个源文件只保留最近一份（固定名字，覆盖旧的）
+        try? FileManager.default.createDirectory(at: backupsFolderURL, withIntermediateDirectories: true)
+        let backup = backupsFolderURL.appendingPathComponent(
+            "\(sanitize(url.deletingPathExtension().lastPathComponent)).\(ext).bak")
+        try? FileManager.default.removeItem(at: backup)
         try? FileManager.default.copyItem(at: url, to: backup)
 
         do {

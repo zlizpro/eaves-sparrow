@@ -36,18 +36,19 @@ final class QuickNoteStore: ObservableObject {
 
     private init() { load() }
 
-    /// 保存一条记事：插到列表顶部 + 写 JSON + 尝试同步到系统备忘录
+    /// 保存一条记事：插到列表顶部 + 写 JSON +（后台）同步到系统备忘录
     @discardableResult
     func add(_ text: String) -> Bool {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return false }
-        var note = QuickNote(text: t)
-        note.synced = Defaults[.notesSyncToNotesApp] ? syncToNotesApp(note) : false
+        let note = QuickNote(text: t)
         notes.insert(note, at: 0)
         if notes.count > 500 { notes = Array(notes.prefix(500)) }
         save()
-        NSLog("[notes] added synced=%d err=%@", note.synced ? 1 : 0, lastError ?? "-")
-        return note.synced
+        let willSync = Defaults[.notesSyncToNotesApp]
+        if willSync { scheduleSync(note) }
+        NSLog("[notes] added syncing=%d", willSync ? 1 : 0)
+        return willSync
     }
 
     func delete(_ note: QuickNote) {
@@ -55,23 +56,39 @@ final class QuickNoteStore: ObservableObject {
         save()
     }
 
-    /// 重试所有未同步的条目
+    /// 重试所有未同步的条目（后台执行）
     func retryUnsynced() {
         guard Defaults[.notesSyncToNotesApp] else { return }
-        for i in notes.indices where !notes[i].synced {
-            notes[i].synced = syncToNotesApp(notes[i])
-        }
-        save()
+        for n in notes where !n.synced { scheduleSync(n) }
     }
 
-    /// 写入系统「备忘录」App：文件夹「檐雀」里新建一条（时间 + 正文）
-    private func syncToNotesApp(_ note: QuickNote) -> Bool {
+    /// 在后台执行 AppleScript 同步（NSAppleScript 同步阻塞、首次会拉起 Notes.app → 不能占主线程）
+    private func scheduleSync(_ note: QuickNote) {
         let body = Self.htmlBody(for: note)
+        let id = note.id
+        let folder = Defaults[.notesFolderName]
+        Task.detached(priority: .utility) { [weak self] in
+            let result = Self.runAppleScriptSync(body: body, rawFolder: folder)
+            await MainActor.run {
+                guard let self else { return }
+                if let i = self.notes.firstIndex(where: { $0.id == id }) {
+                    self.notes[i].synced = result.ok
+                    self.save()
+                }
+                self.lastError = result.ok ? nil : (result.error ?? "Notes sync failed")
+                NSLog("[notes] synced=%d id=%@ err=%@", result.ok ? 1 : 0, id.uuidString, self.lastError ?? "-")
+            }
+        }
+    }
+
+    /// 写入系统「备忘录」App：在设置里的文件夹（默认「檐雀」）新建一条（时间 + 正文）。
+    /// nonisolated：在后台线程创建并使用 NSAppleScript（同一线程内）。
+    private nonisolated static func runAppleScriptSync(body: String, rawFolder: String) -> (ok: Bool, error: String?) {
         let esc = body
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
-        let rawFolder = Defaults[.notesFolderName].trimmingCharacters(in: .whitespacesAndNewlines)
-        let folder = rawFolder.isEmpty ? "檐雀" : rawFolder
+        let trimmed = rawFolder.trimmingCharacters(in: .whitespacesAndNewlines)
+        let folder = (trimmed.isEmpty ? "檐雀" : trimmed)
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let src = """
@@ -83,17 +100,14 @@ final class QuickNoteStore: ObservableObject {
         end tell
         """
         guard let script = NSAppleScript(source: src) else {
-            lastError = "AppleScript unavailable"
-            return false
+            return (false, "AppleScript unavailable")
         }
         var err: NSDictionary?
         script.executeAndReturnError(&err)
         if let err {
-            lastError = (err[NSAppleScript.errorMessage] as? String) ?? "Notes sync failed"
-            return false
+            return (false, (err[NSAppleScript.errorMessage] as? String) ?? "Notes sync failed")
         }
-        lastError = nil
-        return true
+        return (true, nil)
     }
 
     private static let timeFormatter: DateFormatter = {

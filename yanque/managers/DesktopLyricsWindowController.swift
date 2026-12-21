@@ -139,7 +139,7 @@ private struct DesktopLyricsHostView: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.1)) { timeline in
+        TimelineView(.animation(minimumInterval: 0.1, paused: !hasContent)) { timeline in
             Group {
                 if hasContent {
                     content(elapsed: elapsedTime(at: timeline.date) + Double(offsetMs) / 1000.0)

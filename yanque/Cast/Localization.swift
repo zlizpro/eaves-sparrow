@@ -1,3 +1,4 @@
+import Defaults
 import Foundation
 
 /// Tiny two-language helper (简体中文 / English).
@@ -6,6 +7,11 @@ import Foundation
 /// evaluated again with the new language.
 enum L {
     static var current: String {
+        // 优先跟随主 App 的语言设置（设置 → 通用 → 语言）
+        let appLang = Defaults[.appLanguage]
+        if appLang != LanguageManager.systemValue && !appLang.isEmpty {
+            return LanguageManager.effectiveCode.hasPrefix("zh") ? "zh" : "en"
+        }
         switch SettingsStore.shared.settings.language {
         case "zh": return "zh"
         case "en": return "en"

@@ -67,13 +67,16 @@ final class QuickInputWindowController {
     private func focusTextField(attempt: Int) {
         guard let p = panel, let content = p.contentView else { return }
         if let tf = Self.findTextField(in: content) {
-            // 正在编辑时 window.firstResponder 是 field editor（NSTextView，delegate 指向 tf）
+            // 正在编辑时 window.firstResponder 是 field editor（NSTextView，delegate 指向 tf）→ 已聚焦，停止重试
             let editing = (p.firstResponder as? NSTextView)?.delegate as? NSTextField === tf
-            if !editing {
+            if editing { return }
+            if p.isKeyWindow {
                 p.makeFirstResponder(tf)
+            } else if attempt > 0 {
+                return   // 用户把焦点挪走了（点了别处/切走窗口）→ 不再抢回来
             }
         }
-        guard attempt < 8 else { return }
+        guard attempt < 4 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
             self?.focusTextField(attempt: attempt + 1)
         }

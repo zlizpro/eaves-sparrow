@@ -20,6 +20,9 @@ final class Router {
     var onFileReceived: (@Sendable (URL) -> Void)?
     /// A text message was posted from the web page.
     var onMessage: (@Sendable (String) -> Void)?
+    /// /api/message 限速（防同网段刷屏）：10 秒内最多 5 条
+    private let messageLock = NSLock()
+    private var messageTimes: [Date] = []
 
     init(core: DLNACore, gena: GENAEventPump, friendlyName: String, uuid: String, serverHeader: String) {
         self.core = core
@@ -138,6 +141,10 @@ final class Router {
 
     /// POST /cast-forward  {"action":"load|stop","url":"...","title":"..."}  (from cast-receiver)
     private func handleCastForward(_ req: HTTPRequest) -> HTTPResponse {
+        // 仅本机 cast-receiver 可调用（否则同网段可远程让接收器播放任意 URL）
+        guard req.peerIP == "127.0.0.1" || req.peerIP == "::1" || req.peerIP == "::ffff:127.0.0.1" else {
+            return HTTPResponse(status: 403, contentType: "text/plain", body: "localhost only")
+        }
         guard let obj = try? JSONSerialization.jsonObject(with: req.body) as? [String: Any] else {
             return HTTPResponse(status: 400, contentType: "text/plain", body: "bad json")
         }
@@ -201,15 +208,17 @@ final class Router {
         let raw = String(req.path.dropFirst("/api/download/".count))
         let name = raw.removingPercentEncoding ?? raw
         guard let f = inboxFiles().first(where: { $0.name == name }),
-              let data = try? Data(contentsOf: f.url) else {
+              FileManager.default.fileExists(atPath: f.url.path) else {
             return HTTPResponse(status: 404, contentType: "text/plain", body: "Not Found")
         }
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~")
         let encName = f.name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "file"
-        return HTTPResponse(status: 200,
-                            headers: ["Content-Type": "application/octet-stream",
-                                      "Content-Disposition": "attachment; filename*=UTF-8''\(encName)"],
-                            body: data)
+        // 流式下发（HTTPServer 的 bodyFile），避免大文件整读进内存
+        var resp = HTTPResponse(status: 200,
+                                headers: ["Content-Type": "application/octet-stream",
+                                          "Content-Disposition": "attachment; filename*=UTF-8''\(encName)"])
+        resp.bodyFile = f.url
+        return resp
     }
 
     /// POST /api/upload?name=<fileName> → 与 /api/files/upload 相同落盘逻辑（页面用 /api/upload）
@@ -242,6 +251,16 @@ final class Router {
             .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
             return WebAdmin.jsonResponse(["ok": false, "error": "empty"], status: 400)
         }
+        messageLock.lock()
+        let now = Date()
+        messageTimes = messageTimes.filter { now.timeIntervalSince($0) < 10 }
+        if messageTimes.count >= 5 {
+            messageLock.unlock()
+            Log.shared.info("web message: rate limited from \(req.peerIP)")
+            return WebAdmin.jsonResponse(["ok": false, "error": "rate limited"], status: 429)
+        }
+        messageTimes.append(now)
+        messageLock.unlock()
         let clipped = String(text.prefix(16384))
         Log.shared.info("web message: \(clipped.count) chars from \(req.peerIP)")
         onMessage?(clipped)

@@ -85,7 +85,7 @@ def build_item(version, build, download_url, sig, length, notes, notes_url, min_
     if notes_url:
         lines.append(f'            <sparkle:releaseNotesLink>{xml_escape(notes_url)}</sparkle:releaseNotesLink>')
     if notes:
-        lines.append(f'            <description><![CDATA[{notes}]]></description>')
+        lines.append('            <description><![CDATA[' + notes.replace(']]>', ']]]]><![CDATA[>') + ']]></description>')
     lines.append(
         f'            <enclosure url="{xml_escape(download_url)}" sparkle:edSignature="{sig}" '
         f'length="{length}" type="application/octet-stream" />')

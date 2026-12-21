@@ -191,6 +191,7 @@ final class LyricsManager: ObservableObject {
             cache.removeValue(forKey: cacheOrder.removeFirst())
         }
         Self.writeDiskCache(key: key, lyrics: lrc)
+        Self.pruneDiskCache()
         lyrics = lrc
         source = src
         isLoading = false
@@ -368,6 +369,21 @@ final class LyricsManager: ObservableObject {
 
     nonisolated static func writeDiskCache(key: String, lyrics: Lyrics) {
         try? lyrics.description.write(to: diskCacheURL(for: key), atomically: true, encoding: .utf8)
+    }
+
+    /// 磁盘缓存超过上限时按修改时间删最旧的（默认保留 500 首）
+    nonisolated static func pruneDiskCache(maxFiles: Int = 500) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: diskCacheDir.path) else { return }
+        let files = names.filter { $0.hasSuffix(".lrcx") }
+        guard files.count > maxFiles else { return }
+        let fm2 = FileManager.default
+        let sorted = files.map { diskCacheDir.appendingPathComponent($0) }.sorted { a, b in
+            let da = ((try? fm2.attributesOfItem(atPath: a.path))?[.modificationDate] as? Date) ?? .distantPast
+            let db = ((try? fm2.attributesOfItem(atPath: b.path))?[.modificationDate] as? Date) ?? .distantPast
+            return da < db
+        }
+        for u in sorted.prefix(sorted.count - maxFiles) { try? fm.removeItem(at: u) }
     }
 
     nonisolated static func diskCacheCount() -> Int {
