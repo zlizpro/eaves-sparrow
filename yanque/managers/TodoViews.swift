@@ -10,7 +10,6 @@ import SwiftUI
 
 struct TodoView: View {
     @ObservedObject private var todo = TodoManager.shared
-    @State private var draft = ""
     @State private var editingDue: TodoItem?
     @State private var dueDraft = Date()
 
@@ -85,21 +84,27 @@ struct TodoView: View {
     }
 
     private var addRow: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "plus.circle.fill")
-                .font(.system(size: 12))
-                .foregroundStyle(.green)
-            TextField(L.t("新待办，回车添加（可带时间：明天 9:00）…", "New to-do, Return to add (time: tomorrow 9:00)…"), text: $draft)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12))
-                .onSubmit {
-                    guard todo.add(draft) else { return }
-                    draft = ""
-                }
+        Button {
+            QuickInputWindowController.shared.show(kind: .todo) { text in
+                _ = todo.add(text)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.green)
+                Text(L.t("新建待办…", "New to-do…"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+        .buttonStyle(PlainButtonStyle())
+        .help(L.t("在弹出的小窗口里输入（支持「明天 9:00」这类时间）", "Type in a small floating window"))
     }
 
     @ViewBuilder

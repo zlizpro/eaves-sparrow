@@ -9,7 +9,6 @@ import SwiftUI
 
 struct NotesView: View {
     @ObservedObject private var store = QuickNoteStore.shared
-    @State private var draft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -38,21 +37,27 @@ struct NotesView: View {
                 }
             }
 
-            HStack(spacing: 6) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.green)
-                TextField(L.t("记一条，回车保存并写入备忘录…", "Write a note, press Return to save & sync…"), text: $draft)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                    .onSubmit {
-                        guard store.add(draft) || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-                        draft = ""
-                    }
+            Button {
+                QuickInputWindowController.shared.show(kind: .note) { text in
+                    _ = store.add(text)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.green)
+                    Text(L.t("写一条记事…", "Write a note…"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 8)
+                .frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 8)
-            .frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+            .buttonStyle(PlainButtonStyle())
+            .help(L.t("在弹出的小窗口里输入，保存后同步到系统备忘录", "Type in a small floating window"))
 
             if store.notes.isEmpty {
                 Spacer()

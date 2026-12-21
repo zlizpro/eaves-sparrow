@@ -522,11 +522,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
         }
 
-        KeyboardShortcuts.onKeyDown(for: .quickNote) { [weak self] in
+        KeyboardShortcuts.onKeyDown(for: .quickNote) {
             Task { @MainActor in
-                guard let self = self else { return }
-                self.coordinator.currentView = .notes
-                self.vm.open()
+                QuickInputWindowController.shared.show(kind: .note) { text in
+                    _ = QuickNoteStore.shared.add(text)
+                }
             }
         }
 
