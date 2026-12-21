@@ -24,5 +24,7 @@
 | apple/swift-collections | 1.3.0 | Apache-2.0 |
 | swiftlang/swift-syntax | 602.0.0 | Apache-2.0 |
 | siteline/swiftui-introspect | 1.3.0 | MIT |
+| zlizpro/MacastNext（幕投，融合的投屏服务层 `yanque/Cast/` 与 cast-receiver 资源） | 0.8.1 | GPL-3.0（与檐雀同协议） |
+| libmpv / FFmpeg（链接 Homebrew mpv 0.42.0 的 libmpv.2.dylib，dev 构建经 /opt/homebrew/lib） | 0.42.0 | LGPL-2.1+ / GPL（构建） |
 
 > 各包精确许可以其仓库 LICENSE 为准；引入新版本时同步更新本表。

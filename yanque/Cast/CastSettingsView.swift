@@ -67,13 +67,10 @@ struct CastSettings: View {
                 Toggle("Bilibili NVA", isOn: Binding(
                     get: { model.settings.nvaEnabled },
                     set: { model.setNVA($0) }))
-                Toggle("AirPlay (UxPlay component)", isOn: Binding(
-                    get: { model.settings.airplayEnabled },
-                    set: { model.setAirPlay($0) }))
             } header: {
                 Text("Protocols")
             } footer: {
-                Text("Optional protocols ported from Macast Next. AirPlay audio/video needs the optional UxPlay component.")
+                Text("Optional protocols ported from Macast Next. AirPlay uses the system AirPlay Receiver (macOS 12+, System Settings → General → AirDrop & Handoff).")
                     .foregroundStyle(.secondary)
             }
         }

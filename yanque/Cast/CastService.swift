@@ -52,7 +52,7 @@ final class CastService {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: bin)
         // cast-receiver writes cert.pem into its cwd → must be a writable directory
-        let workDir = NSHomeDirectory() + "/Library/Application Support/MacastNext"
+        let workDir = NSHomeDirectory() + "/Library/Application Support/Yanque/Cast"
         p.currentDirectoryURL = URL(fileURLWithPath: workDir)
         p.arguments = [
             "-name", name,

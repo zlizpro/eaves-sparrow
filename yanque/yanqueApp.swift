@@ -23,6 +23,16 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        // CLI 无头模式（融合幕投的 --cli）
+        let cliArgs = CommandLine.arguments
+        if cliArgs.contains("--cli") || cliArgs.contains("--headless") {
+            CLIRunner.run()
+        }
+        if cliArgs.contains("--version") || cliArgs.contains("-v") {
+            let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+            print("檐雀 \(v)")
+            exit(0)
+        }
         // 去沙盒一次性迁移（先于任何 Defaults 读取）
         SandboxMigration.migrateIfNeeded()
         // 语言选择：在读取任何本地化字符串前先把 AppleLanguages 落好

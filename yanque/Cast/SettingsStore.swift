@@ -40,7 +40,7 @@ struct AppSettings: Codable, Sendable {
     var airplayEnabled: Bool = false            // AirPlay via external UxPlay sidecar
     var localSendEnabled: Bool = true           // LocalSend-compatible file receiving (port 53317)  [yanque default on]
     // --- 2026-12-20 Macast 对齐 ---
-    var autoCheckUpdate: Bool = true            // check GitHub releases at launch
+    var autoCheckUpdate: Bool = false           // [yanque] 检查的是幕投仓库发布，檐雀不自动查
     var forceDedicatedGPU: Bool = false         // mpv --macos-force-dedicated-gpu (dual-GPU Macs)
     var blockedInterfaces: [String] = []        // SSDP: never use these network interfaces
     var additionalInterfaces: [String] = []     // SSDP: also use these (e.g. utun)
@@ -78,7 +78,7 @@ struct AppSettings: Codable, Sendable {
         nvaEnabled = try c.decodeIfPresent(Bool.self, forKey: .nvaEnabled) ?? false
         airplayEnabled = try c.decodeIfPresent(Bool.self, forKey: .airplayEnabled) ?? false
         localSendEnabled = try c.decodeIfPresent(Bool.self, forKey: .localSendEnabled) ?? true
-        autoCheckUpdate = try c.decodeIfPresent(Bool.self, forKey: .autoCheckUpdate) ?? true
+        autoCheckUpdate = try c.decodeIfPresent(Bool.self, forKey: .autoCheckUpdate) ?? false
         forceDedicatedGPU = try c.decodeIfPresent(Bool.self, forKey: .forceDedicatedGPU) ?? false
         blockedInterfaces = try c.decodeIfPresent([String].self, forKey: .blockedInterfaces) ?? []
         additionalInterfaces = try c.decodeIfPresent([String].self, forKey: .additionalInterfaces) ?? []

@@ -25,7 +25,7 @@ final class AudioCache {
 
     private init() {
         let base = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/MacastNext", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Yanque/Cast", isDirectory: true)
         dir = base.appendingPathComponent("audiocache", isDirectory: true)
         indexURL = dir.appendingPathComponent("index.json")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

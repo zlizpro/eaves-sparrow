@@ -30,6 +30,16 @@
 - DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
+### Stage 3.5 / F2 幕投融合 期 2（2026-12-21）
+- **数据完全独立**：全局把 `Library/Application Support/MacastNext` 改为 `Library/Application Support/Yanque/Cast`（21 处：AudioCache / CastService workDir / AppModel messages / LibMPVEngine watch_later / LivePlaylist / PhotoCache / NVADanmaku / UserScripts / WebAdmin / AirPlayService）
+- 关闭幕投仓库自动更新检查：`autoCheckUpdate` 默认 false
+- **CLI 无头**：`--cli`/`--headless` → `CLIRunner.run()`；`--version` 打印 檐雀 版本
+- **Google Cast 打包**：`Vendor/CastResources/bin/cast-receiver`（17M）+ pbxproj 新增 Run Script 阶段「Copy Cast resources」（→ `Contents/Resources/bin/cast-receiver`，如 `Vendor/CastResources/Frameworks` 有 dylib 也拷 Frameworks）；`ENABLE_USER_SCRIPT_SANDBOXING` YES→NO（脚本写 build 产物被沙盒拦）
+- **NVA 哔哩必连**：已随服务层迁入（NVA manager started）；`nva_client.py --skip-bili` 35 过 / 10 败（失败多为 skip-bili 跳过真实播放、以及旧日志路径检查）
+- **UxPlay 不做**（12-21 哥：系统已带隔空播放接收器）→ CastSettings 去掉 UxPlay 区块与 AirPlay(UxPlay) 开关，协议页脚注改为说明系统「隔空播放接收器」；拷贝来的 UxPlay.app 已删除
+- 许可：THIRD-PARTY.md 加 zlizpro/MacastNext（GPL-3.0）与 libmpv/FFmpeg
+- 实测：cast-receiver started pid→:8009 forward=/cast-forward；SSDP 1900、DLNA HTTP、LocalSend 53317（幕投未运行时）；libmpv 2.6
+
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
 - **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
 - `helpers/SandboxMigration.swift`：首次启动把容器偏好 plist（全量覆盖，15 key）与 `Application Support/yanque`（搁架/歌词缓存/收件箱）拷到非容器路径；DEBUG env `YANQUE_FORCE_MIGRATE` 强制重跑；实测迁移后 `lyricsDesktopEnabled`/`menubarIcon`/`appLanguage` 都在

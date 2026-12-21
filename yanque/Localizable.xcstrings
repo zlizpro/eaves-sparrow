@@ -24682,6 +24682,108 @@
           }
         }
       }
+    },
+    "UxPlay component": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UxPlay component"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UxPlay 组件"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装"
+          }
+        }
+      }
+    },
+    "Installing…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装中…"
+          }
+        }
+      }
+    },
+    "Install UxPlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install UxPlay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装 UxPlay"
+          }
+        }
+      }
+    },
+    "AirPlay audio/mirroring uses the optional UxPlay component (downloaded on demand). macOS 12+ also has the system AirPlay Receiver.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay audio/mirroring uses the optional UxPlay component (downloaded on demand). macOS 12+ also has the system AirPlay Receiver."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay 音频/屏幕镜像使用可选的 UxPlay 组件（按需下载）。macOS 12+ 也有系统自带的「隔空播放接收器」。"
+          }
+        }
+      }
+    },
+    "Optional protocols ported from Macast Next. AirPlay uses the system AirPlay Receiver (macOS 12+, System Settings → General → AirDrop & Handoff).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional protocols ported from Macast Next. AirPlay uses the system AirPlay Receiver (macOS 12+, System Settings → General → AirDrop & Handoff)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从幕投移植的可选协议；AirPlay 使用系统自带的「隔空播放接收器」（macOS 12+，系统设置 → 通用 → 隔空投送与接力）。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

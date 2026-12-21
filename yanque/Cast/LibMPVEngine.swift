@@ -82,7 +82,7 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
             return
         }
         mpv = h
-        let watchLaterDir = NSHomeDirectory() + "/Library/Application Support/MacastNext/watch_later"
+        let watchLaterDir = NSHomeDirectory() + "/Library/Application Support/Yanque/Cast/watch_later"
         try? FileManager.default.createDirectory(atPath: watchLaterDir, withIntermediateDirectories: true)
         let opts: [(String, String)] = [
             ("vo", "libmpv"),

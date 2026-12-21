@@ -7,11 +7,11 @@ struct LiveChannel: Identifiable, Hashable, Sendable {
 }
 
 /// User-editable live channel list, stored as a standard M3U/M3U8 playlist at
-/// `~/Library/Application Support/MacastNext/live.m3u8` (Macast Live Renderer equivalent).
+/// `~/Library/Application Support/Yanque/Cast/live.m3u8` (Macast Live Renderer equivalent).
 enum LivePlaylist {
     static var fileURL: URL {
         let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/MacastNext", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Yanque/Cast", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("live.m3u8")
     }

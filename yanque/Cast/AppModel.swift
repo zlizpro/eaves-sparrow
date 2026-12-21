@@ -559,7 +559,7 @@ final class AppModel: ObservableObject {
             }
         }
 
-        _ = UserScripts.dir   // make sure ~/Library/Application Support/MacastNext/scripts exists
+        _ = UserScripts.dir   // make sure ~/Library/Application Support/Yanque/Cast/scripts exists
 
         let ssdp = SSDPService(uuid: s.uuid, httpPort: http.port, server: serverHeader)
         ssdp.start()
@@ -847,11 +847,11 @@ final class AppModel: ObservableObject {
     // MARK: - 消息（LocalSend 文字消息 / 网页「发消息到电脑」）
 
     private var messagesFile: URL {
-        URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/MacastNext/messages.json")
+        URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Yanque/Cast/messages.json")
     }
 
     private static func loadStoredMessages() -> [ReceivedMessage] {
-        let f = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/MacastNext/messages.json")
+        let f = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Yanque/Cast/messages.json")
         guard let d = try? Data(contentsOf: f),
               let arr = try? JSONDecoder().decode([ReceivedMessage].self, from: d) else { return [] }
         return Array(arr.suffix(100))
@@ -1096,7 +1096,7 @@ final class AppModel: ObservableObject {
     /// Finder → the config directory (settings.json, live.m3u8, macast.ass, watch_later…).
     func openConfigDirectory() {
         let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/MacastNext", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Yanque/Cast", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         NSWorkspace.shared.open(dir)
     }

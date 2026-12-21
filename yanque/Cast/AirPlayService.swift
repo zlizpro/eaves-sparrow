@@ -5,7 +5,7 @@ import Foundation
 ///
 /// UxPlay is NOT bundled in the app: it ships as an optional component (UxPlay.app built by
 /// `Scripts/package_uxplay.py`, published as `UxPlay-1.73.7-macOS-arm64.zip`) and is installed
-/// on demand into `~/Library/Application Support/MacastNext/UxPlay.app`.
+/// on demand into `~/Library/Application Support/Yanque/Cast/UxPlay.app`.
 final class AirPlayService {
     private var proc: Process?
     private(set) var running = false
@@ -13,9 +13,9 @@ final class AirPlayService {
     private var restartItem: DispatchWorkItem?
     private var recentExits: [Date] = []
 
-    /// Optional component location: ~/Library/Application Support/MacastNext/UxPlay.app
+    /// Optional component location: ~/Library/Application Support/Yanque/Cast/UxPlay.app
     static var helperAppURL: URL {
-        URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/MacastNext/UxPlay.app")
+        URL(fileURLWithPath: NSHomeDirectory() + "/Library/Application Support/Yanque/Cast/UxPlay.app")
     }
     static let helperZipName = "UxPlay-1.73.7-macOS-arm64.zip"
     /// Downloads the latest release's optional UxPlay asset (GitHub redirects `latest/download/…`).
@@ -91,10 +91,10 @@ final class AirPlayService {
 
     /// UxPlay's AirPlay-audio metadata text file (-md) and cover-art file (-ca).
     static var metaPath: String {
-        NSHomeDirectory() + "/Library/Application Support/MacastNext/airplay_meta.txt"
+        NSHomeDirectory() + "/Library/Application Support/Yanque/Cast/airplay_meta.txt"
     }
     static var coverPath: String {
-        NSHomeDirectory() + "/Library/Application Support/MacastNext/airplay_cover.art"
+        NSHomeDirectory() + "/Library/Application Support/Yanque/Cast/airplay_cover.art"
     }
 
     /// Launch uxplay advertising `name` as the AirPlay receiver name (restarts if it dies).
@@ -118,7 +118,7 @@ final class AirPlayService {
         }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: bin)
-        let workDir = NSHomeDirectory() + "/Library/Application Support/MacastNext"
+        let workDir = NSHomeDirectory() + "/Library/Application Support/Yanque/Cast"
         p.currentDirectoryURL = URL(fileURLWithPath: workDir)
         // -n name : AirPlay receiver name   -nh : don't append "@hostname"
         // -vsync no : recommended on macOS (timestamp sync drops frames there)

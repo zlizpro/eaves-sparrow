@@ -20,7 +20,7 @@ final class PhotoCache {
 
     private init() {
         let base = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/MacastNext", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Yanque/Cast", isDirectory: true)
         dir = base.appendingPathComponent("castcache", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }

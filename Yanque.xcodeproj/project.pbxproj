@@ -946,6 +946,7 @@
 				14CEF4102C5CAED300855D72 /* Resources */,
 				B1ECFA062C6FE58A002ACD87 /* Embed Frameworks */,
 				11F748412EC8051E00F841DB /* Embed XPC Services */,
+				FA8000000000000000000001 /* Copy Cast resources */,
 			);
 			buildRules = (
 			);
@@ -1340,7 +1341,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -1406,7 +1407,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -1445,7 +1446,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/mediaremote-adapter",
@@ -1558,6 +1559,25 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		FA8000000000000000000001 /* Copy Cast resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Vendor/CastResources/bin/cast-receiver",
+			);
+			name = "Copy Cast resources";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/bin/cast-receiver",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"${SRCROOT}/Vendor/CastResources\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DST}/bin\"\nif [ -f \"${SRC}/bin/cast-receiver\" ]; then cp -f \"${SRC}/bin/cast-receiver\" \"${DST}/bin/cast-receiver\"; chmod +x \"${DST}/bin/cast-receiver\"; fi\nif [ -d \"${SRC}/Frameworks\" ]; then FWDST=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"; mkdir -p \"${FWDST}\"; cp -f \"${SRC}\"/Frameworks/*.dylib \"${FWDST}/\" 2>/dev/null || true; fi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin XCConfigurationList section */
 		11F7485D2EC9AABA00F841DB /* Build configuration list for PBXNativeTarget "YanqueXPCHelper" */ = {

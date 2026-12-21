@@ -1,12 +1,12 @@
 import Foundation
 
-/// User-provided mpv Lua scripts (`~/Library/Application Support/MacastNext/scripts/*.lua`).
+/// User-provided mpv Lua scripts (`~/Library/Application Support/Yanque/Cast/scripts/*.lua`).
 /// Macast passed `<base>/scripts/*.lua` to mpv as `--script=…`; we read the same folder from
 /// our config directory instead of the app bundle.
 enum UserScripts {
     static var dir: URL {
         let d = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/MacastNext/scripts", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/Yanque/Cast/scripts", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }
