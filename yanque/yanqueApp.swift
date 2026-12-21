@@ -55,6 +55,12 @@ struct DynamicNotchApp: App {
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             CheckForUpdatesView(updater: updaterController.updater)
             Toggle("Desktop lyrics", isOn: $desktopLyricsEnabled)
+            Menu("歌词") {
+                Button("保存歌词为 .lrc…") { Task { @MainActor in LyricsExporter.actionSaveAs() } }
+                Button("保存到本地歌词文件夹") { Task { @MainActor in LyricsExporter.actionSaveToLocalFolder() } }
+                Divider()
+                Button("写入音乐文件（当前曲目）") { Task { @MainActor in LyricsExporter.actionEmbedIntoMusicFile() } }
+            }
             Toggle("Cast receiver", isOn: Binding(
                 get: { AppModel.shared.isRunning },
                 set: { on in if on { AppModel.shared.start() } else { AppModel.shared.stop() } }))

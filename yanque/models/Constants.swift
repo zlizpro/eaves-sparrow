@@ -146,6 +146,8 @@ extension Defaults.Keys {
     /// 本地 LRC 目录（security-scoped bookmark）+ 显示名
     static let lyricsLocalFolderBookmark = Key<Data>("lyricsLocalFolderBookmark", default: Data())
     static let lyricsLocalFolderName = Key<String>("lyricsLocalFolderName", default: "")
+    // [yanque] 歌词导出：自动保存到本地歌词文件夹
+    static let lyricsAutoSaveToLocalFolder = Key<Bool>("lyricsAutoSaveToLocalFolder", default: false)
     /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
     static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
     static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 24)

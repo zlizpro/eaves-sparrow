@@ -73,6 +73,12 @@
   - `ContentView.swift`：展开态左右两指滑 → 在 5 个 tab 间循环切换（主页/文件架/剪贴板/待办/笔记；在投屏面板时前进→主页、后退→笔记）；收起态左右两指滑 → 上一首/下一首（`musicManager.nextTrack/previousTrack`，空闲时不动作）；阈值 `max(40, gestureSensitivity*0.5)`，一次手势只触发一次（`horizontalFired`），带触感反馈
   - 设置→通用→手势控制：启用「用横向手势切换媒体」（原禁用占位）＋新增「用横向手势切换标签页」，页脚说明更新（zh 同步）
   - 实测（合成 pixel scrollWheel 事件 /tmp/scrollpost）：左滑 home→shelf→clipboard→todo→notes→home 循环 ✓，右滑反向 ✓；设置项显示 ✓
+- - **歌词导出 A：旁挂 .lrc（2026-12-21 19:20）**：新增 `yanque/managers/LyricsExport.swift`（LyricsExporter）+ `AudioTagWriter.swift`（pbxproj 已加）。
+  - 文本 = `Lyrics.description`（idTags + `[tr]` 译文附件行，可被 LyricsKit 原样读回）
+  - 入口：桌面歌词窗右键菜单（保存歌词为 .lrc… / 保存到本地歌词文件夹 / 写入音乐文件）、菜单栏「歌词」子菜单、设置→歌词→Export lyrics（自动保存开关 + 保存按钮）
+  - 自动保存：`lyricsAutoSaveToLocalFolder`（默认关）→ finish() 拿到歌词后静默写入本地 LRC 文件夹（同名已存在不覆盖）
+  - 实测：in-app 书签 + autoSave → `/private/tmp/yanque_lrc/Lemon - 米津玄師.lrc` 4340 字节（含 `[00:00.851][tr]如果…` 译文行、[ti]/[ar] 等 idTags ✓）
+- **歌词导出 B：写入音频文件标签（2026-12-21 19:20）**：`AudioTagWriter.embedLyrics`（纯 Foundation）MP3=ID3v2.4 USLT(UTF-8)、M4A/MP4=moov.udta.meta.ilst.©lyr、FLAC=VORBIS_COMMENT LYRICS=；先备份到 `~/Library/Application Support/Yanque/Backups/<name>-<ts>.<ext>.bak`；当前曲目 = Music.app AppleScript `location of current track`（仅本地文件），拿不到则弹 NSOpenPanel 选 mp3/m4a/flac。实测（ffmpeg 生成的 3 种格式 + v2.3 mp3）：ffprobe 均读出歌词原文、title/artist 保留、`ffmpeg -f null -` 解码无错、时长不变；重复写入只替换不叠加 ✓
 - - **设置 → 权限中心 + 一键开启（2026-12-21 19:05）**：新增 `yanque/managers/PermissionsCenter.swift`（pbxproj 四件套）；侧栏「权限」（lock.shield）→ 7 项状态列表（相机/日历/提醒事项/通知/本地网络/自动化/辅助功能）+ 状态胶囊 + 逐项按钮；顶部「一键开启」：
   - 可弹框的（相机/日历/提醒/通知）依次 `requestAccess`/`requestFullAccess*`/`requestAuthorization`，仅对 notDetermined 触发；辅助功能走 XPCHelperClient 系统引导+跳设置；本地网络/自动化用 `x-apple.systempreferences:…?Privacy_LocalNetwork/Privacy_Automation` 深链
   - 实测：页面 7 项渲染正确（UI 为中文；相机未授权/日历+提醒+通知+辅助功能已授权/本地网络+自动化「系统按需询问」）；点「一键开启」弹出系统相机授权框（410×326 UserNotificationCenter 窗）✓；测试点了「不允许」→ 相机变已拒绝（已 `tccutil reset Camera com.zliz.yanque`，但状态仍显示已拒绝，需系统设置里手开）

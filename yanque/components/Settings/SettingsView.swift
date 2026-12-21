@@ -853,6 +853,23 @@ struct LyricsSettings: View {
             }
 
             Section {
+                Defaults.Toggle(key: .lyricsAutoSaveToLocalFolder) {
+                    Text("Auto-save lyrics to local folder")
+                }
+                Button("Save current lyrics to local folder") {
+                    LyricsExporter.showResultAlert(
+                        LyricsExporter.saveToLocalFolder().map { "已保存到 \($0.path)" },
+                        title: "保存歌词")
+                }
+                .disabled(localFolderName.isEmpty || LyricsManager.shared.lyrics == nil)
+            } header: {
+                Text("Export lyrics")
+            } footer: {
+                Text("Also available from the menu bar (歌词) and right-click on the desktop lyrics window: save as .lrc, or write into the current audio file's tags (mp3 / m4a / flac, local Music.app files only).")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 HStack(spacing: 8) {
                     TextField("Song title", text: $manualTitle)
                     TextField("Artist", text: $manualArtist)

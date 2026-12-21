@@ -25715,6 +25715,46 @@
           }
         }
       }
+    },
+    "Auto-save lyrics to local folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动保存歌词到本地歌词文件夹"
+          }
+        }
+      }
+    },
+    "Save current lyrics to local folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把当前歌词保存到本地歌词文件夹"
+          }
+        }
+      }
+    },
+    "Export lyrics": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出歌词"
+          }
+        }
+      }
+    },
+    "Also available from the menu bar (歌词) and right-click on the desktop lyrics window: save as .lrc, or write into the current audio file's tags (mp3 / m4a / flac, local Music.app files only).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可从菜单栏「歌词」或桌面歌词窗右键使用：保存为 .lrc，或写入当前音频文件标签（mp3 / m4a / flac，仅限 Music.app 的本地文件）。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

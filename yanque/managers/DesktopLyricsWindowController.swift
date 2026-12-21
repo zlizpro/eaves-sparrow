@@ -161,6 +161,16 @@ private struct DesktopLyricsHostView: View {
         .opacity(mouseHide && hovering ? 0 : 1)
         .animation(.easeInOut(duration: 0.15), value: hovering)
         .onHover { hovering = $0 }
+        .contextMenu {
+            let hasLyrics = lyricsManager.lyrics != nil
+            Button("保存歌词为 .lrc…") { LyricsExporter.actionSaveAs() }
+                .disabled(!hasLyrics)
+            Button("保存到本地歌词文件夹") { LyricsExporter.actionSaveToLocalFolder() }
+                .disabled(!hasLyrics || Defaults[.lyricsLocalFolderBookmark].isEmpty)
+            Divider()
+            Button("写入音乐文件（当前曲目）") { LyricsExporter.actionEmbedIntoMusicFile() }
+                .disabled(!hasLyrics)
+        }
     }
 
     @ViewBuilder
