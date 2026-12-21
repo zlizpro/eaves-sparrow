@@ -1004,11 +1004,15 @@ final class AppModel: ObservableObject {
         }
         svc.onDevicesChanged = { [weak self] list in
             guard let self = self else { return }
+            // Hide peers that live on this same Mac (e.g. 幕投 App still running with its own LocalSend instance):
+            // same-host IPs are never useful send targets and show the laptop's own name twice in the picker.
+            let localIPs = Set(getIPv4Interfaces(includeTunnels: true).map { $0.ip })
+            let others = list.filter { !localIPs.contains($0.ip) && $0.ip != "127.0.0.1" && $0.ip != "::1" }
             let sig = { (l: [LSDevice]) in l.map { "\($0.id)|\($0.alias)|\($0.ip):\($0.port)/\($0.proto)" }.joined(separator: ";") }
-            let changed = sig(list) != sig(self.localSendDevices)
-            self.localSendDevices = list
+            let changed = sig(others) != sig(self.localSendDevices)
+            self.localSendDevices = others
             if changed {
-                Log.shared.info("LocalSend: devices → [\(list.map { "\($0.alias)@\($0.ip):\($0.port)/\($0.proto)" }.joined(separator: ", "))]")
+                Log.shared.info("LocalSend: devices → [\(others.map { "\($0.alias)@\($0.ip):\($0.port)/\($0.proto)" }.joined(separator: ", "))]")
             }
         }
         svc.start()
