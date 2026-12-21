@@ -700,7 +700,7 @@ final class AppModel: ObservableObject {
                 // Intel build ships without the (arm64-only) Go cast-receiver binary
                 Notifier.notify(title: AppIdentity.name,
                                 body: L.t("此版本不包含 Google Cast 接收器（仅 DLNA / NVA / 文件传送可用）",
-                                          "This build has no Google Cast receiver (DLNA / AirPlay / NVA / file transfer only)"))
+                                          "This build has no Google Cast receiver (DLNA / NVA / file transfer only)"))
                 Log.shared.info("Google Cast: cast-receiver binary not bundled in this build")
                 store.update { $0.castEnabled = false }
                 settings = store.settings
