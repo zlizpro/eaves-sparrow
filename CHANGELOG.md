@@ -2,6 +2,12 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## v0.1.2（2026-12-21 发版脚本演练）
+- 新增 `Scripts/release.sh` 一键发版（构建→校验版本→zip→appcast→同步跳板→推送 main+tag→等 Pages 校验 feed→gh release create→校验资产）
+- `Scripts/sparkle_appcast.py` 写完 appcast 自动同步跳板仓库 `zlizpro/yanque`（`sync_bridge`，`--no-bridge` 可关）
+- 功能与 v0.1.1 相同（本版仅验证发版脚本链路）
+- 版本 0.1.2 / build 3
+
 ## v0.1.1（2026-12-21 仓库更名 + review 修复）
 - GitHub 仓库更名：`zlizpro/yanque` → `zlizpro/eaves-sparrow`（英文名 Eaves Sparrow，GitHub 风格 kebab-case）
 - Sparkle feed 地址同步：`https://zlizpro.github.io/eaves-sparrow/appcast.xml`（Info.plist SUFeedURL）
