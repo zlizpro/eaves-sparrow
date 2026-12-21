@@ -51,16 +51,21 @@ open Yanque.xcodeproj        # Xcode 中 ⌘R 运行（scheme: yanque / YanqueXP
 xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Debug build
 ```
 
-发布构建（ad-hoc）：
+发布（一键，ad-hoc 签名）：
+
+先改 `Yanque.xcodeproj` 里的 `MARKETING_VERSION`（= 版本号）与 `CURRENT_PROJECT_VERSION`（= 递增的 build 号），然后：
 
 ```shell
-xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Release -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY=- build
-ditto -c -k --keepParent .xcodebuild-dd-release/Build/Products/Release/Yanque.app Yanque-<版本>.zip
-python3 Scripts/sparkle_appcast.py --version <版本> --build <build> --zip Yanque-<版本>.zip \
-    --download-url https://github.com/zlizpro/eaves-sparrow/releases/download/v<版本>/Yanque-<版本>.zip --notes "…"
+Scripts/release.sh <版本> <build> --notes "本次更新摘要"     # 或 --notes-file RELEASE_NOTES_v<版本>.md
 ```
 
-> 更新 feed 位于 `https://zlizpro.github.io/eaves-sparrow/appcast.xml`（GitHub Pages：`.github/workflows/static.yml` 在 main 推送时把 `updater/` 部署到 Pages）；EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`。
+脚本做的事：Release 构建 → 校验版本 → 打 `Yanque-<版本>.zip`（`~/dev/yanque-release/`）→
+`Scripts/sparkle_appcast.py` 签名写 `updater/appcast.xml` 并**自动同步跳板仓库 `zlizpro/yanque`**（旧 feed 地址的副本，保证旧版 v0.1.0 也能收到更新）→
+提交/推送 main + tag → 等 GitHub Pages 部署并校验 feed → `gh release create` 上传 zip 并校验资产。
+
+> 更新 feed：`https://zlizpro.github.io/eaves-sparrow/appcast.xml`（旧地址 `https://zlizpro.github.io/yanque/appcast.xml` 由跳板仓库 `zlizpro/yanque` 提供同一份内容）。
+> 部署：GitHub Pages，`.github/workflows/static.yml` 在 main 推送时把 `updater/` 发布到 Pages。
+> EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`；签名私钥在登录钥匙串 + `~/.config/yanque/sparkle_private_key`。
 
 ## 许可与分发
 
