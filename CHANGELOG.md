@@ -2,6 +2,11 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## 未发布 — 图标/资源清理
+- 审查全 App 图标引用：AppIcon/AppIcon.icns/welcome logo2/设置图标选择器 均为新图标 ✓
+- 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、`chrome.imageset`（Google Chrome 图标，无引用）、空 `defaultmusic.imageset`
+- 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
+
 ## v0.1.4（2026-12-21 迎新页品牌收尾）
 - 迎新页（Welcome）图标 `logo2` 从 13:30 的草稿换成正式 App 图标（与 AppIcon 一致）
 - 迎新页底部 TheBoringTeam 签名图（改名后仍沿用旧图的 `yanque.imageset`）删除，改为文字「檐雀 · Eaves Sparrow」
