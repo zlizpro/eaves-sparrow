@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.1.5（2026-12-21 悬停切换标签页）
+- 刘海上方的标签页（主页/文件架/剪贴板/待办/笔记）现在鼠标悬停即切换，不用点
+- 新设置项 `hoverSwitchTabs`（默认开）：设置 → 通用 → 手势控制 →「鼠标悬停在标签上即切换」
+- 版本 0.1.5 / build 6
+
 ## v0.1.4（2026-12-21 迎新页品牌收尾）
 - 迎新页（Welcome）图标 `logo2` 从 13:30 的草稿换成正式 App 图标（与 AppIcon 一致）
 - 迎新页底部 TheBoringTeam 签名图（改名后仍沿用旧图的 `yanque.imageset`）删除，改为文字「檐雀 · Eaves Sparrow」

@@ -25616,6 +25616,16 @@
         }
       }
     },
+    "Switch tabs on hover": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标悬停在标签上即切换"
+          }
+        }
+      }
+    },
     "Two-finger swipe: up closes the notch, down opens it (when **Open notch on hover** is off); left/right on the open notch switches tabs; left/right on the closed notch changes track": {
       "localizations": {
         "zh-Hans": {

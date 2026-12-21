@@ -5,6 +5,7 @@
 //  Created by Hugo Persson on 2024-08-25.
 //
 
+import Defaults
 import SwiftUI
 
 struct TabModel: Identifiable {
@@ -35,6 +36,13 @@ struct TabSelectionView: View {
                     }
                     .frame(height: 26)
                     .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
+                    // 鼠标移到 tab 上即切换（不用点）
+                    .onHover { hovering in
+                        guard hovering, Defaults[.hoverSwitchTabs], coordinator.currentView != tab.view else { return }
+                        withAnimation(.smooth) {
+                            coordinator.currentView = tab.view
+                        }
+                    }
                     .background {
                         if tab.view == coordinator.currentView {
                             Capsule()

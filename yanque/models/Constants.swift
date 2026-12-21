@@ -126,6 +126,7 @@ extension Defaults.Keys {
     // [yanque] 手势控制完善：横向手势
     static let gestureTabSwitchEnabled = Key<Bool>("gestureTabSwitchEnabled", default: true)
     static let gestureMediaSwipeEnabled = Key<Bool>("gestureMediaSwipeEnabled", default: true)
+    static let hoverSwitchTabs = Key<Bool>("hoverSwitchTabs", default: true)
     
     // MARK: Media playback
     static let coloredSpectrogram = Key<Bool>("coloredSpectrogram", default: true)

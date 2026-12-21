@@ -366,6 +366,9 @@ struct GeneralSettings: View {
                 Defaults.Toggle(key: .gestureMediaSwipeEnabled) {
                     Text("Change media with horizontal gestures")
                 }
+                Defaults.Toggle(key: .hoverSwitchTabs) {
+                    Text("Switch tabs on hover")
+                }
                 Defaults.Toggle(key: .closeGestureEnabled) {
                     Text("Close gesture")
                 }
