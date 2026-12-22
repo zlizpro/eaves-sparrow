@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.5</title>
+            <pubDate>Tue, 22 Dec 2026 15:53:58 +0800</pubDate>
+            <sparkle:version>22</sparkle:version>
+            <sparkle:shortVersionString>0.2.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.5：启动清理孤儿 mediaremote-adapter 进程]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.5/EavesSparrow-0.2.5.zip" sparkle:edSignature="ooxK+P7bHTiWBGnnmqefq0SUzSdObCKMAredb86Ah2d01ESt7C2JMS6Dqng6pL3Hb5zQhN9VnOORwriC3i8HDQ==" length="46708107" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.4</title>
             <pubDate>Tue, 22 Dec 2026 15:52:17 +0800</pubDate>
             <sparkle:version>21</sparkle:version>
