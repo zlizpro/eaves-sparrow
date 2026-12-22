@@ -7,12 +7,12 @@
         <language>zh-CN</language>
         <item>
             <title>Version 0.2.1</title>
-            <pubDate>Tue, 22 Dec 2026 13:32:50 +0800</pubDate>
+            <pubDate>Tue, 22 Dec 2026 06:03:31 +0000</pubDate>
             <sparkle:version>18</sparkle:version>
             <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[v0.2.1：清理改名遗留（文件架/歌词数据目录统一 EavesSparrow、appcast 标题）]]></description>
-            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.1/EavesSparrow-0.2.1.zip" sparkle:edSignature="sQZbC+lfoMDohBdcp4rZBGGwp3T0ki2VgvDSjLUFqWY3gZiqU9AFd+Geh4dWyV+rsLtfpCJ9rL9wMHsqq48PBg==" length="46652726" type="application/octet-stream" />
+            <description><![CDATA[檐雀 v0.2.1]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.1/EavesSparrow-0.2.1.zip" sparkle:edSignature="Er6mfxdZGK2lCN+tP3kyAv7XJfnQCwY0wPpFjzvsvNBxQqvRQfDNFkSeUpHhvWmnGpmZwR6/AtaGb0Q5zwpEBQ==" length="46553726" type="application/octet-stream" />
         </item>
         <item>
             <title>Version 0.2.0</title>
