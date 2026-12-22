@@ -13,6 +13,7 @@ import SwiftUI
 
 struct CastSettings: View {
     @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var installer = PluginInstaller.shared
     @State private var nameDraft: String = ""
     @State private var portDraft: String = ""
     @State private var liveText: String = ""
@@ -58,7 +59,14 @@ struct CastSettings: View {
             Section {
                 Toggle("Google Cast", isOn: Binding(
                     get: { model.settings.castEnabled },
-                    set: { model.setCast($0) }))
+                    set: { on in
+                        if on && CastService.resolveBinary() == nil {
+                            startInstall(.castReceiver)
+                        } else {
+                            model.setCast(on)
+                        }
+                    }))
+                castPluginRow
                 Toggle("Bilibili NVA", isOn: Binding(
                     get: { model.settings.nvaEnabled },
                     set: { model.setNVA($0) }))
@@ -72,11 +80,18 @@ struct CastSettings: View {
             Section {
                 Picker("Player", selection: Binding(
                     get: { PlayerKind(rawValue: model.settings.player) ?? .embedded },
-                    set: { model.setPlayer($0) })) {
+                    set: { kind in
+                        if kind == .embedded && !MPVLoader.shared.load() {
+                            startInstall(.libmpv)
+                        } else {
+                            model.setPlayer(kind)
+                        }
+                    })) {
                     ForEach(PlayerKind.allCases, id: \.self) { kind in
                         Text(kind.title).tag(kind)
                     }
                 }
+                embeddedPluginRow
                 Picker("Window size", selection: Binding(
                     get: { model.settings.playerWindowSize },
                     set: { model.setPlayerWindowSize($0) })) {
@@ -230,6 +245,82 @@ struct CastSettings: View {
             if nameDraft != new { nameDraft = new }
         }
         .navigationTitle("Cast")
+    }
+
+    // MARK: - 可选插件（一键下载 / 自动安装 / 自动启用）
+
+    @ViewBuilder
+    private var embeddedPluginRow: some View {
+        pluginRow(.libmpv, sizeText: L.t("约 26 MB", "~26 MB"))
+    }
+
+    @ViewBuilder
+    private var castPluginRow: some View {
+        pluginRow(.castReceiver, sizeText: L.t("约 8.8 MB", "~8.8 MB"))
+    }
+
+    @ViewBuilder
+    private func pluginRow(_ kind: PluginKind, sizeText: String) -> some View {
+        if let v = installer.installed[kind] {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+                Text(L.t("已安装 v\(v)", "Installed v\(v)"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button(L.t("移除", "Remove")) { installer.uninstall(kind) }
+                    .controlSize(.small)
+            }
+        } else {
+            switch installer.state(kind) {
+            case .downloading:
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(L.t("正在下载 \(kind.title)…", "Downloading \(kind.title)…"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+            case .installing:
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(L.t("正在安装…", "Installing…"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+            case .failed(let msg):
+                HStack(spacing: 6) {
+                    Text(msg).font(.system(size: 12)).foregroundStyle(.red).lineLimit(2)
+                    Spacer()
+                    Button(L.t("重试", "Retry")) { startInstall(kind) }
+                        .controlSize(.small)
+                }
+            default:
+                HStack(spacing: 6) {
+                    Image(systemName: "puzzlepiece.extension").foregroundStyle(.secondary)
+                    Text(L.t("\(kind.title) 插件（\(sizeText)）", "\(kind.title) plugin (\(sizeText))"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L.t("下载并启用", "Download & Enable")) { startInstall(kind) }
+                        .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    /// 一键：下载 → 校验 → 安装 → 自动切到该播放器 / 打开协议开关（无需重启）
+    private func startInstall(_ kind: PluginKind) {
+        installer.clearFailure(kind)
+        Task { @MainActor in
+            await installer.install(kind)
+            guard installer.installed[kind] != nil else { return }
+            switch kind {
+            case .libmpv:
+                model.setPlayer(.embedded)
+            case .castReceiver:
+                model.setCast(true)
+            }
+        }
     }
 
     private func applyName() {

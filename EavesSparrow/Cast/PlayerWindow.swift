@@ -205,7 +205,7 @@ final class MPVOpenGLView: NSOpenGLView {
             mpv_render_param(type: MPV_RENDER_PARAM_FLIP_Y, data: &flip),
             mpv_render_param(type: MPV_RENDER_PARAM_INVALID, data: nil),
         ]
-        mpv_render_context_render(rc, &params)
+        MPVAPI.mpv_render_context_render(rc, &params)
         ctx.flushBuffer()
     }
 }

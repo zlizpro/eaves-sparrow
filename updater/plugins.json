@@ -1,0 +1,16 @@
+{
+  "libmpv": {
+    "version": "1.0.0",
+    "minAppVersion": "0.2.8",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-libmpv-1.0.0/libmpv-plugin-1.0.0.zip",
+    "sha256": "4278317ac3f0452eed97f44363141648c46cf72981e6d7c37e0b5d1ab5bb6ead",
+    "size": 27255675
+  },
+  "cast-receiver": {
+    "version": "1.0.0",
+    "minAppVersion": "0.2.8",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-cast-receiver-1.0.0/cast-receiver-plugin-1.0.0.zip",
+    "sha256": "a2b031e7366599e352586582ff69cc94afcba71e980d0b4ddc51d17a55bef19c",
+    "size": 9206131
+  }
+}

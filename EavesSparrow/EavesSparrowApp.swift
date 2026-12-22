@@ -447,6 +447,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        if let pv = ProcessInfo.processInfo.environment["EAVESSPARROW_PLUGIN_TEST"], !pv.isEmpty {
+            // self-test hook: EAVESSPARROW_PLUGIN_TEST=libmpv|cast-receiver|all → 自动下载安装插件并打日志
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                let kinds: [PluginKind] = pv == "all" ? PluginKind.allCases : (PluginKind(rawValue: pv).map { [$0] } ?? [])
+                for k in kinds {
+                    await PluginInstaller.shared.install(k)
+                    Log.shared.info("plugin test \(k.rawValue): installed=\(PluginInstaller.shared.installed[k] ?? "nil") state=\(PluginInstaller.shared.state(k))")
+                }
+            }
+        }
         if let pt = ProcessInfo.processInfo.environment["EAVESSPARROW_PERM_TEST"], !pt.isEmpty {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))

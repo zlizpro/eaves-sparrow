@@ -7,6 +7,10 @@ final class CastService {
     private(set) var port: UInt16 = 0
 
     static func resolveBinary() -> String? {
+        // 插件化后：cast-receiver 按需下载安装到 Application Support/Plugins/cast-receiver/
+        let plugin = PluginStore.shared.castReceiverBinaryURL.path
+        if FileManager.default.isExecutableFile(atPath: plugin) { return plugin }
+        // 兼容旧包里内置的 bin/cast-receiver（如仍存在）
         if let res = Bundle.main.resourceURL?.appendingPathComponent("bin/cast-receiver").path,
            FileManager.default.isExecutableFile(atPath: res) {
             return res

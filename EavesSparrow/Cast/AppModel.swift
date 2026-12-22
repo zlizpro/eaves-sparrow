@@ -83,7 +83,15 @@ final class AppModel: ObservableObject {
         let mpvPath = s.mpvPath.isEmpty ? nil : s.mpvPath
         switch PlayerKind(rawValue: s.player) ?? .mpv {
         case .embedded:
-            return LibMPVEngine(ontop: s.ontop, hwdecEnabled: s.hwdecEnabled, forceDedicated: s.forceDedicatedGPU)
+            if MPVLoader.shared.load() {
+                return LibMPVEngine(ontop: s.ontop, hwdecEnabled: s.hwdecEnabled, forceDedicated: s.forceDedicatedGPU)
+            }
+            // 内嵌播放器插件未安装：回退到外部 mpv（若可用），否则浏览器
+            Log.shared.error("embedded player plugin not installed → fallback")
+            if MPVProcessEngine.resolveMPVPath(configured: mpvPath) != nil {
+                return MPVProcessEngine(backend: .mpv, ontop: s.ontop, hwdecEnabled: s.hwdecEnabled, mpvPath: mpvPath)
+            }
+            return BrowserEngine(autoCopy: { SettingsStore.shared.settings.webAutoCopy })
         case .mpv:
             return MPVProcessEngine(backend: .mpv, ontop: s.ontop, hwdecEnabled: s.hwdecEnabled, mpvPath: mpvPath)
         case .iina:

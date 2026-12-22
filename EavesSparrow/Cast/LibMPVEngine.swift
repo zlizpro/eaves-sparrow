@@ -89,7 +89,14 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
 
     private func createMPVIfNeeded() {
         guard mpv == nil else { return }
-        guard let h = mpv_create() else {
+        guard MPVLoader.shared.load() else {
+            let msg = L.t("内嵌播放器插件未安装（设置 → 投屏 → 播放器 → 下载）",
+                          "Embedded player plugin is not installed (Settings → Cast → Player → Download)")
+            Log.shared.error("libmpv: plugin not installed — " + msg)
+            onEvent?(.error(msg))
+            return
+        }
+        guard let h = MPVAPI.mpv_create() else {
             Log.shared.error("libmpv: mpv_create failed")
             onEvent?(.error("libmpv 初始化失败"))
             return
@@ -118,7 +125,7 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
             ("load-scripts", "no"),
             ("ytdl", "no"),
         ]
-        for (k, v) in opts { mpv_set_option_string(h, k, v) }
+        for (k, v) in opts { MPVAPI.mpv_set_option_string(h, k, v) }
         // user mpv Lua scripts (same idea as Macast's --script=<base>/scripts/*.lua).
         // `scripts` is a string-list option: set it as an MPV_FORMAT_NODE array (a plain
         // mpv_set_option_string replaces the list and a comma string isn't parsed here).
@@ -126,18 +133,18 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         if !scripts.isEmpty {
             setOptionList(h, "scripts", scripts)
         }
-        let rc = mpv_initialize(h)
+        let rc = MPVAPI.mpv_initialize(h)
         guard rc >= 0 else {
-            Log.shared.error("libmpv: mpv_initialize failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("libmpv: mpv_initialize failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
             onEvent?(.error("libmpv 初始化失败"))
             mpv = nil
             return
         }
-        let ver = mpv_client_api_version()
+        let ver = MPVAPI.mpv_client_api_version()
         Log.shared.info("libmpv initialized (client api \(ver >> 16).\(ver & 0xFFFF))")
 
-        if let v = pendingVolume { mpv_set_property_string(h, "volume", String(v)) }
-        if let m = pendingMute { mpv_set_property_string(h, "mute", m ? "yes" : "no") }
+        if let v = pendingVolume { MPVAPI.mpv_set_property_string(h, "volume", String(v)) }
+        if let m = pendingMute { MPVAPI.mpv_set_property_string(h, "mute", m ? "yes" : "no") }
         observeProperties()
         eventRunning = true
         eventQueue.async { [weak self] in self?.eventLoop() }
@@ -165,11 +172,11 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         eventRunning = false
         if let rc = renderCtx {
             windowController?.glView.openGLContext?.makeCurrentContext()
-            mpv_render_context_free(rc)
+            MPVAPI.mpv_render_context_free(rc)
             renderCtx = nil
         }
         if let h = mpv {
-            mpv_terminate_destroy(h)
+            MPVAPI.mpv_terminate_destroy(h)
             mpv = nil
         }
         // teardown (engine hot-swap) must not look like the user closing the window (→ Stop)
@@ -280,13 +287,13 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
 
     func play() { setFlag("pause", false) }
     func pause() { setFlag("pause", true) }
-    /// Flag properties via mpv_set_property_string("yes"/"no") — `command(["set_property","pause","no"])`
+    /// Flag properties via MPVAPI.mpv_set_property_string("yes"/"no") — `command(["set_property","pause","no"])`
     /// fails with invalid parameter in mpv 0.42 (string→flag conversion only works for some props).
     private func setFlag(_ name: String, _ value: Bool) {
         guard let h = mpv else { return }
-        let rc = mpv_set_property_string(h, name, value ? "yes" : "no")
+        let rc = MPVAPI.mpv_set_property_string(h, name, value ? "yes" : "no")
         if rc < 0 {
-            Log.shared.error("libmpv set property \(name) failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("libmpv set property \(name) failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
         }
     }
     func stopPlayback() {
@@ -312,20 +319,20 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         let c = max(0, min(100, v))
         pendingVolume = c
         guard let h = mpv else { return }
-        mpv_set_property_string(h, "volume", String(c))
+        MPVAPI.mpv_set_property_string(h, "volume", String(c))
     }
 
     func setMute(_ m: Bool) {
         pendingMute = m
         guard let h = mpv else { return }
-        mpv_set_property_string(h, "mute", m ? "yes" : "no")
+        MPVAPI.mpv_set_property_string(h, "mute", m ? "yes" : "no")
     }
 
     // MARK: - NVA extras (speed / danmaku subtitle / OSD text / title)
 
     func setSpeed(_ speed: Double) {
         guard let h = mpv else { return }
-        mpv_set_property_string(h, "speed", String(format: "%g", speed))
+        MPVAPI.mpv_set_property_string(h, "speed", String(format: "%g", speed))
     }
 
     func setSubtitleFile(_ path: String) {
@@ -347,9 +354,9 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
     // HUD helpers (called on main)
     private func hudTogglePlay() {
         guard let h = mpv else { return }
-        let rc = mpv_command_string(h, "cycle pause")
+        let rc = MPVAPI.mpv_command_string(h, "cycle pause")
         if rc < 0 {
-            Log.shared.error("libmpv cycle pause failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("libmpv cycle pause failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
         }
     }
 
@@ -405,13 +412,13 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
             mpv_render_param(type: MPV_RENDER_PARAM_INVALID, data: nil),
         ]
         var ctx: OpaquePointer?
-        let rc = mpv_render_context_create(&ctx, h, &params)
+        let rc = MPVAPI.mpv_render_context_create(&ctx, h, &params)
         guard rc >= 0, let ctx = ctx else {
-            Log.shared.error("mpv_render_context_create failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("mpv_render_context_create failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
             return
         }
         renderCtx = ctx
-        mpv_render_context_set_update_callback(ctx, { cbCtx in
+        MPVAPI.mpv_render_context_set_update_callback(ctx, { cbCtx in
             guard let cbCtx = cbCtx else { return }
             let engine = Unmanaged<LibMPVEngine>.fromOpaque(cbCtx).takeUnretainedValue()
             DispatchQueue.main.async {
@@ -453,9 +460,9 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         var node = mpv_node()
         node.format = MPV_FORMAT_NODE_ARRAY
         node.u.list = list
-        let rc = mpv_set_option(h, name, MPV_FORMAT_NODE, &node)
+        let rc = MPVAPI.mpv_set_option(h, name, MPV_FORMAT_NODE, &node)
         if rc < 0 {
-            Log.shared.error("libmpv set option \(name) failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("libmpv set option \(name) failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
         } else {
             Log.shared.info("libmpv scripts: \(values.map { ($0 as NSString).lastPathComponent }.joined(separator: ", "))")
         }
@@ -463,7 +470,7 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
 
     private func applyLoad(_ item: (url: String, start: String, fields: String?)) {
         guard let h = mpv else { return }
-        mpv_set_property_string(h, "http-header-fields", item.fields ?? "")
+        MPVAPI.mpv_set_property_string(h, "http-header-fields", item.fields ?? "")
         commandLoadfile(url: item.url, start: item.start)
     }
 
@@ -471,12 +478,12 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         guard let h = mpv else { return }
         var c: [UnsafePointer<CChar>?] = args.map { UnsafePointer(strdup($0)!) }
         c.append(nil)
-        let rc = mpv_command(h, &c)
+        let rc = MPVAPI.mpv_command(h, &c)
         for p in c {
             if let p = p { free(UnsafeMutablePointer(mutating: p)) }
         }
         if rc < 0 {
-            Log.shared.error("libmpv command \(args.first ?? "?") failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("libmpv command \(args.first ?? "?") failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
         }
     }
 
@@ -519,11 +526,11 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         root.format = MPV_FORMAT_NODE_ARRAY
         root.u.list = list
         var result = mpv_node()
-        let rc = mpv_command_node(h, &root, &result)
+        let rc = MPVAPI.mpv_command_node(h, &root, &result)
         if rc < 0 {
-            Log.shared.error("libmpv loadfile failed: \(String(cString: mpv_error_string(rc)))")
+            Log.shared.error("libmpv loadfile failed: \(String(cString: MPVAPI.mpv_error_string(rc)))")
         } else {
-            mpv_free_node_contents(&result)
+            MPVAPI.mpv_free_node_contents(&result)
         }
         Log.shared.info("libmpv loadfile sent \(url) start=\(start)")
     }
@@ -542,8 +549,8 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
             (9, "dheight", MPV_FORMAT_INT64),
         ]
         for (id, name, fmt) in props {
-            let rc = mpv_observe_property(h, id, name, fmt)
-            if rc < 0 { Log.shared.error("libmpv observe \(name) failed: \(String(cString: mpv_error_string(rc)))") }
+            let rc = MPVAPI.mpv_observe_property(h, id, name, fmt)
+            if rc < 0 { Log.shared.error("libmpv observe \(name) failed: \(String(cString: MPVAPI.mpv_error_string(rc)))") }
         }
     }
 
@@ -552,7 +559,7 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
     private func eventLoop() {
         guard let h = mpv else { return }
         while eventRunning {
-            guard let evPtr = mpv_wait_event(h, 0.25) else { break }
+            guard let evPtr = MPVAPI.mpv_wait_event(h, 0.25) else { break }
             let ev = evPtr.pointee
             switch ev.event_id {
             case MPV_EVENT_SHUTDOWN:
@@ -566,7 +573,7 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
                 case MPV_END_FILE_REASON_EOF:
                     onEvent?(.eof)
                 case MPV_END_FILE_REASON_ERROR:
-                    onEvent?(.error(String(cString: mpv_error_string(ef.error))))
+                    onEvent?(.error(String(cString: MPVAPI.mpv_error_string(ef.error))))
                 case MPV_END_FILE_REASON_REDIRECT:
                     onEvent?(.ended(reason: "redirect"))
                 default:
