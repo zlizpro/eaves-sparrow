@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.7</title>
+            <pubDate>Tue, 22 Dec 2026 16:10:27 +0800</pubDate>
+            <sparkle:version>24</sparkle:version>
+            <sparkle:shortVersionString>0.2.7</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.7：瘦身（strip 主二进制、移除 Lottie 依赖与自定义动画、删死文件）]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.7/EavesSparrow-0.2.7.zip" sparkle:edSignature="HZC+d1pQm9BTMiraI6g4XZTNGJbCmC0bj5kXnU0DhHZ6q0WvPZAxNY7WrxzkbaTW6yehSctKSttXu1lqjylNBg==" length="42998997" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.6</title>
             <pubDate>Tue, 22 Dec 2026 15:57:20 +0800</pubDate>
             <sparkle:version>23</sparkle:version>
