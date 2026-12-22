@@ -7,6 +7,10 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.6（2026-12-22 默认律动动画改本地）
+- `LottieAnimationContainer` 在未选择自定义动画时不再从 `assets9.lottiefiles.com` 远程拉 Lottie JSON，改为本地 SwiftUI 绘制的 4 根律动条（TimelineView，暂停时冻结，离线可用、无网络/解码开销）；自定义动画（用户自选 URL）仍走 LottieView
+- 版本 0.2.6 / build 23
+
 ## v0.2.5（2026-12-22 孤儿 mediaremote-adapter 清理）
 - 同样的问题也存在于 Now Playing 读取辅助进程：`/usr/bin/perl mediaremote-adapter.pl … stream` 在 App 被强杀/崩溃后变成 PPID=1 孤儿（实测发现 5 个残留、每个 ~16MB ≈ 85MB RSS）
 - `NowPlayingController.reapStaleAdapters()` 启动时（MusicManager.init + setupNowPlayingObserver）用 `pgrep -P 1 -f mediaremote-adapter.pl` 清理孤儿
