@@ -72,7 +72,8 @@ jobs:
           security list-keychain -d user -s "$KC" "$HOME/Library/Keychains/login.keychain-db"
           # 自签证书要信任为代码签名身份，否则 Xcode 视为「无有效身份」→ 报 requires a development team
           printf '%s' "$CERT_PEM" > "$RUNNER_TEMP/signing_cert.pem"
-          security add-trusted-cert -r trustRoot -p codeSign -k "$KC" "$RUNNER_TEMP/signing_cert.pem"
+          # 用户域 add-trusted-cert 在 runner 上会挂起等授权弹窗 → 用 sudo 写 admin 域（runner 免密 sudo）
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k "$KC" "$RUNNER_TEMP/signing_cert.pem"
           security find-identity -v -p codesigning "$KC" | tail -3
 
       - name: Install libmpv (mpv)
