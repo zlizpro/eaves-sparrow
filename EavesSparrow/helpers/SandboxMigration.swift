@@ -39,7 +39,7 @@ enum SandboxMigration {
 
         // 2) Application Support/eavesparrow（搁架、歌词缓存、收件箱）
         let oldSupport = containerData.appendingPathComponent("Library/Application Support/eavesparrow", isDirectory: true)
-        let newSupport = home.appendingPathComponent("Library/Application Support/eavesparrow", isDirectory: true)
+        let newSupport = home.appendingPathComponent("Library/Application Support/EavesSparrow", isDirectory: true)
         var copiedSupport = false
         if fm.fileExists(atPath: oldSupport.path), !fm.fileExists(atPath: newSupport.path) {
             try? fm.createDirectory(at: newSupport.deletingLastPathComponent(), withIntermediateDirectories: true)

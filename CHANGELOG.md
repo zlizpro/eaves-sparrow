@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.1（2026-12-22 清理改名遗留）
+- 修数据目录分叉：`ShelfPersistenceService` 与 `LyricsManager` 之前写的是小写 `Application Support/eavesparrow/`（旧代码里本来就是小写 yanque），改为 `EavesSparrow/`；`SandboxMigration` 新路径同步；`AudioTagWriter` Vorbis vendor 改 `EavesSparrow`
+- `updater/appcast.xml` 标题 `檐雀 (Yanque) Updates` → `檐雀 (Eaves Sparrow) Updates`（旧条目的 Yanque-0.1.x.zip 链接保持不动，仍指向历史资产）
+- 版本 0.2.1 / build 18
+
 ## v0.2.0（2026-12-22 技术名统一 EavesSparrow）
 - 技术标识全部从 Yanque/yanque 改为 EavesSparrow/eavesparrow：
   - Bundle ID：`com.zliz.eavesparrow`（XPC helper：`com.zliz.eavesparrow.EavesSparrowXPCHelper`）

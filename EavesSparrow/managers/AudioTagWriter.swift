@@ -443,18 +443,18 @@ enum AudioTagWriter {
                 if !found {
                     found = true
                     let parsed = parseVorbisComments(b.payload)
-                    let vendor = parsed.isEmpty ? "eavesparrow" : "eavesparrow"
+                    let vendor = "EavesSparrow"
                     var entries = parsed.filter { $0.key.uppercased() != "LYRICS" }
                     entries.append(("LYRICS", lyrics))
                     _ = vendor
-                    newBlocks.append((4, buildVorbisComment(vendor: "eavesparrow", entries: entries)))
+                    newBlocks.append((4, buildVorbisComment(vendor: "EavesSparrow", entries: entries)))
                 }
             } else {
                 newBlocks.append(b)
             }
         }
         if !found {
-            newBlocks.append((4, buildVorbisComment(vendor: "eavesparrow", entries: [("LYRICS", lyrics)])))
+            newBlocks.append((4, buildVorbisComment(vendor: "EavesSparrow", entries: [("LYRICS", lyrics)])))
         }
 
         var out = Data("fLaC".utf8)

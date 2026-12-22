@@ -351,7 +351,7 @@ final class LyricsManager: ObservableObject {
     nonisolated static var diskCacheDir: URL {
         let fm = FileManager.default
         let support = (try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? fm.temporaryDirectory
-        let dir = support.appendingPathComponent("eavesparrow", isDirectory: true).appendingPathComponent("Lyrics", isDirectory: true)
+        let dir = support.appendingPathComponent("EavesSparrow", isDirectory: true).appendingPathComponent("Lyrics", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
