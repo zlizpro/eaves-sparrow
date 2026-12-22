@@ -7,6 +7,15 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.10（2026-12-22 插件化后的收尾与文案一致性）
+- 移除 `AppModel.start()` 里重复的 cast-receiver orphan 清理（`startIfNeeded` / `CastService.start` 已各做一次）
+- 内嵌播放器插件缺失回退时弹通知提示（外部 mpv／浏览器），不再只写日志
+- 移除/停用 Google Cast 插件时的文案改为插件化措辞（不再说「此版本不包含」）
+- 卸载插件时自动收尾：卸 libmpv 若正在用内嵌 → 自动切外部 mpv / IINA / 浏览器；卸 cast-receiver 若开着 Google Cast → 自动关闭
+- README / THIRD-PARTY 同步：去掉 Lottie、更新签名说明（自签证书）、补插件机制与 `build_plugin.sh`
+- 设置 → 投屏 协议说明更新为「Google Cast 接收器为按需插件」
+- 版本 0.2.10 / build 27
+
 ## v0.2.9（2026-12-22 本地播放器自动发现增强）
 - 外部 mpv 探测范围扩展：MacPorts（/opt/local/bin）、~/bin、~/.local/bin、~/Applications/mpv.app、/Applications/mpv.app，手动路径支持 `~` 展开
 - IINA 探测加 LaunchServices（`NSWorkspace.urlForApplication(withBundleIdentifier: "com.colliderli.iina")`），装在任何位置/改名也能找到

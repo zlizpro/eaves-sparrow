@@ -11,12 +11,12 @@
 - 🎵 **全系统音乐控制**：MediaRemote 读取任意 App 的 Now Playing，控制播放/切歌/进度/音量；Apple Music、Spotify、YouTube Music 深度支持；播放按钮、进度条、收藏/循环等槽位可自定义
 - 🎤 **桌面逐行歌词**：LyricsKit 多源搜索（网易云 / QQ 音乐 / 酷狗 + lrclib 兜底）+ 本地 LRC 文件夹 + 手动搜索选用；卡拉OK 逐字填充的桌面歌词窗（字号 / 下一行 / 译文双语行 / 偏移校正 / 字体 / 颜色 / 描边 / 不透明度 / 背景胶囊，全屏 App 上也可见）
 - 💾 **歌词导出**：保存为 `.lrc`、自动保存到本地歌词文件夹、把歌词写入当前曲目音频标签（MP3 ID3v2 / M4A ©lyr / FLAC VORBIS_COMMENT）
-- 📊 实时音频视觉化（Metal shader）、专辑取色、自定义 Lottie 可视化
+- 📊 实时音频律动条（本地 SwiftUI 绘制）、专辑封面取色
 - 📅 日历 / 提醒事项集成（EventKit），主页日程 + 待办
 - 📦 **文件架**：拖放 + AirDrop / QuickLook + 网页快传扫码 + 互传（LocalSend）+ 消息收发
 - 📋 **剪贴板历史**：文本 / 图片 / 文件捕获，搜索、置顶、一键写回，历史上限可调
 - ☑️ **待办 & 记事**：待办写进系统提醒事项（EventKit，小浮窗带提醒时间选项）；记事本地保存并同步到系统备忘录；快捷键 ⌘⇧T / ⌘⇧N（可自定义）
-- 📡 **投屏接收**：DLNA / UPnP、Google Cast、NVA（B 站弹幕）、照片轮播、音频投屏、直播 M3U8、网页管理；投屏状态在刘海主页与投屏面板查看
+- 📡 **投屏接收**：DLNA / UPnP、Google Cast、NVA（B 站弹幕）、照片轮播、音频投屏、直播 M3U8、网页管理；投屏状态在刘海主页与投屏面板查看。内嵌播放器（libmpv）与 Google Cast 接收器为**按需下载插件**（设置 → 投屏 点「下载并启用」即可，自动校验安装）
 - 🖥️ **系统 HUD 替换**（音量 / 亮度 / 媒体键）· 📷 刘海摄像头镜像 · 🔋 电量活动
 - ✋ **手势控制（Beta）**：展开时左右滑动切换标签页，收起时左右滑动切歌，上下滑动开/关刘海
 - 🔐 **权限中心**：7 项系统权限状态一页看全，一键开启/深链系统设置
@@ -31,7 +31,7 @@
 ## 安装
 
 1. 到 [Releases](https://github.com/zlizpro/eaves-sparrow/releases) 下载 `EavesSparrow-<版本>.zip`，解压后把 `EavesSparrow.app` 拖进「应用程序」
-2. 当前发布为 **ad-hoc 签名**（未做 Apple 公证），首次打开需：右键 `EavesSparrow.app` → 打开；或终端执行
+2. 当前发布使用项目自签证书签名（`Eaves Sparrow Signing`，未做 Apple 公证），首次打开需：右键 `EavesSparrow.app` → 打开；或终端执行
    ```shell
    xattr -dr com.apple.quarantine /Applications/EavesSparrow.app
    ```
@@ -51,7 +51,7 @@ open EavesSparrow.xcodeproj        # Xcode 中 ⌘R 运行（scheme: eavesparrow
 xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow -configuration Debug build
 ```
 
-发布（一键，ad-hoc 签名）：
+发布（一键，自签证书 `Eaves Sparrow Signing` 签名）：
 
 先改 `EavesSparrow.xcodeproj` 里的 `MARKETING_VERSION`（= 版本号）与 `CURRENT_PROJECT_VERSION`（= 递增的 build 号），然后：
 
@@ -62,7 +62,9 @@ Scripts/release.sh <版本> <build> --notes "本次更新摘要"     # 或 --not
 脚本做的事：Release 构建 → 校验版本 → 打 `EavesSparrow-<版本>.zip`（`~/dev/eavesparrow-release/`）→
 提交/推送 main + tag → 等 GitHub Pages 部署并校验 feed → `gh release create` 上传 zip 并校验资产。
 
-> 部署：GitHub Pages，`.github/workflows/static.yml` 在 main 推送时把 `updater/` 发布到 Pages。
+插件（可选二进制，独立于 App 发版）：`Scripts/build_plugin.sh [all|libmpv|cast-receiver] <版本>` 生成插件 zip 并更新 `updater/plugins.json`；插件 Release tag 为 `plugin-libmpv-<版本>` / `plugin-cast-receiver-<版本>`。
+
+> 部署：GitHub Pages，`.github/workflows/static.yml` 在 main 推送时把 `updater/` 发布到 Pages（appcast.xml + plugins.json）。
 > EdDSA 公钥在 `eavesparrow/Info.plist` 的 `SUPublicEDKey`；签名私钥在登录钥匙串 + `~/.config/eavesparrow/sparkle_private_key`。
 
 ## 许可与分发

@@ -73,7 +73,7 @@ struct CastSettings: View {
             } header: {
                 Text("Protocols")
             } footer: {
-                Text("Optional protocols: Google Cast (bundled cast-receiver) and Bilibili NVA. AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
+                Text("Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it) and Bilibili NVA. AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
                     .foregroundStyle(.secondary)
             }
 

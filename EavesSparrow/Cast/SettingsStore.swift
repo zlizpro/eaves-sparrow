@@ -35,7 +35,7 @@ struct AppSettings: Codable, Sendable {
     var playerWindowSize: String = "standard"   // small | standard | large
     var playerWindowPosition: String = "center" // center | topRight | topLeft | bottomRight | bottomLeft
     var mpvPath: String = ""                    // empty = auto-detect
-    var castEnabled: Bool = false               // M5: Google Cast via bundled cast-receiver
+    var castEnabled: Bool = false               // M5: Google Cast via optional cast-receiver plugin
     var nvaEnabled: Bool = false                // M5: NVA 哔哩必连 (Bilibili TV) protocol
     var localSendEnabled: Bool = true           // LocalSend-compatible file receiving (port 53317)  [eavesparrow default on]
     // --- 2026-12-20 Macast 对齐 ---

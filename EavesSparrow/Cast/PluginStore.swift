@@ -240,6 +240,21 @@ final class PluginInstaller: ObservableObject {
 
     func uninstall(_ kind: PluginKind) {
         PluginStore.shared.remove(kind)
+        switch kind {
+        case .libmpv:
+            // 正在用内嵌播放器 → 自动切到可用的外部播放器
+            if AppModel.shared.playerKind == .embedded {
+                if MPVProcessEngine.resolveMPVPath() != nil {
+                    AppModel.shared.setPlayer(.mpv)
+                } else if MPVProcessEngine.resolveIINAPath() != nil {
+                    AppModel.shared.setPlayer(.iina)
+                } else {
+                    AppModel.shared.setPlayer(.browser)
+                }
+            }
+        case .castReceiver:
+            if AppModel.shared.settings.castEnabled { AppModel.shared.setCast(false) }
+        }
         refresh()
         states[kind] = .idle
         Log.shared.info("plugin uninstalled: \(kind.rawValue)")

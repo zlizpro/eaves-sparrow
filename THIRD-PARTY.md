@@ -16,7 +16,6 @@
 | sindresorhus/Defaults | 9.0.6 | MIT |
 | sindresorhus/KeyboardShortcuts | 2.4.0 | MIT |
 | sindresorhus/LaunchAtLogin-Modern | 1.1.0 | MIT |
-| airbnb/lottie-spm (Lottie) | 4.5.2 | Apache-2.0 |
 | TheBoredTeam/MacroVisionKit | 0.2.0 | （上游许可） |
 | EmergeTools/Pow | 1.0.5 | MIT |
 | Lakr233/SkyLightWindow | 1.0.0 | （上游许可；SkyLight 私有框架封装） |
@@ -25,6 +24,6 @@
 | swiftlang/swift-syntax | 602.0.0 | Apache-2.0 |
 | siteline/swiftui-introspect | 1.3.0 | MIT |
 | zlizpro/MacastNext（幕投，融合的投屏服务层 `eavesparrow/Cast/` 与 cast-receiver 资源） | 0.8.1 | GPL-3.0（与檐雀同协议） |
-| libmpv / FFmpeg（链接 Homebrew mpv 0.42.0 的 libmpv.2.dylib，dev 构建经 /opt/homebrew/lib） | 0.42.0 | LGPL-2.1+ / GPL（构建） |
+| libmpv / FFmpeg（Homebrew mpv 0.42.0 的 libmpv.2.dylib 及依赖；v0.2.8 起作为可选插件随 Release 提供，不再内置主程序） | 0.42.0 | LGPL-2.1+ / GPL（构建） |
 
 > 各包精确许可以其仓库 LICENSE 为准；引入新版本时同步更新本表。

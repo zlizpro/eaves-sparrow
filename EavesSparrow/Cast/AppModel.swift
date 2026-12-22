@@ -88,6 +88,10 @@ final class AppModel: ObservableObject {
             }
             // 内嵌播放器插件未安装：回退到外部 mpv（若可用），否则浏览器
             Log.shared.error("embedded player plugin not installed → fallback")
+            Notifier.notify(title: AppIdentity.name,
+                            body: L.t("内嵌播放器插件未安装，已临时改用外部 mpv／浏览器（设置 → 投屏 可下载插件）",
+                                      "Embedded player plugin not installed — using external mpv/browser for now (Settings → Cast to download)"),
+                            target: .cast)
             if MPVProcessEngine.resolveMPVPath(configured: mpvPath) != nil {
                 return MPVProcessEngine(backend: .mpv, ontop: s.ontop, hwdecEnabled: s.hwdecEnabled, mpvPath: mpvPath)
             }
@@ -412,7 +416,6 @@ final class AppModel: ObservableObject {
 
     func start() {
         guard !isRunning else { return }
-        CastService.reapStaleReceivers()
         let s = store.settings
         // HTTP/UPnP header values must be US-ASCII: operatingSystemVersionString is localized
         // ("版本27.3（版号26C62）" on zh systems) and can make client UPnP parsers drop the reply.
@@ -685,10 +688,10 @@ final class AppModel: ObservableObject {
     private func startCastIfNeeded() {
         guard store.settings.castEnabled, let http = http else { return }
         guard CastService.resolveBinary() != nil else {
-            // builds without the cast-receiver binary (Intel) → reset the switch quietly
+            // cast-receiver 插件未安装 → 复位开关（用户可在 设置 → 投屏 里点一下载）
             store.update { $0.castEnabled = false }
             settings = store.settings
-            Log.shared.info("Google Cast: cast-receiver not bundled in this build → castEnabled reset to false")
+            Log.shared.info("Google Cast: cast-receiver plugin not installed → castEnabled reset to false")
             return
         }
         castService.start(name: settings.friendlyName,
@@ -703,11 +706,10 @@ final class AppModel: ObservableObject {
         settings = store.settings
         if on {
             if CastService.resolveBinary() == nil {
-                // Intel build ships without the (arm64-only) Go cast-receiver binary
                 Notifier.notify(title: AppIdentity.name,
-                                body: L.t("此版本不包含 Google Cast 接收器（仅 DLNA / NVA / 文件传送可用）",
-                                          "This build has no Google Cast receiver (DLNA / NVA / file transfer only)"), target: .cast)
-                Log.shared.info("Google Cast: cast-receiver binary not bundled in this build")
+                                body: L.t("Google Cast 接收器插件未安装（设置 → 投屏 → 协议 → 下载并启用）",
+                                          "Google Cast receiver plugin is not installed (Settings → Cast → Protocols → Download)"), target: .cast)
+                Log.shared.info("Google Cast: cast-receiver plugin not installed (download it in Settings → Cast)")
                 store.update { $0.castEnabled = false }
                 settings = store.settings
                 return
