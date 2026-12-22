@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.4</title>
+            <pubDate>Tue, 22 Dec 2026 15:52:17 +0800</pubDate>
+            <sparkle:version>21</sparkle:version>
+            <sparkle:shortVersionString>0.2.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.4：资源占用修复（libmpv 懒初始化+空闲释放、清孤儿 cast-receiver、SSDP 降频、缩略图 LRU、NVA 阻塞等待、Timer 泄漏）]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.4/EavesSparrow-0.2.4.zip" sparkle:edSignature="91noERocXMRDuGbqCiOctYNWCYArN/exlpxWmTf9mYsCyrTI3xEEE6YqlipgoX2kM2Qo2nTz7ZnYT8EzVbcZAw==" length="46705860" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.3</title>
             <pubDate>Tue, 22 Dec 2026 14:32:51 +0800</pubDate>
             <sparkle:version>20</sparkle:version>
