@@ -7,6 +7,13 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.11（2026-12-22 插件体验收尾）
+- 插件下载带**进度百分比**（URLSessionDownloadDelegate，设置页显示进度条 + %）
+- 插件**更新检查**：设置页打开时对比 `plugins.json` 版本，已安装且有新版 → 「有新版本 vX.Y.Z」+「更新」按钮（更新不强制切换当前播放器/开关）
+- 插件 zip 解压前校验收到的条目不含绝对路径 / `..` 穿越（拒绝不安全压缩包）
+- 清掉 `useMusicVisualizer` 死键与不可达的 else 分支（`ContentView` 始终用本地 AudioSpectrum），删除只剩空壳的 `LottieAnimationView.swift`
+- 版本 0.2.11 / build 28
+
 ## v0.2.10（2026-12-22 插件化后的收尾与文案一致性）
 - 移除 `AppModel.start()` 里重复的 cast-receiver orphan 清理（`startIfNeeded` / `CastService.start` 已各做一次）
 - 内嵌播放器插件缺失回退时弹通知提示（外部 mpv／浏览器），不再只写日志

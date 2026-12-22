@@ -241,6 +241,7 @@ struct CastSettings: View {
             blockedDraft = model.settings.blockedInterfaces.joined(separator: ", ")
             additionalDraft = model.settings.additionalInterfaces.joined(separator: ", ")
             model.reloadLive()
+            Task { await installer.checkForUpdates() }
         }
         .onChange(of: model.friendlyName) { _, new in
             if nameDraft != new { nameDraft = new }
@@ -302,18 +303,35 @@ struct CastSettings: View {
                 Text(L.t("已安装 v\(v)", "Installed v\(v)"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+                if let newV = installer.outdated[kind] {
+                    Text(L.t("有新版本 v\(newV)", "v\(newV) available"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.orange)
+                }
                 Spacer()
+                if installer.outdated[kind] != nil {
+                    Button(L.t("更新", "Update")) { startInstall(kind) }
+                        .controlSize(.small)
+                }
                 Button(L.t("移除", "Remove")) { installer.uninstall(kind) }
                     .controlSize(.small)
             }
         } else {
             switch installer.state(kind) {
-            case .downloading:
+            case .downloading(let p):
                 HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text(L.t("正在下载 \(kind.title)…", "Downloading \(kind.title)…"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                    if p > 0 {
+                        ProgressView(value: p).frame(width: 110)
+                        Text("\(Int((p * 100).rounded()))%")
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 34, alignment: .trailing)
+                    } else {
+                        ProgressView().controlSize(.small)
+                        Text(L.t("正在下载 \(kind.title)…", "Downloading \(kind.title)…"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
                 }
             case .installing:
                 HStack(spacing: 6) {
@@ -346,9 +364,10 @@ struct CastSettings: View {
     /// 一键：下载 → 校验 → 安装 → 自动切到该播放器 / 打开协议开关（无需重启）
     private func startInstall(_ kind: PluginKind) {
         installer.clearFailure(kind)
+        let wasInstalled = installer.installed[kind] != nil   // 更新时不强制切换播放器 / 改开关
         Task { @MainActor in
             await installer.install(kind)
-            guard installer.installed[kind] != nil else { return }
+            guard installer.installed[kind] != nil, !wasInstalled else { return }
             switch kind {
             case .libmpv:
                 model.setPlayer(.embedded)
