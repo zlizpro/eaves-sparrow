@@ -7,6 +7,13 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.17（2026-12-22 文件架右键：移动到… + 修复保存到…卡顿/无法操作文件夹）
+- 新增右键「**移动到…**」：选目标文件夹后把原文件移动过去（移动成功后从文件架移除条目；重名自动加序号；结果通知）
+- 修复「保存到…」：原来在 NSMenu 的模态事件循环里直接 `runModal()` 开 NSOpenPanel → 嵌套模态导致系统卡顿、面板无法进入/选择文件夹；改为先排到主循环 + `panel.begin` 异步面板 + `NSApp.activate`，可正常双击进入子文件夹 / 新建文件夹
+- 文件拷贝/移动改为后台队列执行（不再在 MainActor 上同步 copyItem，大文件不卡界面）；安全作用域在后台成对 start/stop
+- 记住上次目标文件夹（UserDefaults `eavesSparrow.shelf.lastDest`），默认 Downloads；已在目标文件夹的文件跳过并提示
+- 版本 0.2.17 / build 34
+
 ## v0.2.16（2026-12-22 文件架工具栏调整 + 一键清空）
 - 工具栏顺序调整为：接收 · 发送 · 互传 · 消息 · 清空
 - 新增「清空」按钮：一次性移除文件架上的全部暂存条目（同时清理临时副本数据，不删除原文件；空架时禁用）

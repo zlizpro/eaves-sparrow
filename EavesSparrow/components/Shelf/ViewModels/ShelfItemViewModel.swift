@@ -330,7 +330,10 @@ final class ShelfItemViewModel: ObservableObject {
 
         menu.addItem(NSMenuItem.separator())
         addMenuItem("share", L.t("分享…", "Share…"))
-        if !selectedFileURLs.isEmpty { addMenuItem("saveTo", L.t("保存到…", "Save to…")) }
+        if !selectedFileURLs.isEmpty {
+            addMenuItem("saveTo", L.t("保存到…", "Save to…"))
+            addMenuItem("moveTo", L.t("移动到…", "Move to…"))
+        }
         
         // Add image processing options for image files grouped under "Image Actions"
         let imageURLs = selectedFileURLs.filter { ImageProcessingService.shared.isImageFile($0) }
@@ -540,8 +543,17 @@ final class ShelfItemViewModel: ObservableObject {
             case "share":
                 viewModel.shareItem(from: view)
 
-            case "saveTo":
-                saveSelectedFilesToLocation()
+            case "saveTo", "moveTo":
+                let mode: ShelfFileTransfer.Mode = (key == "moveTo") ? .move : .copy
+                let sel = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
+                    .filter { if case .file = $0.kind { return true } else { return false } }
+                // 菜单 action 还在 NSMenu 的模态事件循环里：先排到下一轮主循环，再开异步 NSOpenPanel，
+                // 否则 runModal 嵌套在菜单追踪里会导致系统卡顿且面板无法操作。
+                DispatchQueue.main.async {
+                    Task { @MainActor in
+                        ShelfFileTransfer.start(items: sel, mode: mode)
+                    }
+                }
 
             case "rename":
                 let selected = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
@@ -644,60 +656,6 @@ final class ShelfItemViewModel: ObservableObject {
                 
             default:
                 break
-            }
-        }
-
-        /// 右键「保存到…」：把选中的文件拷贝到用户选择的文件夹（重名自动加序号）
-        @MainActor
-        private func saveSelectedFilesToLocation() {
-            let selected = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
-            let items = selected.filter { if case .file = $0.kind { return true } else { return false } }
-            guard !items.isEmpty else { return }
-            let panel = NSOpenPanel()
-            panel.canChooseFiles = false
-            panel.canChooseDirectories = true
-            panel.allowsMultipleSelection = false
-            panel.canCreateDirectories = true
-            panel.title = L.t("保存到…", "Save to…")
-            panel.prompt = L.t("保存", "Save")
-            guard panel.runModal() == .OK, let destDir = panel.url else { return }
-            Task { @MainActor in
-                var saved = 0
-                for item in items {
-                    guard let src = await ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: item) else { continue }
-                    let dest = self.uniqueDestination(in: destDir, name: src.lastPathComponent)
-                    let ok = src.accessSecurityScopedResource { scoped -> Bool in
-                        do {
-                            try FileManager.default.copyItem(at: scoped, to: dest)
-                            return true
-                        } catch {
-                            print("❌ save copy failed: \(error)")
-                            return false
-                        }
-                    }
-                    if ok { saved += 1 }
-                }
-                Log.shared.info("shelf save: copied \(saved)/\(items.count) item(s) → \(destDir.path)")
-                if saved > 0 {
-                    Notifier.notify(title: AppIdentity.name,
-                                    body: L.t("已保存 \(saved) 个文件到 \(destDir.lastPathComponent)",
-                                              "Saved \(saved) file(s) to \(destDir.lastPathComponent)"),
-                                    target: .inbox)
-                }
-            }
-        }
-
-        private func uniqueDestination(in dir: URL, name: String) -> URL {
-            var url = dir.appendingPathComponent(name)
-            if !FileManager.default.fileExists(atPath: url.path) { return url }
-            let ext = url.pathExtension
-            let base = (name as NSString).deletingPathExtension
-            var n = 2
-            while true {
-                let candidate = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
-                var check = dir.appendingPathComponent(candidate)
-                if !FileManager.default.fileExists(atPath: check.path) { return check }
-                n += 1
             }
         }
 
@@ -1227,5 +1185,134 @@ fileprivate extension Sequence {
             }
         }
         return result
+    }
+}
+
+// MARK: - 右键「保存到… / 移动到…」
+
+/// 选文件夹 → 后台拷贝/移动（不阻塞主线程；非嵌套模态）
+@MainActor
+enum ShelfFileTransfer {
+    enum Mode {
+        case copy, move
+        var verb: String {
+            switch self {
+            case .copy: return L.t("保存", "Save")
+            case .move: return L.t("移动", "Move")
+            }
+        }
+    }
+
+    private static var activePanel: NSOpenPanel?
+    private static let lastDestKey = "eavesSparrow.shelf.lastDest"
+
+    static func start(items: [ShelfItem], mode: Mode) {
+        guard !items.isEmpty else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.resolvesAliases = true
+        panel.title = mode == .move ? L.t("移动到…", "Move to…") : L.t("保存到…", "Save to…")
+        panel.prompt = mode.verb
+        panel.message = L.t("选择目标文件夹（双击可进入子文件夹，可新建文件夹）",
+                            "Choose a destination folder (double-click to enter, or create a new one)")
+        if let last = UserDefaults.standard.string(forKey: lastDestKey),
+           FileManager.default.fileExists(atPath: last) {
+            panel.directoryURL = URL(fileURLWithPath: last)
+        } else if let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
+            panel.directoryURL = downloads
+        }
+        activePanel = panel
+        NSApp.activate(ignoringOtherApps: true)
+        panel.begin { resp in
+            Task { @MainActor in
+                activePanel = nil
+                guard resp == .OK, let dir = panel.url else { return }
+                UserDefaults.standard.set(dir.path, forKey: lastDestKey)
+                await perform(items: items, to: dir, mode: mode)
+            }
+        }
+    }
+
+    private static func perform(items: [ShelfItem], to dir: URL, mode: Mode) async {
+        var pairs: [(ShelfItem, URL)] = []
+        for it in items {
+            if let u = ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: it) {
+                pairs.append((it, u))
+            }
+        }
+        guard !pairs.isEmpty else {
+            Notifier.notify(title: AppIdentity.name,
+                            body: L.t("源文件已丢失或已移动，无法\(mode.verb)", "Source files are missing — cannot \(mode.verb)"),
+                            target: .shelf)
+            return
+        }
+
+        // 文件拷贝 / 移动放后台线程，避免大文件把主线程卡住
+        let result: (ok: [ShelfItem], bad: [(String, String)]) = await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                var ok: [ShelfItem] = []
+                var bad: [(String, String)] = []
+                let fm = FileManager.default
+                for (it, src) in pairs {
+                    let scoped = src.startAccessingSecurityScopedResource()
+                    defer { if scoped { src.stopAccessingSecurityScopedResource() } }
+                    if src.deletingLastPathComponent().standardizedFileURL == dir.standardizedFileURL {
+                        bad.append((src.lastPathComponent, L.t("已在目标文件夹", "Already in that folder")))
+                        continue
+                    }
+                    let dest = uniqueDestination(in: dir, name: src.lastPathComponent)
+                    do {
+                        switch mode {
+                        case .copy: try fm.copyItem(at: src, to: dest)
+                        case .move: try fm.moveItem(at: src, to: dest)
+                        }
+                        ok.append(it)
+                    } catch {
+                        bad.append((src.lastPathComponent, error.localizedDescription))
+                    }
+                }
+                cont.resume(returning: (ok, bad))
+            }
+        }
+
+        if mode == .move {
+            for it in result.ok { ShelfStateViewModel.shared.remove(it) }
+            if !result.ok.isEmpty { ShelfSelectionModel.shared.clear() }
+            Log.shared.info("shelf move: moved \(result.ok.count)/\(pairs.count) item(s) → \(dir.path)")
+        } else {
+            Log.shared.info("shelf save: copied \(result.ok.count)/\(pairs.count) item(s) → \(dir.path)")
+        }
+
+        if !result.ok.isEmpty {
+            Notifier.notify(title: AppIdentity.name,
+                            body: mode == .move
+                                ? L.t("已移动 \(result.ok.count) 个文件到 \(dir.lastPathComponent)", "Moved \(result.ok.count) file(s) to \(dir.lastPathComponent)")
+                                : L.t("已保存 \(result.ok.count) 个文件到 \(dir.lastPathComponent)", "Saved \(result.ok.count) file(s) to \(dir.lastPathComponent)"),
+                            target: .shelf)
+        }
+        if !result.bad.isEmpty {
+            let reason = result.bad.prefix(2).map { "\($0.0): \($0.1)" }.joined(separator: "；")
+            Notifier.notify(title: AppIdentity.name,
+                            body: L.t("\(result.bad.count) 个文件\(mode.verb)失败 — ", "\(result.bad.count) file(s) failed to \(mode.verb) — ") + reason,
+                            target: .shelf)
+        }
+    }
+
+    nonisolated private static func uniqueDestination(in dir: URL, name: String) -> URL {
+        let fm = FileManager.default
+        let url = dir.appendingPathComponent(name)
+        if !fm.fileExists(atPath: url.path) { return url }
+        let ext = url.pathExtension
+        let base = (name as NSString).deletingPathExtension
+        var n = 2
+        while true {
+            let candidate = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
+            let check = dir.appendingPathComponent(candidate)
+            if !fm.fileExists(atPath: check.path) { return check }
+            n += 1
+        }
     }
 }
