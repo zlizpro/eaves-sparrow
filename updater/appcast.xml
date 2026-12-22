@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.13</title>
+            <pubDate>Tue, 22 Dec 2026 17:01:48 +0800</pubDate>
+            <sparkle:version>30</sparkle:version>
+            <sparkle:shortVersionString>0.2.13</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.13：文件架 LocalSend 快捷发送 + 拖拽修复]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.13/EavesSparrow-0.2.13.zip" sparkle:edSignature="9FFm+XecPh7ZsxseNhMxLScod94QCHahfbsg2I2qIEY2RQiggqJYoDKMpgmWwXhfz9sEUtFm/exBm+gQ1lJDBA==" length="6579497" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.12</title>
             <pubDate>Tue, 22 Dec 2026 16:54:59 +0800</pubDate>
             <sparkle:version>29</sparkle:version>
