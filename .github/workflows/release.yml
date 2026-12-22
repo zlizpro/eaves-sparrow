@@ -54,6 +54,15 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "版本 $VERSION (build $BUILD)"
 
+      - name: Install libmpv (mpv)
+        run: |
+          set -euo pipefail
+          if ! ls /opt/homebrew/lib/libmpv*.dylib >/dev/null 2>&1; then
+            brew update --quiet || true
+            brew install mpv
+          fi
+          ls -la /opt/homebrew/lib/libmpv* | head -5
+
       - name: Build Release
         run: |
           set -o pipefail
@@ -61,7 +70,13 @@ jobs:
             -configuration Release -destination 'platform=macOS' \
             -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY=- build \
             | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" /tmp/build.log
+          if ! grep -q "BUILD SUCCEEDED" /tmp/build.log; then
+            echo "================ xcodebuild 失败详情 ================"
+            grep -nE "error:|ld:|library not found|framework not found|Undefined symbols" /tmp/build.log | tail -40 || true
+            echo "-------------------- 最后 50 行 --------------------"
+            tail -50 /tmp/build.log || true
+            exit 1
+          fi
 
       - name: Verify version & zip
         id: zip
