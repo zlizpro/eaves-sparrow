@@ -69,6 +69,9 @@ jobs:
           security unlock-keychain -p "" "$KC"
           security import "$CERT" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
           security list-keychain -d user -s "$KC" "$HOME/Library/Keychains/login.keychain-db"
+          # 自签证书要信任为代码签名身份，否则 Xcode 视为「无有效身份」→ 报 requires a development team
+          openssl pkcs12 -in "$CERT" -clcerts -nokeys -passin pass:"$P12_PASSWORD" -out "$RUNNER_TEMP/signing_cert.pem"
+          security add-trusted-cert -r trustRoot -p codeSign -k "$KC" "$RUNNER_TEMP/signing_cert.pem"
           security find-identity -v -p codesigning "$KC" | tail -3
 
       - name: Install libmpv (mpv)
