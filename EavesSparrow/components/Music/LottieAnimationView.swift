@@ -6,20 +6,13 @@
 //
 
 import SwiftUI
-import Defaults
 
+/// 刘海收起时音乐实时活动旁的律动动画（本地 SwiftUI 绘制，无第三方 Lottie 依赖）。
 struct LottieAnimationContainer: View {
-    @Default(.selectedVisualizer) var selectedVisualizer
     @ObservedObject private var musicManager = MusicManager.shared
 
     var body: some View {
-        if let custom = selectedVisualizer {
-            LottieView(url: custom.url, speed: custom.speed, loopMode: .loop)
-        } else {
-            // 默认内置律动条：原先默认从 assets9.lottiefiles.com 远程拉 Lottie（依赖外网 +
-            // 持续解码耗电）。改成本地 SwiftUI 绘制，离线可用、空闲不耗电。
-            DefaultVisualizerBars(isPlaying: musicManager.isPlaying)
-        }
+        DefaultVisualizerBars(isPlaying: musicManager.isPlaying)
     }
 }
 

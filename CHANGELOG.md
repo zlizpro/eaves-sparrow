@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.7（2026-12-22 瘦身：strip + 移除 Lottie + 死代码清理）
+- Release 配置开 `DEPLOYMENT_POSTPROCESSING = YES` → 构建时 strip 主二进制（20.1MB → ~8MB）
+- 移除未上线且不可达的「自定义 Lottie 动画」功能：删 Lottie.framework 依赖（airbnb/lottie-spm）、`LottieView.swift`、设置里 Custom vizualizers 段、`CustomVisualizer` 模型与 `customVisualizers`/`selectedVisualizer` 默认键（-4.6MB）；默认动画继续用本地 SwiftUI 律动条
+- 删除 0 引用的死文件：`menu/StatusBarMenu.swift`、`helpers/Clipboard+Content.swift`、`components/BottomRoundedRectangle.swift`、`utils/Logger.swift`、`metal/visualizer.metal`
+- 版本 0.2.7 / build 24
+
 ## v0.2.6（2026-12-22 默认律动动画改本地）
 - `LottieAnimationContainer` 在未选择自定义动画时不再从 `assets9.lottiefiles.com` 远程拉 Lottie JSON，改为本地 SwiftUI 绘制的 4 根律动条（TimelineView，暂停时冻结，离线可用、无网络/解码开销）；自定义动画（用户自选 URL）仍走 LottieView
 - 版本 0.2.6 / build 23
