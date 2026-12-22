@@ -87,12 +87,21 @@ final class ShelfSendMenuTarget: NSObject {
     }
 }
 
-/// 发送到设备 popover：设备列表 + 进度/结果 + 拖到这里发送
+/// 发送到设备 popover：勾选要发的文件 → 点设备；文件也可直接拖到设备行
 struct ShelfSendPopover: View {
     @ObservedObject var castModel: AppModel
-    /// 触发发送时取文件：优先当前选中，否则架上全部
-    let urlsToSend: () -> [URL]
+    @ObservedObject private var shelfVM = ShelfStateViewModel.shared
+    @ObservedObject private var selectionModel = ShelfSelectionModel.shared
+    @State private var checkedIDs: Set<UUID> = []
+    @State private var didInitChecked = false
     @State private var dropTargeted = false
+
+    private var fileItems: [ShelfItem] {
+        shelfVM.items.filter { if case .file = $0.kind { return true } else { return false } }
+    }
+    private var checkedItems: [ShelfItem] {
+        fileItems.filter { checkedIDs.contains($0.id) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -109,6 +118,30 @@ struct ShelfSendPopover: View {
                 .help(L.t("重新搜索设备", "Search again"))
             }
             .padding(.bottom, 8)
+
+            if !fileItems.isEmpty {
+                Divider()
+                HStack {
+                    Text(L.t("要发送的文件（\(checkedIDs.count)/\(fileItems.count)）", "Files to send (\(checkedIDs.count)/\(fileItems.count))"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(checkedIDs.count == fileItems.count ? L.t("全不选", "None") : L.t("全选", "All")) {
+                        if checkedIDs.count == fileItems.count { checkedIDs = [] }
+                        else { checkedIDs = Set(fileItems.map { $0.id }) }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
+                ScrollView {
+                    VStack(spacing: 1) {
+                        ForEach(fileItems) { it in fileRow(it) }
+                    }
+                }
+                .frame(maxHeight: 86)
+            }
 
             Divider()
 
@@ -129,25 +162,13 @@ struct ShelfSendPopover: View {
             } else {
                 VStack(spacing: 4) {
                     ForEach(castModel.localSendDevices) { d in
-                        Button {
-                            send(to: d)
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "iphone").font(.system(size: 13))
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(d.alias).font(.system(size: 13, weight: .medium))
-                                    Text(verbatim: "\(d.ip):\(d.port)").font(.system(size: 10, design: .monospaced))
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Image(systemName: "paperplane.fill").font(.system(size: 12))
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.06)))
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+                        PopoverDeviceRow(device: d,
+                                         count: checkedItems.count,
+                                         enabled: !checkedItems.isEmpty,
+                                         onSend: { send(to: d) },
+                                         onDropFiles: { urls in
+                                             castModel.sendFiles(urls, to: d, showMessagesWindow: false)
+                                         })
                     }
                 }
                 .padding(.vertical, 8)
@@ -159,36 +180,116 @@ struct ShelfSendPopover: View {
             }
 
             Divider().padding(.top, 8)
-            Text(L.t("点击设备发送选中 / 架上全部文件；也可把文件拖到发送按钮", "Click a device to send selected/all files, or drop files onto the Send button"))
+            Text(checkedItems.isEmpty
+                 ? L.t("先勾选要发送的文件；也可把文件直接拖到设备上发送", "Pick files above — or drop files straight onto a device to send")
+                 : L.t("点设备发送勾选的文件；也可把文件直接拖到设备上发送", "Click a device to send the checked files — or drop files onto a device"))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
         }
         .padding(12)
-        .frame(width: 260)
-        .background(dropTargeted ? Color.accentColor.opacity(0.12) : Color.clear)
-        .onAppear { castModel.ensureLocalSendReady() }
-        .onDrop(of: [UTType.fileURL.identifier], isTargeted: $dropTargeted) { providers in
-            Task { @MainActor in
-                let urls = await ShelfSendCoordinator.loadFileURLs(from: providers)
-                guard !urls.isEmpty else { return }
-                if let d = castModel.localSendDevices.first {
-                    castModel.sendFiles(urls, to: d, showMessagesWindow: false)
-                }
-            }
-            return true
+        .frame(width: 280)
+        .onAppear {
+            castModel.ensureLocalSendReady()
+            if !didInitChecked { initChecked(); didInitChecked = true }
         }
     }
 
-    private func send(to d: LSDevice) {
-        let urls = urlsToSend()
-        guard !urls.isEmpty else {
-            Notifier.notify(title: AppIdentity.name,
-                            body: L.t("没有可发送的文件", "No files to send"), target: .messages)
-            return
+    private func initChecked() {
+        let sel = selectionModel.selectedItems(in: shelfVM.items)
+            .filter { if case .file = $0.kind { return true } else { return false } }
+        if !sel.isEmpty {
+            checkedIDs = Set(sel.map { $0.id })
+        } else if fileItems.count == 1 {
+            checkedIDs = [fileItems[0].id]
+        } else {
+            checkedIDs = []
         }
-        castModel.sendFiles(urls, to: d, showMessagesWindow: false)
+    }
+
+    private func toggle(_ id: UUID) {
+        if checkedIDs.contains(id) { checkedIDs.remove(id) } else { checkedIDs.insert(id) }
+    }
+
+    private func fileRow(_ it: ShelfItem) -> some View {
+        let on = checkedIDs.contains(it.id)
+        return Button {
+            toggle(it.id)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 12))
+                    .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                Image(nsImage: it.icon)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 16, height: 16)
+                Text(it.displayName)
+                    .font(.system(size: 12))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 3)
+            .padding(.horizontal, 4)
+            .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color.accentColor.opacity(0.10) : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func send(to d: LSDevice) {
+        let items = checkedItems
+        guard !items.isEmpty else { return }
+        ShelfSendCoordinator.shared.send(items: items, to: d)
+    }
+}
+
+/// 设备行：点击发送勾选文件；把文件直接拖到这行 = 立刻发给这台设备
+private struct PopoverDeviceRow: View {
+    let device: LSDevice
+    let count: Int
+    let enabled: Bool
+    let onSend: () -> Void
+    let onDropFiles: ([URL]) -> Void
+    @State private var targeted = false
+
+    var body: some View {
+        Button(action: onSend) {
+            HStack(spacing: 8) {
+                Image(systemName: "iphone").font(.system(size: 13))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(device.alias).font(.system(size: 13, weight: .medium))
+                    Text(verbatim: "\(device.ip):\(device.port)")
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if count > 0 {
+                    Text("\(count)").font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)))
+                }
+                Image(systemName: "paperplane.fill").font(.system(size: 12))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 8)
+                .fill(targeted ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.06)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.5)
+        .onDrop(of: [UTType.fileURL.identifier], isTargeted: $targeted) { providers in
+            Task { @MainActor in
+                let urls = await ShelfSendCoordinator.loadFileURLs(from: providers)
+                if !urls.isEmpty { onDropFiles(urls) }
+            }
+            return true
+        }
     }
 }
 
@@ -227,7 +328,7 @@ struct ShelfView: View {
     @State private var showSendPopover = false
     @State private var sendDropTargeted = false
     @State private var sendPopoverHolding = false
-    private let spacing: CGFloat = 8
+    private let spacing: CGFloat = 6
 
     var body: some View {
         HStack(spacing: 12) {
@@ -261,14 +362,6 @@ struct ShelfView: View {
         .quickLookPresenter(using: quickLookService)
     }
     
-    /// 当前要发送的文件：有选中且选中里有文件 → 选中；否则架上全部文件
-    private func urlsToSendNow() -> [URL] {
-        let selected = selection.selectedItems(in: tvm.items)
-        let selFiles = ShelfSendCoordinator.shared.fileURLs(from: selected)
-        if !selFiles.isEmpty { return selFiles }
-        return ShelfSendCoordinator.shared.fileURLs(from: tvm.items)
-    }
-
     private func handleSendDrop(_ providers: [NSItemProvider]) -> Bool {
         castModel.ensureLocalSendReady()
         Task { @MainActor in
@@ -322,110 +415,109 @@ struct ShelfView: View {
                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
             )
             .overlay {
-                content
-                    .padding()
+                VStack(spacing: 4) {
+                    toolbarRow
+                    content
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if let st = castModel.fileSendStatus {
+                        Text(st)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .padding(8)
             }
             .transaction { transaction in
                 transaction.animation = vm.animation
             }
             .contentShape(Rectangle())
             .onTapGesture { selection.clear() }
-            .overlay(alignment: .topTrailing) {
-                HStack(spacing: 6) {
-                    Button {
-                        castModel.ensureLocalSendReady()
-                        showSendPopover.toggle()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "paperplane.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                            Text(L.t("发送", "Send")).font(.system(size: 11, weight: .medium))
-                            if !castModel.localSendDevices.isEmpty {
-                                Circle()
-                                    .fill(Color.green)
-                                    .frame(width: 6, height: 6)
-                            }
-                        }
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(sendDropTargeted ? Color.accentColor.opacity(0.5) : Color.white.opacity(0.1)))
+    }
+
+    /// 顶部工具栏：独立一行，不再压住文件卡片
+    private var toolbarRow: some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            Button {
+                castModel.ensureLocalSendReady()
+                showSendPopover.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "paperplane.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(L.t("发送", "Send")).font(.system(size: 11, weight: .medium))
+                    if !castModel.localSendDevices.isEmpty {
+                        Circle().fill(Color.green).frame(width: 6, height: 6)
                     }
-                    .buttonStyle(.plain)
-                    .help(L.t("发送文件到手机（LocalSend）· 点击选设备，或把文件拖到这里",
-                              "Send files via LocalSend · click to pick a device, or drop files here"))
-                    .popover(isPresented: $showSendPopover, arrowEdge: .bottom) {
-                        ShelfSendPopover(castModel: castModel, urlsToSend: { urlsToSendNow() })
-                    }
-                    .onDrop(of: [UTType.fileURL.identifier], isTargeted: $sendDropTargeted) { providers in
-                        handleSendDrop(providers)
-                    }
-                    Button {
-                        castModel.setLocalSend(!castModel.settings.localSendEnabled)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.down.circle.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                            Text(L.t("接收", "Receive")).font(.system(size: 11, weight: .medium))
-                            Circle()
-                                .fill(castModel.settings.localSendEnabled ? Color.green : Color.gray)
-                                .frame(width: 6, height: 6)
-                        }
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.white.opacity(0.1)))
-                    }
-                    .buttonStyle(.plain)
-                    .help(L.t("接收手机发来的文件（LocalSend · 端口 53317）",
-                              "Receive files from phones (LocalSend · port 53317)"))
-                    Button {
-                        transfer.toggle()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: transfer.isActive ? "xmark.circle.fill" : "qrcode")
-                                .font(.system(size: 11, weight: .semibold))
-                            if !transfer.isActive {
-                                Text("Transfer").font(.system(size: 11, weight: .medium))
-                            }
-                        }
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.white.opacity(0.1)))
-                    }
-                    .buttonStyle(.plain)
-                    .help(transfer.isActive ? "Stop" : "Scan to transfer")
-                    Button {
-                        MessageWindowController.shared.show()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "bubble.left.and.bubble.right.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                            Text("Messages").font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.white.opacity(0.1)))
-                    }
-                    .buttonStyle(.plain)
-                    .help("Messages · send files")
                 }
-                .padding(8)
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(sendDropTargeted ? Color.accentColor.opacity(0.5) : Color.white.opacity(0.1)))
             }
-            .overlay(alignment: .bottom) {
-                if let st = castModel.fileSendStatus {
-                    Text(st)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.black.opacity(0.6)))
-                        .padding(.bottom, 10)
-                        .transition(.opacity)
+            .buttonStyle(.plain)
+            .help(L.t("发送文件到手机（LocalSend）· 点击选设备，或把文件拖到这里直接发",
+                      "Send files via LocalSend · click to pick a device, or drop files here to send"))
+            .popover(isPresented: $showSendPopover, arrowEdge: .bottom) {
+                ShelfSendPopover(castModel: castModel)
+            }
+            .onDrop(of: [UTType.fileURL.identifier], isTargeted: $sendDropTargeted) { providers in
+                handleSendDrop(providers)
+            }
+            Button {
+                castModel.setLocalSend(!castModel.settings.localSendEnabled)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(L.t("接收", "Receive")).font(.system(size: 11, weight: .medium))
+                    Circle()
+                        .fill(castModel.settings.localSendEnabled ? Color.green : Color.gray)
+                        .frame(width: 6, height: 6)
                 }
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.1)))
             }
+            .buttonStyle(.plain)
+            .help(L.t("接收手机发来的文件（LocalSend · 端口 53317）",
+                      "Receive files from phones (LocalSend · port 53317)"))
+            Button {
+                transfer.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: transfer.isActive ? "xmark.circle.fill" : "qrcode")
+                        .font(.system(size: 11, weight: .semibold))
+                    if !transfer.isActive {
+                        Text(L.t("互传", "Transfer")).font(.system(size: 11, weight: .medium))
+                    }
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.1)))
+            }
+            .buttonStyle(.plain)
+            .help(transfer.isActive ? L.t("停止互传", "Stop") : L.t("扫码互传", "Scan to transfer"))
+            Button {
+                MessageWindowController.shared.show()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(L.t("消息", "Messages")).font(.system(size: 11, weight: .medium))
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.1)))
+            }
+            .buttonStyle(.plain)
+            .help(L.t("消息 · 发文字/文件", "Messages · send text/files"))
+        }
     }
 
     var content: some View {
