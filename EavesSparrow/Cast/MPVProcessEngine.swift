@@ -51,14 +51,22 @@ final class MPVProcessEngine: PlaybackEngine {
     // MARK: - path resolution
 
     static func resolveMPVPath(configured: String? = nil) -> String? {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
         var candidates: [String] = []
-        if let c = configured, !c.isEmpty { candidates.append(c) }
+        if let c = configured, !c.isEmpty { candidates.append((c as NSString).expandingTildeInPath) }
         if let res = Bundle.main.resourceURL?.appendingPathComponent("mpv.app/Contents/MacOS/mpv").path {
             candidates.append(res)
         }
-        candidates.append("/Applications/Macast.app/Contents/Resources/mpv.app/Contents/MacOS/mpv")
-        candidates.append("/opt/homebrew/bin/mpv")
-        candidates.append("/usr/local/bin/mpv")
+        candidates += [
+            "\(home)/Applications/mpv.app/Contents/MacOS/mpv",
+            "/Applications/mpv.app/Contents/MacOS/mpv",
+            "/Applications/Macast.app/Contents/Resources/mpv.app/Contents/MacOS/mpv",
+            "/opt/homebrew/bin/mpv",          // Homebrew (Apple Silicon)
+            "/usr/local/bin/mpv",             // Homebrew (Intel)
+            "/opt/local/bin/mpv",             // MacPorts
+            "\(home)/bin/mpv",
+            "\(home)/.local/bin/mpv",
+        ]
         for c in candidates where FileManager.default.isExecutableFile(atPath: c) { return c }
         if let path = ProcessInfo.processInfo.environment["PATH"] {
             for d in path.split(separator: ":") {
@@ -71,9 +79,17 @@ final class MPVProcessEngine: PlaybackEngine {
 
     static func resolveIINAPath() -> String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        var candidates = [
+        var candidates: [String] = []
+        // LaunchServices 查找：IINA 装在任意目录 / 改了名也能找到
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.colliderli.iina") {
+            candidates.append(app.appendingPathComponent("Contents/MacOS/iina-cli").path)
+        }
+        candidates += [
             "/Applications/IINA.app/Contents/MacOS/iina-cli",
             "\(home)/Applications/IINA.app/Contents/MacOS/iina-cli",
+            "/opt/homebrew/bin/iina-cli",
+            "/usr/local/bin/iina-cli",
+            "\(home)/bin/iina-cli",
         ]
         if let path = ProcessInfo.processInfo.environment["PATH"] {
             for d in path.split(separator: ":") { candidates.append("\(d)/iina-cli") }

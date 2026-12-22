@@ -92,6 +92,7 @@ struct CastSettings: View {
                     }
                 }
                 embeddedPluginRow
+                externalPlayerStatus
                 Picker("Window size", selection: Binding(
                     get: { model.settings.playerWindowSize },
                     set: { model.setPlayerWindowSize($0) })) {
@@ -245,6 +246,40 @@ struct CastSettings: View {
             if nameDraft != new { nameDraft = new }
         }
         .navigationTitle("Cast")
+    }
+
+    @ViewBuilder
+    private var externalPlayerStatus: some View {
+        let kind = PlayerKind(rawValue: model.settings.player) ?? .embedded
+        if kind == .mpv {
+            let p = MPVProcessEngine.resolveMPVPath(configured: model.settings.mpvPath)
+            HStack(spacing: 6) {
+                Image(systemName: p != nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(p != nil ? .green : .orange)
+                Text(p != nil
+                     ? L.t("已自动检测到 mpv：\(p!)", "mpv detected: \(p!)")
+                     : L.t("未检测到 mpv：可 brew install mpv、在下方填路径，或改用内嵌播放器插件",
+                           "mpv not found: brew install mpv, set the path below, or use the embedded player plugin"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+            }
+        } else if kind == .iina {
+            let p = MPVProcessEngine.resolveIINAPath()
+            HStack(spacing: 6) {
+                Image(systemName: p != nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(p != nil ? .green : .orange)
+                Text(p != nil
+                     ? L.t("已自动检测到 IINA：\(p!)", "IINA detected: \(p!)")
+                     : L.t("未检测到 IINA：请安装 IINA 或改用其他播放器",
+                           "IINA not found: install IINA or use another player"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+            }
+        }
     }
 
     // MARK: - 可选插件（一键下载 / 自动安装 / 自动启用）
