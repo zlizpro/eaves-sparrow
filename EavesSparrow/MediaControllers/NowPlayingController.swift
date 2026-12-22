@@ -190,20 +190,26 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     /// Kill orphaned `mediaremote-adapter.pl` helpers (PPID == 1, ~16MB each) left behind when a
     /// previous run was killed/crashed — they never exit on their own.
+    private static let reapQueue = DispatchQueue(label: "eavesparrow.reap.adapters")
+
     static func reapStaleAdapters() {
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-        task.arguments = ["-P", "1", "-f", "mediaremote-adapter.pl"]
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = FileHandle.nullDevice
-        do { try task.run() } catch { return }
-        task.waitUntilExit()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let out = String(data: data, encoding: .utf8) else { return }
-        for line in out.split(whereSeparator: { $0.isNewline }) {
-            guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
-            if kill(pid, SIGKILL) == 0 { print("mediaremote-adapter: reaped stale orphan pid=\(pid)") }
+        // 必须跑在非主线程：Process.waitUntilExit 会抽干 runloop，若在 dispatch_once 初始化
+        // (如 MusicManager.shared 的 init) 期间抽干主队列 → 主 actor 任务重入 dispatch_once 直接崩
+        reapQueue.sync {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+            task.arguments = ["-P", "1", "-f", "mediaremote-adapter.pl"]
+            let pipe = Pipe()
+            task.standardOutput = pipe
+            task.standardError = FileHandle.nullDevice
+            do { try task.run() } catch { return }
+            task.waitUntilExit()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            guard let out = String(data: data, encoding: .utf8) else { return }
+            for line in out.split(whereSeparator: { $0.isNewline }) {
+                guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
+                if kill(pid, SIGKILL) == 0 { print("mediaremote-adapter: reaped stale orphan pid=\(pid)") }
+            }
         }
     }
 

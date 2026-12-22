@@ -40,21 +40,26 @@ final class CastService {
     /// Kill orphaned `cast-receiver` processes left behind by a killed/crashed previous run
     /// (PPID == 1). They keep TCP 8009..8020 + mDNS UDP 5353 bound and show up as duplicate
     /// cast targets, so sweep them before starting a fresh one.
+    private static let reapQueue = DispatchQueue(label: "eavesparrow.reap.castreceiver")
+    private static let orphanPattern = "Resources/bin/cast-receiver|Plugins/cast-receiver/cast-receiver"
+
     static func reapStaleReceivers() {
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-        task.arguments = ["-P", "1", "-f", "Resources/bin/cast-receiver"]
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = FileHandle.nullDevice
-        do { try task.run() } catch { return }
-        task.waitUntilExit()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let out = String(data: data, encoding: .utf8) else { return }
-        for line in out.split(whereSeparator: { $0.isNewline }) {
-            guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
-            if kill(pid, SIGKILL) == 0 {
-                Log.shared.info("cast-receiver: reaped stale orphan pid=\(pid)")
+        reapQueue.sync {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+            task.arguments = ["-P", "1", "-f", orphanPattern]
+            let pipe = Pipe()
+            task.standardOutput = pipe
+            task.standardError = FileHandle.nullDevice
+            do { try task.run() } catch { return }
+            task.waitUntilExit()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            guard let out = String(data: data, encoding: .utf8) else { return }
+            for line in out.split(whereSeparator: { $0.isNewline }) {
+                guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
+                if kill(pid, SIGKILL) == 0 {
+                    Log.shared.info("cast-receiver: reaped stale orphan pid=\(pid)")
+                }
             }
         }
     }

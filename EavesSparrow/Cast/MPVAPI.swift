@@ -97,6 +97,7 @@ final class MPVLoader {
 
     private(set) var loaded = false
     private var handle: UnsafeMutableRawPointer?
+    private let lock = NSRecursiveLock()
 
     var clientApiVersion: (@convention(c) () -> UInt)?
     var errorString: (@convention(c) (Int32) -> UnsafePointer<CChar>?)?
@@ -119,6 +120,7 @@ final class MPVLoader {
 
     @discardableResult
     func load() -> Bool {
+        lock.lock(); defer { lock.unlock() }
         if loaded { return true }
         let dylib = PluginStore.shared.libmpvDylibURL
         guard FileManager.default.fileExists(atPath: dylib.path) else { return false }

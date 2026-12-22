@@ -227,6 +227,10 @@ final class PluginInstaller: ObservableObject {
             refresh()
             states[kind] = .idle
             Log.shared.info("plugin installed: \(kind.rawValue) v\(man.version) → \(dest.path)")
+            if kind == .libmpv {
+                // 预热：首次 dlopen 50+ 个 dylib 可能要十几秒（系统校验），放后台先加载掉
+                DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
+            }
         } catch {
             let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             states[kind] = .failed(msg)

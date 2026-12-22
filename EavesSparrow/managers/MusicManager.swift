@@ -70,8 +70,9 @@ class MusicManager: ObservableObject {
 
     // MARK: - Initialization
     init() {
-        // 启动即清掉上次崩溃/强杀残留的 mediaremote-adapter 孤儿（每个 ~16MB，PPID=1）
-        NowPlayingController.reapStaleAdapters()
+        // 启动即清掉上次崩溃/强杀残留的 mediaremote-adapter 孤儿（每个 ~16MB，PPID=1）。
+        // 异步放到后台队列做，别在 shared 的 dispatch_once 初始化里跑 Process（会抽干 runloop 引发重入崩溃）
+        DispatchQueue.global(qos: .utility).async { NowPlayingController.reapStaleAdapters() }
         // Listen for changes to the default controller preference
         NotificationCenter.default.publisher(for: Notification.Name.mediaControllerChanged)
             .sink { [weak self] _ in
