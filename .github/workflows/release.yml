@@ -1,0 +1,143 @@
+name: Release
+
+# 推送 v* tag（或手动 workflow_dispatch）→ 在 GitHub macOS runner 上自动发版：
+#   Release 构建 → 版本校验 → 打 zip → Sparkle 签名写 updater/appcast.xml → 提交 appcast 到 main（Pages 自动部署）
+#   → 创建/更新 GitHub Release 并上传 EavesSparrow-<ver>.zip
+# 本地发版仍可用 Scripts/release.sh（同一套步骤，离线机器时用）。
+# 需要的 secret：SPARKLE_PRIVATE_KEY（~/.config/eavesparrow/sparkle_private_key 的内容，单行文本）
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: 只构建 + 打包 zip（不签名 appcast、不提交、不建 Release）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version & build
+        id: ver
+        run: |
+          set -euo pipefail
+          VERSION="$(/usr/bin/sed -n 's/.*MARKETING_VERSION = \(.*\);/\1/p' EavesSparrow.xcodeproj/project.pbxproj | head -1)"
+          BUILD="$(/usr/bin/sed -n 's/.*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' EavesSparrow.xcodeproj/project.pbxproj | head -1)"
+          if [ -z "$VERSION" ] || [ -z "$BUILD" ]; then echo "::error::读不到 MARKETING_VERSION / CURRENT_PROJECT_VERSION"; exit 1; fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "$TAG_VER" != "$VERSION" ]; then
+              echo "::error::tag ${GITHUB_REF_NAME} 与 MARKETING_VERSION ${VERSION} 不一致"
+              exit 1
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "版本 $VERSION (build $BUILD)"
+
+      - name: Build Release
+        run: |
+          set -o pipefail
+          xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow \
+            -configuration Release -destination 'platform=macOS' \
+            -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY=- build \
+            | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" /tmp/build.log
+
+      - name: Verify version & zip
+        id: zip
+        run: |
+          set -euo pipefail
+          APP=.xcodebuild-dd-release/Build/Products/Release/EavesSparrow.app
+          V="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          B="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")"
+          if [ "$V" != "${{ steps.ver.outputs.version }}" ] || [ "$B" != "${{ steps.ver.outputs.build }}" ]; then
+            echo "::error::构建产物版本 $V ($B) 与参数 ${{ steps.ver.outputs.version }} (${{ steps.ver.outputs.build }}) 不符"
+            exit 1
+          fi
+          mkdir -p dist
+          ditto -c -k --keepParent "$APP" "dist/EavesSparrow-$V.zip"
+          ls -lh dist/
+          echo "zip=dist/EavesSparrow-$V.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Load Sparkle private key
+        if: inputs.dry_run != true
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SPARKLE_KEY:-}" ]; then echo "::error::缺少 secrets.SPARKLE_PRIVATE_KEY"; exit 1; fi
+          mkdir -p "$HOME/.config/eavesparrow"
+          (umask 077; printf '%s' "$SPARKLE_KEY" > "$HOME/.config/eavesparrow/sparkle_private_key")
+          chmod 600 "$HOME/.config/eavesparrow/sparkle_private_key"
+          echo "key loaded"
+
+      - name: Sign appcast
+        if: inputs.dry_run != true
+        run: |
+          set -euo pipefail
+          V="${{ steps.ver.outputs.version }}"; B="${{ steps.ver.outputs.build }}"; TAG="v$V"
+          export SPARKLE_SIGN_UPDATE="$PWD/.xcodebuild-dd-release/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update"
+          python3 Scripts/sparkle_appcast.py --version "$V" --build "$B" \
+            --zip "dist/EavesSparrow-$V.zip" \
+            --download-url "https://github.com/${REPO}/releases/download/$TAG/EavesSparrow-$V.zip" \
+            --notes "檐雀 $TAG" \
+            --key-file "$HOME/.config/eavesparrow/sparkle_private_key"
+
+      - name: Commit appcast to main
+        if: inputs.dry_run != true
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.ver.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain updater/appcast.xml)" ]; then
+            git add updater/appcast.xml
+            git commit -m "release: ${TAG} (appcast) [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "appcast 无变化，跳过提交"
+          fi
+
+      - name: Create or update GitHub Release
+        if: inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V="${{ steps.ver.outputs.version }}"; TAG="v$V"; ZIP="dist/EavesSparrow-$V.zip"
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，覆盖上传资产"
+            gh release upload "$TAG" "$ZIP" -R "$REPO" --clobber
+          else
+            # 从 CHANGELOG 抽该版本的段落当 release notes（没有就用默认文案）
+            python3 - "$V" > /tmp/notes.md <<'PY'
+          import re, sys
+          v = sys.argv[1]
+          s = open('CHANGELOG.md', encoding='utf-8').read()
+          m = re.search(r'^## v?' + re.escape(v) + r'[^\n]*\n(.*?)(?=^## |\Z)', s, re.M | re.S)
+          print(('# 檐雀 v%s\n\n' % v) + (m.group(1).strip() if m else '檐雀 v%s' % v))
+          PY
+            gh release create "$TAG" "$ZIP" -R "$REPO" --target main --title "檐雀 $TAG" --notes-file /tmp/notes.md
+          fi
+          curl -sSL -m 30 -o /dev/null -w "资产: HTTP %{http_code}, %{size_download} bytes\n" \
+            "https://github.com/${REPO}/releases/download/$TAG/EavesSparrow-$V.zip" || true
