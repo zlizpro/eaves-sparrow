@@ -33,8 +33,31 @@ final class CastService {
         return rc == 0
     }
 
+    /// Kill orphaned `cast-receiver` processes left behind by a killed/crashed previous run
+    /// (PPID == 1). They keep TCP 8009..8020 + mDNS UDP 5353 bound and show up as duplicate
+    /// cast targets, so sweep them before starting a fresh one.
+    static func reapStaleReceivers() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        task.arguments = ["-P", "1", "-f", "Resources/bin/cast-receiver"]
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        do { try task.run() } catch { return }
+        task.waitUntilExit()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        guard let out = String(data: data, encoding: .utf8) else { return }
+        for line in out.split(whereSeparator: { $0.isNewline }) {
+            guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
+            if kill(pid, SIGKILL) == 0 {
+                Log.shared.info("cast-receiver: reaped stale orphan pid=\(pid)")
+            }
+        }
+    }
+
     /// Launch cast-receiver: TLS on 8009..8020, media actions forwarded to `forwardURL`.
     func start(name: String, id: String, forwardURL: String) {
+        Self.reapStaleReceivers()
         stop()
         guard let bin = Self.resolveBinary() else {
             Log.shared.error("cast-receiver binary not found in bundle (Resources/bin/cast-receiver)")

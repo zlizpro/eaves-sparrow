@@ -394,6 +394,7 @@ final class AppModel: ObservableObject {
     func startIfNeeded() {
         guard !didStart else { return }
         didStart = true
+        CastService.reapStaleReceivers()   // 清掉上次崩溃/强杀留下的孤儿 cast-receiver
         if !store.settings.autoStartCast {
             Log.shared.info("launch: autoStartCast=false → started idle (menu bar only); click 开始投屏 to receive")
             return
@@ -403,6 +404,7 @@ final class AppModel: ObservableObject {
 
     func start() {
         guard !isRunning else { return }
+        CastService.reapStaleReceivers()
         let s = store.settings
         // HTTP/UPnP header values must be US-ASCII: operatingSystemVersionString is localized
         // ("版本27.3（版号26C62）" on zh systems) and can make client UPnP parsers drop the reply.

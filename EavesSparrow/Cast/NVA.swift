@@ -13,6 +13,7 @@ final class NVAManager: @unchecked Sendable {
     private var clients: [NVAClient] = []
     private var running = false
     private var core: DLNACore?
+    private let wake = DispatchSemaphore(value: 0)   // signals accept()/stop() to the manager loop
 
     // shared episode list (from card/view_v2)
     private var playList: [BiliAPI.PlayItem] = []
@@ -40,6 +41,7 @@ final class NVAManager: @unchecked Sendable {
         core = nil
         lock.unlock()
         for c in cs { c.terminate(reason: "manager stop") }
+        wake.signal()
         Log.shared.info("NVA manager stopped")
     }
 
@@ -93,6 +95,7 @@ final class NVAManager: @unchecked Sendable {
         clients = kept.reversed()
         lock.unlock()
 
+        wake.signal()
         if restore {
             for c in liveClients() { c.pushState() }
         }
@@ -107,7 +110,8 @@ final class NVAManager: @unchecked Sendable {
             if !alive { break }
             let snapshot = liveClients()
             if snapshot.isEmpty {
-                usleep(100_000)
+                // Block until a client connects (accept signals) or stop() signals — no 10Hz polling
+                _ = wake.wait(timeout: .now() + 5)
                 continue
             }
             var pfds = snapshot.map { pollfd(fd: $0.currentFD, events: Int16(POLLIN), revents: 0) }

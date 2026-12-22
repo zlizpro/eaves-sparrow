@@ -14,6 +14,8 @@ actor ThumbnailService {
     static let shared = ThumbnailService()
 
     private var cache: [String: NSImage] = [:]
+    private var cacheOrder: [String] = []      // LRU order (oldest first)
+    private let cacheLimit = 100
     private var pendingRequests: [String: Task<NSImage?, Never>] = [:]
     private let thumbnailGenerator = QLThumbnailGenerator.shared
 
@@ -23,6 +25,10 @@ actor ThumbnailService {
         let cacheKey = "\(url.path)_\(size.width)x\(size.height)"
         
         if let cached = cache[cacheKey] {
+            if let i = cacheOrder.firstIndex(of: cacheKey) {
+                cacheOrder.remove(at: i)
+                cacheOrder.append(cacheKey)
+            }
             return cached
         }
         
@@ -34,6 +40,12 @@ actor ThumbnailService {
             let thumbnail = await generateQuickLookThumbnail(for: url, size: size)
             if let thumbnail = thumbnail {
                 cache[cacheKey] = thumbnail
+                cacheOrder.removeAll { $0 == cacheKey }
+                cacheOrder.append(cacheKey)
+                while cacheOrder.count > cacheLimit {
+                    let evicted = cacheOrder.removeFirst()
+                    cache.removeValue(forKey: evicted)
+                }
             }
             pendingRequests[cacheKey] = nil
             return thumbnail
@@ -45,10 +57,12 @@ actor ThumbnailService {
     
     func clearCache() {
         cache.removeAll()
+        cacheOrder.removeAll()
     }
     
     func clearCache(for url: URL) {
         cache = cache.filter { !$0.key.starts(with: url.path) }
+        cacheOrder.removeAll { $0.hasPrefix(url.path) }
     }
     
     // MARK: - Private Methods

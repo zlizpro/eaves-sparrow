@@ -8,6 +8,7 @@ import SwiftUI
 
 struct MinimalFaceFeatures: View {
     @State private var isBlinking = false
+    @State private var blinkTimer: Timer?
     @State var height:CGFloat = 20;
     @State var width:CGFloat = 30;
     
@@ -43,10 +44,15 @@ struct MinimalFaceFeatures: View {
         .onAppear {
             startBlinking()
         }
+        .onDisappear {
+            stopBlinking()
+        }
     }
     
     func startBlinking() {
-        Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
+        // 重复出现会反复 onAppear：先清掉旧 timer，避免每次出现都叠一个永不释放的重复 Timer
+        blinkTimer?.invalidate()
+        blinkTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             withAnimation(.spring(duration: 0.2)) {
                 isBlinking = true
             }
@@ -56,6 +62,11 @@ struct MinimalFaceFeatures: View {
                 }
             }
         }
+    }
+
+    func stopBlinking() {
+        blinkTimer?.invalidate()
+        blinkTimer = nil
     }
 }
 

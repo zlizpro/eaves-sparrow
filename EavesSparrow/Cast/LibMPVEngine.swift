@@ -21,6 +21,13 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
     private var pendingLoad: (url: String, start: String, fields: String?)?
     /// True while a cast photo is shown in the native photo view (mpv is idle).
     private var photoShowing = false
+    // Lazy mpv instance + idle release (aligned with Macast Next 0.8.2): nothing runs until first load.
+    private var idleTimer: DispatchSourceTimer?
+    private var activePlayback = false
+    private var idleShutdownDelay: TimeInterval {
+        if let s = ProcessInfo.processInfo.environment["EAVESSPARROW_LIBMPV_IDLE_SECS"], let v = TimeInterval(s), v > 0 { return v }
+        return 90
+    }
     /// Displayed video size (mpv dwidth/dheight) — the window adapts to it like the photo view.
     private var videoW = 0
     private var videoH = 0
@@ -74,7 +81,13 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
 
     // MARK: - lifecycle
 
+    /// Lazy: the mpv instance (and its event thread) is created on the first load() and released
+    /// again after `idleShutdownDelay` seconds of idling — no mpv cost while nothing is cast.
     func start() {
+        Log.shared.info("libmpv engine ready (lazy: instance created on first load)")
+    }
+
+    private func createMPVIfNeeded() {
         guard mpv == nil else { return }
         guard let h = mpv_create() else {
             Log.shared.error("libmpv: mpv_create failed")
@@ -123,6 +136,8 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         let ver = mpv_client_api_version()
         Log.shared.info("libmpv initialized (client api \(ver >> 16).\(ver & 0xFFFF))")
 
+        if let v = pendingVolume { mpv_set_property_string(h, "volume", String(v)) }
+        if let m = pendingMute { mpv_set_property_string(h, "mute", m ? "yes" : "no") }
         observeProperties()
         eventRunning = true
         eventQueue.async { [weak self] in self?.eventLoop() }
@@ -141,6 +156,12 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
     }
 
     private func teardown() {
+        cancelIdleShutdown()
+        activePlayback = false
+        pendingLoad = nil
+        videoW = 0
+        videoH = 0
+        lastVideoFitKey = ""
         eventRunning = false
         if let rc = renderCtx {
             windowController?.glView.openGLContext?.makeCurrentContext()
@@ -187,7 +208,10 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
     private func loadViaMPV(url: String, start s: String, parsed: (url: String, httpHeaderFields: String?), displayTitle: String) {
         Log.shared.info("libmpv load requested \(url) start=\(s)")
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, self.mpv != nil else { return }
+            guard let self = self else { return }
+            self.cancelIdleShutdown()
+            self.createMPVIfNeeded()
+            guard self.mpv != nil else { return }
             self.ensureWindow()
             self.hud.title = displayTitle
             self.hud.position = 0
@@ -211,11 +235,13 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
             let (cg, px) = LibMPVEngine.decodePhoto(path: path)
             DispatchQueue.main.async {
                 guard let self = self else { return }
+                self.cancelIdleShutdown()
                 guard let cg = cg else {
                     Log.shared.error("photo view: ImageIO could not decode \(path) → mpv fallback")
                     self.loadViaMPV(url: rawURL, start: s, parsed: URLHeaderParser.parse(rawURL), displayTitle: title)
                     return
                 }
+                self.cancelIdleShutdown()
                 self.command(["stop"])          // stop any mpv playback (video → photo switch)
                 self.photoShowing = true
                 self.ensureWindow()
@@ -274,6 +300,7 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
                 // Photos have no mpv playback → no MPV_EVENT_IDLE; hide the window explicitly
                 // (a Stop from the phone / 断开投播 must close the photo window like external mpv).
                 self.windowController?.hideWindow()
+                if self.mpv != nil { self.scheduleIdleShutdown() }
             }
             return
         }
@@ -324,6 +351,29 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         if rc < 0 {
             Log.shared.error("libmpv cycle pause failed: \(String(cString: mpv_error_string(rc)))")
         }
+    }
+
+    // MARK: - idle release (lazy mpv lifecycle)
+
+    private func cancelIdleShutdown() {
+        idleTimer?.cancel()
+        idleTimer = nil
+    }
+
+    private func scheduleIdleShutdown() {
+        cancelIdleShutdown()
+        let t = DispatchSource.makeTimerSource(queue: .main)
+        t.schedule(deadline: .now() + idleShutdownDelay)
+        t.setEventHandler { [weak self] in self?.idleShutdownFired() }
+        t.resume()
+        idleTimer = t
+    }
+
+    private func idleShutdownFired() {
+        idleTimer = nil
+        guard mpv != nil, !activePlayback, !photoShowing else { return }
+        Log.shared.info("libmpv idle \(Int(idleShutdownDelay))s → releasing instance")
+        teardown()
     }
 
     // MARK: - window / render context
@@ -524,13 +574,20 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
                 }
             case MPV_EVENT_START_FILE:
                 onEvent?(.fileLoaded)
+                DispatchQueue.main.async { [weak self] in
+                    self?.activePlayback = true
+                    self?.cancelIdleShutdown()
+                }
             case MPV_EVENT_PLAYBACK_RESTART:
                 onEvent?(.playbackRestart)
             case MPV_EVENT_IDLE:
                 onEvent?(.idle)
                 DispatchQueue.main.async { [weak self] in
-                    self?.hud.position = 0
-                    self?.windowController?.hideWindow()
+                    guard let self = self else { return }
+                    self.hud.position = 0
+                    self.windowController?.hideWindow()
+                    if self.activePlayback { self.activePlayback = false }
+                    if self.mpv != nil && !self.photoShowing { self.scheduleIdleShutdown() }
                 }
             default:
                 break

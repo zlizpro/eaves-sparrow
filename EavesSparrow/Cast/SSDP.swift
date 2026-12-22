@@ -145,15 +145,16 @@ final class SSDPService {
         Thread.detachNewThread { [self] in self.receiveLoop(gen: gen) }
         notifyAlive(initial: true)
 
+        // max-age is 66s → alive every 12s is plenty (was 3s = 20x redundant multicast on Wi-Fi)
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global())
-        timer.schedule(deadline: .now() + 3, repeating: 3)
+        timer.schedule(deadline: .now() + 12, repeating: 12)
         timer.setEventHandler { [weak self] in self?.notifyAlive(initial: false) }
         timer.resume()
         aliveTimer = timer
 
         // Macast's server monitor: watch for network changes (Wi-Fi switch, cable, sleep/wake)
         let mt = DispatchSource.makeTimerSource(queue: DispatchQueue.global())
-        mt.schedule(deadline: .now() + 3, repeating: 3)
+        mt.schedule(deadline: .now() + 10, repeating: 10)
         mt.setEventHandler { [weak self] in self?.checkInterfaces() }
         mt.resume()
         monitorTimer = mt
@@ -227,6 +228,8 @@ final class SSDPService {
         }
     }
 
+    private var lastNoMatchLog = Date.distantPast
+
     private func handleDatagram(_ text: String, from: sockaddr_in) {
         let lines = text.components(separatedBy: "\r\n")
         guard let first = lines.first, first.contains("M-SEARCH") else { return }
@@ -248,7 +251,12 @@ final class SSDPService {
             matched = devices.filter { $0.st == st }
         }
         guard !matched.isEmpty else {
-            Log.shared.info("M-SEARCH from \(host):\(srcPort) st=\(st) → no match")
+            // LAN devices probe every few seconds — aggregate instead of one log write per datagram
+            let now = Date()
+            if now.timeIntervalSince(lastNoMatchLog) > 60 {
+                lastNoMatchLog = now
+                Log.shared.info("M-SEARCH from \(host):\(srcPort) st=\(st) → no match (no-match logs throttled to 1/min)")
+            }
             return
         }
         guard let iface = interfaces.first(where: { sameSubnet($0.ip, host, mask: $0.netmask) }) ?? interfaces.first else { return }

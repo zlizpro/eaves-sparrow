@@ -7,6 +7,15 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.4（2026-12-22 资源占用修复）
+- **内嵌 libmpv 懒初始化 + 空闲释放**：`LibMPVEngine` 不再在「开始投屏」时就 `mpv_create/mpv_initialize` + 起事件线程；第一次 `load()` 才创建，播放结束空闲 90s（`EAVESSPARROW_LIBMPV_IDLE_SECS` 可覆盖）后释放实例/renderCtx/窗口，下次 load 重建。实测空闲线程 18→11，load 时 31→播完 11
+- **孤儿 cast-receiver 清理**：App 崩溃/被强杀后残留的 Go cast-receiver（PPID=1）会在下次启动（`CastService.reapStaleReceivers()`，`startIfNeeded`/`start`/`startCastIfNeeded`）被 SIGKILL 清掉，不再长期占用 TCP 8009~8020 + mDNS 5353
+- **SSDP 降频**：`ssdp:alive` 广播 3s→12s（max-age 66s 下仍富余）；网卡变更检测 3s→10s；`M-SEARCH no match` 日志节流到 1 次/分钟（原来每条局域网探测都同步写盘）
+- **ThumbnailService**：缩略图内存缓存加 LRU 上限 100（原先只进不出）
+- **NVAManager**：无客户端时改为信号量 wait（最长 5s）而不是 100ms 空转
+- **MinimalFaceFeatures** 眨眼定时器：现在每次 onAppear 先 invalidate 旧的，onDisappear 停止（原先每次出现都叠加一个永不释放的 repeating Timer）
+- **Log**：启动时 seekToEnd 追加（不是从偏移 0 覆盖），文件 >5MB 归档为 `.old`；删除未使用的 `AppDelegate.timer`
+
 ## v0.2.3（2026-12-22 投屏面板美化）
 - `CastPanelView` 视觉改版（功能/布局骨架不变）：
   - 状态行：设备名不截断 + 「接收中」绿胶囊 + 地址 mono 12pt 可点复制（⧉）+ 红色按钮收敛为 bordered red
