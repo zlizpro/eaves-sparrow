@@ -8,7 +8,6 @@
 //
 
 import AppKit
-import AVFoundation
 import Defaults
 import EventKit
 import SwiftUI
@@ -21,13 +20,12 @@ enum PT {
 }
 
 enum PermKind: String, CaseIterable, Identifiable {
-    case camera, calendar, reminders, notifications, localNetwork, automation, accessibility
+    case calendar, reminders, notifications, localNetwork, automation, accessibility
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
-        case .camera: return "web.camera"
         case .calendar: return "calendar"
         case .reminders: return "checklist"
         case .notifications: return "bell.badge"
@@ -39,7 +37,6 @@ enum PermKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .camera: return PT.t("相机", "Camera")
         case .calendar: return PT.t("日历", "Calendars")
         case .reminders: return PT.t("提醒事项", "Reminders")
         case .notifications: return PT.t("通知", "Notifications")
@@ -51,7 +48,6 @@ enum PermKind: String, CaseIterable, Identifiable {
 
     var purpose: String {
         switch self {
-        case .camera: return PT.t("刘海摄像头镜像", "Mirror the camera in the notch")
         case .calendar: return PT.t("主页显示日程", "Show calendar events on the home tab")
         case .reminders: return PT.t("待办 tab 与主页待办", "To-do tab and home agenda")
         case .notifications: return PT.t("投屏 / 互传 / 服务状态通知", "Cast / transfer / service notifications")
@@ -64,7 +60,7 @@ enum PermKind: String, CaseIterable, Identifiable {
     /// 可由 App 主动弹出系统授权框的
     var canPrompt: Bool {
         switch self {
-        case .camera, .calendar, .reminders, .notifications, .automation: return true
+        case .calendar, .reminders, .notifications, .automation: return true
         default: return false
         }
     }
@@ -72,7 +68,6 @@ enum PermKind: String, CaseIterable, Identifiable {
     /// 系统设置里对应的隐私面板
     var settingsURL: String {
         switch self {
-        case .camera: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
         case .calendar: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
         case .reminders: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders"
         case .accessibility: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
@@ -95,15 +90,6 @@ final class PermissionsCenterModel: ObservableObject {
 
     private let eventStore = EKEventStore()
 
-    private static func mapAV(_ s: AVAuthorizationStatus) -> PermState {
-        switch s {
-        case .authorized: return .authorized
-        case .notDetermined: return .notDetermined
-        case .denied, .restricted: return .denied
-        @unknown default: return .unknown
-        }
-    }
-
     private static func mapEK(_ s: EKAuthorizationStatus) -> PermState {
         switch s {
         case .fullAccess: return .authorized
@@ -115,7 +101,6 @@ final class PermissionsCenterModel: ObservableObject {
 
     func refresh() async {
         var s: [PermKind: PermState] = [:]
-        s[.camera] = Self.mapAV(AVCaptureDevice.authorizationStatus(for: .video))
         s[.calendar] = Self.mapEK(EKEventStore.authorizationStatus(for: .event))
         s[.reminders] = Self.mapEK(EKEventStore.authorizationStatus(for: .reminder))
 
@@ -147,8 +132,6 @@ final class PermissionsCenterModel: ObservableObject {
     /// 触发某一项的授权：可弹框的弹框；辅助功能 → 系统引导；其余 → 打开系统设置面板
     func request(_ kind: PermKind) async {
         switch kind {
-        case .camera:
-            _ = await AVCaptureDevice.requestAccess(for: .video)
         case .calendar:
             _ = try? await eventStore.requestFullAccessToEvents()
         case .reminders:

@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.12（2026-12-22 移除刘海摄像头镜像）
+- 移除「启用镜像」功能（不实用）：删除 `WebcamManager.swift`、`WebcamView.swift`、刘海头部镜像按钮、主页镜像预览、设置 → 外观里的「Enable mirror / Mirror shape」、相关 Defaults 键（`showMirror`/`mirrorShape`）、`MirrorShapeEnum`
+- 权限中心去掉「相机」一项（不再申请相机权限）；移除 `NSCameraUsageDescription` 与 camera entitlement
+- 版本 0.2.12 / build 29
+
 ## v0.2.11（2026-12-22 插件体验收尾）
 - 插件下载带**进度百分比**（URLSessionDownloadDelegate，设置页显示进度条 + %）
 - 插件**更新检查**：设置页打开时对比 `plugins.json` 版本，已安装且有新版 → 「有新版本 vX.Y.Z」+「更新」按钮（更新不强制切换当前播放器/开关）

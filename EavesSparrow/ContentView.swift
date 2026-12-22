@@ -16,7 +16,6 @@ import SwiftUIIntrospect
 @MainActor
 struct ContentView: View {
     @EnvironmentObject var vm: EavesSparrowViewModel
-    @ObservedObject var webcamManager = WebcamManager.shared
 
     @ObservedObject var coordinator = EavesSparrowViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared

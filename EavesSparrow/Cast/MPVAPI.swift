@@ -14,77 +14,95 @@ import Darwin
 enum MPVAPI {
     static var isAvailable: Bool { MPVLoader.shared.load() }
 
+    @discardableResult
     static func mpv_client_api_version() -> UInt { MPVLoader.shared.clientApiVersion?() ?? 0 }
 
+    @discardableResult
     static func mpv_error_string(_ error: Int32) -> UnsafePointer<CChar> {
         if let p = MPVLoader.shared.errorString?(error) { return UnsafePointer(p) }
         return UnsafePointer(MPVLoader.fallbackError)
     }
 
+    @discardableResult
     static func mpv_create() -> OpaquePointer? { MPVLoader.shared.create?() }
 
+    @discardableResult
     static func mpv_initialize(_ ctx: OpaquePointer?) -> Int32 { MPVLoader.shared.initialize?(ctx) ?? -1 }
 
+    @discardableResult
     static func mpv_terminate_destroy(_ ctx: OpaquePointer?) { MPVLoader.shared.terminateDestroy?(ctx) }
 
+    @discardableResult
     static func mpv_free_node_contents(_ node: UnsafeMutablePointer<mpv_node>?) {
         MPVLoader.shared.freeNodeContents?(node)
     }
 
+    @discardableResult
     static func mpv_set_option(_ ctx: OpaquePointer?, _ name: String, _ format: mpv_format,
                                _ data: UnsafeMutableRawPointer?) -> Int32 {
         guard let fn = MPVLoader.shared.setOption else { return -1 }
         return name.withCString { n in fn(ctx, n, format.rawValue, data) }
     }
 
+    @discardableResult
     static func mpv_set_option_string(_ ctx: OpaquePointer?, _ name: String, _ value: String) -> Int32 {
         guard let fn = MPVLoader.shared.setOptionString else { return -1 }
         return name.withCString { n in value.withCString { v in fn(ctx, n, v) } }
     }
 
+    @discardableResult
     static func mpv_set_property_string(_ ctx: OpaquePointer?, _ name: String, _ value: String) -> Int32 {
         guard let fn = MPVLoader.shared.setPropertyString else { return -1 }
         return name.withCString { n in value.withCString { v in fn(ctx, n, v) } }
     }
 
+    @discardableResult
     static func mpv_command(_ ctx: OpaquePointer?, _ args: UnsafePointer<UnsafePointer<CChar>?>?) -> Int32 {
         MPVLoader.shared.command?(ctx, args) ?? -1
     }
 
+    @discardableResult
     static func mpv_command_string(_ ctx: OpaquePointer?, _ args: String) -> Int32 {
         guard let fn = MPVLoader.shared.commandString else { return -1 }
         return args.withCString { fn(ctx, $0) }
     }
 
+    @discardableResult
     static func mpv_command_node(_ ctx: OpaquePointer?, _ args: UnsafeMutablePointer<mpv_node>?,
                                  _ result: UnsafeMutablePointer<mpv_node>?) -> Int32 {
         MPVLoader.shared.commandNode?(ctx, args, result) ?? -1
     }
 
+    @discardableResult
     static func mpv_observe_property(_ ctx: OpaquePointer?, _ replyUserdata: UInt64,
                                      _ name: String, _ format: mpv_format) -> Int32 {
         guard let fn = MPVLoader.shared.observeProperty else { return -1 }
         return name.withCString { fn(ctx, replyUserdata, $0, format.rawValue) }
     }
 
+    @discardableResult
     static func mpv_wait_event(_ ctx: OpaquePointer?, _ timeout: Double) -> UnsafeMutablePointer<mpv_event>? {
         MPVLoader.shared.waitEvent?(ctx, timeout)
     }
 
+    @discardableResult
     static func mpv_render_context_create(_ res: UnsafeMutablePointer<OpaquePointer?>?, _ mpv: OpaquePointer?,
                                           _ params: UnsafeMutablePointer<mpv_render_param>?) -> Int32 {
         MPVLoader.shared.renderContextCreate?(res, mpv, params) ?? -1
     }
 
+    @discardableResult
     static func mpv_render_context_free(_ ctx: OpaquePointer?) {
         MPVLoader.shared.renderContextFree?(ctx)
     }
 
+    @discardableResult
     static func mpv_render_context_set_update_callback(_ ctx: OpaquePointer?, _ cb: mpv_render_update_fn?,
                                                        _ cbCtx: UnsafeMutableRawPointer?) {
         MPVLoader.shared.renderContextSetUpdateCallback?(ctx, cb, cbCtx)
     }
 
+    @discardableResult
     static func mpv_render_context_render(_ ctx: OpaquePointer?,
                                           _ params: UnsafeMutablePointer<mpv_render_param>?) -> Int32 {
         MPVLoader.shared.renderContextRender?(ctx, params) ?? -1
