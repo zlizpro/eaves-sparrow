@@ -328,3 +328,7 @@
 - `enableLyrics` 默认改 true（主打功能）
 - DEBUG demo：`EAVESSPARROW_LYRICS_DEMO="歌名|歌手|时长"` 注入假播放态并自动打开刘海（截图验收用）
 - 实测：晴天/周杰伦 → 0:32 高亮「故事的小黄花」→ 0:37 自动推进「童年的荡秋千」，三行窗口居中 ✓
+
+## 2026-12-22 移除 GitHub Actions 自动发版
+- 删除 `.github/workflows/release.yml`：macOS 托管 runner 排队太久（10~15 分钟，偶尔直接被判 not acquired 失败），发版统一走本机 `Scripts/release.sh`（已用自签证书签名）
+- 同时清掉 repo secrets：`SIGNING_CERT_P12_BASE64` / `SIGNING_CERT_PASSWORD` / `SIGNING_CERT_PEM` / `SPARKLE_PRIVATE_KEY`
