@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.3</title>
+            <pubDate>Tue, 22 Dec 2026 14:32:51 +0800</pubDate>
+            <sparkle:version>20</sparkle:version>
+            <sparkle:shortVersionString>0.2.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.3：投屏面板美化（状态胶囊/地址复制/卡片化/统一接收设置下拉 + hover 气泡修复）]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.3/EavesSparrow-0.2.3.zip" sparkle:edSignature="+786acWwO7tEF8LAVbxecN9iP8ab3a+YNeBV3XifSgstCrOCBkrwTSzJjUNDVoPmQOI+1PHNYb2xhspRj8FzAQ==" length="46698509" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.2</title>
             <pubDate>Tue, 22 Dec 2026 14:19:10 +0800</pubDate>
             <sparkle:version>19</sparkle:version>
