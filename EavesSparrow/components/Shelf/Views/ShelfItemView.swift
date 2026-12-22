@@ -54,6 +54,9 @@ struct ShelfItemView: View {
                     onRightClick: viewModel.handleRightClick,
                     onClick: { event, nsview in
                         viewModel.handleClick(event: event, view: nsview)
+                    },
+                    onQuickSend: { nsview in
+                        viewModel.quickSend(from: nsview)
                     }
                 )
             } else {
@@ -176,6 +179,7 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
     @ViewBuilder let dragPreviewContent: () -> Content
     let onRightClick: (NSEvent, NSView) -> Void
     let onClick: (NSEvent, NSView) -> Void
+    let onQuickSend: ((NSView) -> Void)?
     
     func makeNSView(context: Context) -> DraggableClickView {
         let view = DraggableClickView()
@@ -184,6 +188,7 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
         view.dragPreviewImage = cachedPreviewImage ?? renderDragPreview()
         view.onRightClick = onRightClick
         view.onClick = onClick
+        view.onQuickSend = onQuickSend
         return view
     }
     
@@ -196,6 +201,7 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
         }
         nsView.onRightClick = onRightClick
         nsView.onClick = onClick
+        nsView.onQuickSend = onQuickSend
     }
     
     private func renderDragPreview() -> NSImage {
@@ -217,8 +223,70 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
         var dragPreviewImage: NSImage?
         var onRightClick: ((NSEvent, NSView) -> Void)?
         var onClick: ((NSEvent, NSView) -> Void)?
+        var onQuickSend: ((NSView) -> Void)?
 
         private var mouseDownEvent: NSEvent?
+        private var hoverTracking: NSTrackingArea?
+        private var sendButton: NSButton?
+        private var hovered = false
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let t = hoverTracking { removeTrackingArea(t) }
+            let t = NSTrackingArea(rect: .zero,
+                                   options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                   owner: self, userInfo: nil)
+            addTrackingArea(t)
+            hoverTracking = t
+        }
+
+        override func mouseEntered(with event: NSEvent) {
+            super.mouseEntered(with: event)
+            hovered = true
+            ensureSendButton()
+            sendButton?.isHidden = false
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            super.mouseExited(with: event)
+            hovered = false
+            sendButton?.isHidden = true
+        }
+
+        private func ensureSendButton() {
+            guard sendButton == nil else { return }
+            let b = NSButton(frame: .zero)
+            b.isBordered = false
+            b.bezelStyle = .regularSquare
+            b.image = NSImage(systemSymbolName: "paperplane.fill", accessibilityDescription: "Send via LocalSend")
+            b.imageScaling = .scaleProportionallyDown
+            b.contentTintColor = .white
+            b.toolTip = L.t("用 LocalSend 发送", "Send via LocalSend")
+            b.target = self
+            b.action = #selector(sendButtonClicked)
+            b.wantsLayer = true
+            b.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.6).cgColor
+            b.layer?.cornerRadius = 11
+            b.isHidden = true
+            addSubview(b)
+            sendButton = b
+            layoutSendButton()
+        }
+
+        private func layoutSendButton() {
+            guard let b = sendButton else { return }
+            let s: CGFloat = 22
+            b.frame = NSRect(x: bounds.maxX - s - 1, y: bounds.maxY - s - 1, width: s, height: s)
+        }
+
+        override func layout() {
+            super.layout()
+            layoutSendButton()
+        }
+
+        @objc private func sendButtonClicked() {
+            onQuickSend?(self)
+        }
         private let dragThreshold: CGFloat = 3.0
         private var draggedURLs: [URL] = []
         private var draggedItems: [ShelfItem] = []
@@ -267,8 +335,14 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
 
             // Create dragging items for AppKit
             var draggingItems: [NSDraggingItem] = []
+            var missingNames: [String] = []
 
             for dragItem in itemsToDrag {
+                // 文件源已丢失/移动：不要给 Finder 塞假文件，提示用户并跳过
+                if case .file = dragItem.kind, ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: dragItem) == nil {
+                    missingNames.append(dragItem.displayName)
+                    continue
+                }
                 if let pasteboardItem = createPasteboardItem(for: dragItem) {
                     let draggingItem = NSDraggingItem(pasteboardWriter: pasteboardItem)
 
@@ -286,6 +360,12 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
                 }
             }
 
+            if !missingNames.isEmpty {
+                Notifier.notify(title: AppIdentity.name,
+                                body: L.t("源文件已丢失或已移动：\(missingNames.joined(separator: "、"))",
+                                          "Source file missing or moved: \(missingNames.joined(separator: ", "))"),
+                                target: .shelf)
+            }
             guard !draggingItems.isEmpty else { return }
 
             beginDraggingSession(with: draggingItems, event: event, source: self)
@@ -325,14 +405,11 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
         // MARK: - NSDraggingSource
         
         func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-            // When copyOnDrag is enabled, only allow copy operations
-            if Defaults[.copyOnDrag] {
-                return [.copy]
-            }
-            
+            // 拖到其它 App / Finder：永远只「拷贝」保存副本，避免把原文件 move 走
+            if context == .outsideApplication { return [.copy] }
+            // 应用内部拖拽（重排/换位）：保持 copy / move / generic
+            if Defaults[.copyOnDrag] { return [.copy] }
             switch context {
-            case .outsideApplication:
-                return [.copy, .move]
             case .withinApplication:
                 return [.copy, .move, .generic]
             @unknown default:

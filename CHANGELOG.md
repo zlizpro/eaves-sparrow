@@ -7,6 +7,14 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.13（2026-12-22 文件架：LocalSend 快捷发送 + 拖拽修复）
+- 文件架工具栏拆成「发送」（paperplane）与「接收」（原 Quick share 开关改名，绿点=正在接收）
+- 「发送」popover：在线 LocalSend 设备列表（点击发送选中/全部文件）、发送进度与结果、自动开启 LocalSend 并多播搜索、可把文件拖到发送按钮或 popover 上直接发出
+- 条目 hover 右上角出现 ↑ 快捷发送按钮：只有 1 台设备直接发，多台弹设备菜单；右键菜单新增「发送到手机（LocalSend）」子菜单（含重新搜索）
+- 快捷发送不再强弹消息窗口（sendFiles 加 showMessagesWindow 参数，默认仍弹出）
+- 拖拽修复：拖到 Finder/其它 App **只允许 copy**（不再可能把原文件 move 走）；源文件丢失/被移动时不再伪造文件拖拽，改为通知提示并跳过
+- 版本 0.2.13 / build 30
+
 ## v0.2.12（2026-12-22 移除刘海摄像头镜像）
 - 移除「启用镜像」功能（不实用）：删除 `WebcamManager.swift`、`WebcamView.swift`、刘海头部镜像按钮、主页镜像预览、设置 → 外观里的「Enable mirror / Mirror shape」、相关 Defaults 键（`showMirror`/`mirrorShape`）、`MirrorShapeEnum`
 - 权限中心去掉「相机」一项（不再申请相机权限）；移除 `NSCameraUsageDescription` 与 camera entitlement

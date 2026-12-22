@@ -121,6 +121,13 @@ final class ShelfItemViewModel: ObservableObject {
         for it in selected { ShelfActionService.open(it) }
     }
 
+    /// 条目右上角 ↑ 快捷发送（LocalSend）
+    func quickSend(from view: NSView?) {
+        let selected = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
+        let itemsToSend = selected.contains(where: { $0.id == item.id }) ? selected : [item]
+        ShelfSendCoordinator.shared.quickSend(items: itemsToSend, from: view)
+    }
+
     func shareItem(from view: NSView?) {
         Task {
             var itemsToShare: [Any] = []
@@ -377,6 +384,37 @@ final class ShelfItemViewModel: ObservableObject {
             menu.addItem(copyPathItem)
         }
 
+        // LocalSend：把选中的文件发送到已发现的设备
+        let fileItems = selectedItems.filter { if case .file = $0.kind { return true } else { return false } }
+        if !fileItems.isEmpty {
+            AppModel.shared.ensureLocalSendReady()
+            let sendWith = NSMenuItem(title: L.t("发送到手机（LocalSend）", "Send via LocalSend"), action: nil, keyEquivalent: "")
+            sendWith.identifier = NSUserInterfaceItemIdentifier("localsend")
+            let submenu = NSMenu()
+            let devices = AppModel.shared.localSendDevices
+            if devices.isEmpty {
+                let none = NSMenuItem(title: L.t("未发现设备（在手机上打开 LocalSend）", "No devices (open LocalSend on your phone)"), action: nil, keyEquivalent: "")
+                none.isEnabled = false
+                submenu.addItem(none)
+                let refresh = NSMenuItem(title: L.t("重新搜索设备", "Search devices again"), action: nil, keyEquivalent: "")
+                refresh.identifier = NSUserInterfaceItemIdentifier("localsendRefresh")
+                submenu.addItem(refresh)
+            } else {
+                for d in devices {
+                    let mi = NSMenuItem(title: d.alias, action: nil, keyEquivalent: "")
+                    mi.identifier = NSUserInterfaceItemIdentifier("localsendDevice")
+                    mi.representedObject = d
+                    submenu.addItem(mi)
+                }
+                let refresh = NSMenuItem(title: L.t("重新搜索设备", "Search devices again"), action: nil, keyEquivalent: "")
+                refresh.identifier = NSUserInterfaceItemIdentifier("localsendRefresh")
+                submenu.addItem(NSMenuItem.separator())
+                submenu.addItem(refresh)
+            }
+            sendWith.submenu = submenu
+            menu.addItem(sendWith)
+        }
+
         menu.addItem(NSMenuItem.separator())
         addMenuItem("remove", L.t("移除", "Remove"))
 
@@ -425,6 +463,16 @@ final class ShelfItemViewModel: ObservableObject {
         @MainActor @objc func handle(_ sender: NSMenuItem) {
             let title = sender.title
             let key = sender.identifier?.rawValue ?? ""
+
+            if key == "localsendDevice", let dev = sender.representedObject as? LSDevice {
+                let sel = ShelfSelectionModel.shared.selectedItems(in: ShelfStateViewModel.shared.items)
+                ShelfSendCoordinator.shared.send(items: sel, to: dev)
+                return
+            }
+            if key == "localsendRefresh" {
+                AppModel.shared.ensureLocalSendReady()
+                return
+            }
 
             if let marker = sender.representedObject as? String, marker == "__OTHER__" {
                 openWithPanel()

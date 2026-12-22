@@ -781,8 +781,17 @@ final class AppModel: ObservableObject {
         localSend?.refreshDevices()
     }
 
+    /// 用户点「发送」时调用：确保 LocalSend 服务在跑（发现设备 / 发送都需要），并立刻多播一次。
+    func ensureLocalSendReady() {
+        if !store.settings.localSendEnabled {
+            setLocalSend(true)
+            if isRunning { startLocalSendIfNeeded() }
+        }
+        refreshLocalSendDevices()
+    }
+
     /// 发送文件给选中的 LocalSend 设备（手机 LocalSend / 另一台幕投）。
-    func sendFiles(_ urls: [URL], to device: LSDevice) {
+    func sendFiles(_ urls: [URL], to device: LSDevice, showMessagesWindow: Bool = true) {
         let existing = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
         guard !existing.isEmpty else {
             fileSendStatus = L.t("文件不存在", "File not found")
@@ -817,8 +826,8 @@ final class AppModel: ObservableObject {
                 }
                 if self.messages.count > 100 { self.messages.removeFirst(self.messages.count - 100) }
                 self.saveMessages()
-                // 发送文件：弹出消息窗口（文件卡片可「打开 / 访达」）
-                MessageWindowController.shared.show()
+                // 发送文件：弹出消息窗口（文件卡片可「打开 / 访达」）；文件架快捷发送时不抢焦点
+                if showMessagesWindow { MessageWindowController.shared.show() }
                 Notifier.notify(title: AppIdentity.name,
                                 body: L.t("已发送 \(names.count) 个文件到 \(device.alias)",
                                           "Sent \(names.count) file(s) to \(device.alias)"), target: .messages)
