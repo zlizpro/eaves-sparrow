@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.12</title>
+            <pubDate>Tue, 22 Dec 2026 16:54:59 +0800</pubDate>
+            <sparkle:version>29</sparkle:version>
+            <sparkle:shortVersionString>0.2.12</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.12：移除刘海摄像头镜像功能 + 权限/文案清理]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.12/EavesSparrow-0.2.12.zip" sparkle:edSignature="og+/T0yCGmcbAENu5XZ7HHvY5NmzAVoWElOI93zbxF/pCRGHv7Bu7YSj8k+duwtizcj73TFUEs4V4S2xfie0CA==" length="6548313" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.11</title>
             <pubDate>Tue, 22 Dec 2026 16:51:17 +0800</pubDate>
             <sparkle:version>28</sparkle:version>
