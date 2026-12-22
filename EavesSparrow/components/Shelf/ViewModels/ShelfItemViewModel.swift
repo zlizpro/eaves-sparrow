@@ -436,6 +436,9 @@ final class ShelfItemViewModel: ObservableObject {
         }
         
         menu.retainActionTarget(actionTarget)
+        let hold = NotchHoldMenuDelegate()
+        menu.delegate = hold
+        menu.retainActionTarget(hold)
         
         NSMenu.popUpContextMenu(menu, with: event, for: view)
     }

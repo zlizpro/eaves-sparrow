@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.14（2026-12-22 发送 popover / 菜单期间不再收起刘海）
+- 修复：点「发送」打开设备 popover 后鼠标一移刘海就收起、无法选设备 → 复用 `SharingStateManager.beginInteraction()/endInteraction()` 在 popover 展示期间阻止刘海自动收起；关闭 popover 后自动恢复（鼠标不在刘海上则随即收起）
+- 右键菜单 / 快捷发送的设备菜单（NSMenu）打开期间同样保持刘海展开（`NotchHoldMenuDelegate`）
+- 修复设备地址端口显示 `53,317`（Text 的 Int 插值带千分位）→ `Text(verbatim:)`
+- 版本 0.2.14 / build 31
+
 ## v0.2.13（2026-12-22 文件架：LocalSend 快捷发送 + 拖拽修复）
 - 文件架工具栏拆成「发送」（paperplane）与「接收」（原 Quick share 开关改名，绿点=正在接收）
 - 「发送」popover：在线 LocalSend 设备列表（点击发送选中/全部文件）、发送进度与结果、自动开启 LocalSend 并多播搜索、可把文件拖到发送按钮或 popover 上直接发出

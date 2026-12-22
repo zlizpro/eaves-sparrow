@@ -61,7 +61,20 @@ final class ShelfSendCoordinator {
             menu.addItem(mi)
         }
         menu.retainActionTarget(target)
+        let hold = NotchHoldMenuDelegate()
+        menu.delegate = hold
+        menu.retainActionTarget(hold)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.height), in: view)
+    }
+}
+
+/// NSMenu 打开期间阻止刘海收起（NSMenu 是独立窗口，鼠标移进菜单会让刘海判定"离开"而关掉）
+final class NotchHoldMenuDelegate: NSObject, NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) {
+        MainActor.assumeIsolated { SharingStateManager.shared.beginInteraction() }
+    }
+    func menuDidClose(_ menu: NSMenu) {
+        MainActor.assumeIsolated { SharingStateManager.shared.endInteraction() }
     }
 }
 
@@ -123,7 +136,7 @@ struct ShelfSendPopover: View {
                                 Image(systemName: "iphone").font(.system(size: 13))
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(d.alias).font(.system(size: 13, weight: .medium))
-                                    Text("\(d.ip):\(d.port)").font(.system(size: 10, design: .monospaced))
+                                    Text(verbatim: "\(d.ip):\(d.port)").font(.system(size: 10, design: .monospaced))
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
@@ -213,6 +226,7 @@ struct ShelfView: View {
     @ObservedObject private var castModel = AppModel.shared
     @State private var showSendPopover = false
     @State private var sendDropTargeted = false
+    @State private var sendPopoverHolding = false
     private let spacing: CGFloat = 8
 
     var body: some View {
@@ -228,6 +242,21 @@ struct ShelfView: View {
         // Bind Quick Look to shelf selection
         .onChange(of: selection.selectedIDs) {
             updateQuickLookSelection()
+        }
+        .onChange(of: showSendPopover) { _, open in
+            if open && !sendPopoverHolding {
+                sendPopoverHolding = true
+                SharingStateManager.shared.beginInteraction()
+            } else if !open && sendPopoverHolding {
+                sendPopoverHolding = false
+                SharingStateManager.shared.endInteraction()
+            }
+        }
+        .onDisappear {
+            if sendPopoverHolding {
+                sendPopoverHolding = false
+                SharingStateManager.shared.endInteraction()
+            }
         }
         .quickLookPresenter(using: quickLookService)
     }
