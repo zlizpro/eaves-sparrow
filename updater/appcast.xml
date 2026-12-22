@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.8</title>
+            <pubDate>Tue, 22 Dec 2026 16:39:21 +0800</pubDate>
+            <sparkle:version>25</sparkle:version>
+            <sparkle:shortVersionString>0.2.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.8：插件化（libmpv 内嵌播放器 / cast-receiver 按需下载一键安装）+ 启动崩溃修复]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.8/EavesSparrow-0.2.8.zip" sparkle:edSignature="8WlEPCaVZYxNwPaRhsoo9b/NneeqzoEe1U0I4BXL90JN7DwQKGXr/3mxd0g/bUgLMOAYH1KPc0fHh/4V+ZHiBw==" length="6559156" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.7</title>
             <pubDate>Tue, 22 Dec 2026 16:10:27 +0800</pubDate>
             <sparkle:version>24</sparkle:version>
