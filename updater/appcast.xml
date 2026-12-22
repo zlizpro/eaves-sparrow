@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.2</title>
+            <pubDate>Tue, 22 Dec 2026 14:19:10 +0800</pubDate>
+            <sparkle:version>19</sparkle:version>
+            <sparkle:shortVersionString>0.2.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.2：权限根治——稳定自签证书签名（跨版本权限保留）+ 辅助功能主进程判定 + 自动化权限接入 + 本地网络触发]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.2/EavesSparrow-0.2.2.zip" sparkle:edSignature="h2XV28YbjOLs25TFxkLMLwGn1aI8Stz+HFq0NHZ6fT/NHAwQNsh6vKLAQGcO7fFzTO1Qr4ndSrspMxY98p5wDw==" length="46670932" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.1</title>
             <pubDate>Tue, 22 Dec 2026 06:03:31 +0000</pubDate>
             <sparkle:version>18</sparkle:version>
