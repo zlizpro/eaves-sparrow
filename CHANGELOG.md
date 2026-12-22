@@ -7,6 +7,15 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.2（2026-12-22 权限根治：稳定签名 + 辅助功能/自动化修复）
+- **稳定代码签名身份**：不再 ad-hoc（DR=cdhash，每次 rebuild TCC 权限全失效）。改用自签 Code Signing 证书「Eaves Sparrow Signing」（`~/.config/eavesparrow/signing/`，本机钥匙串已信任）；`CODE_SIGN_STYLE=Manual` + `CODE_SIGN_IDENTITY=Eaves Sparrow Signing`（pbxproj 两 target 两配置）；DR 变为 `identifier "com.zliz.eavesparrow" and certificate leaf = H"7d52…"` → 跨版本权限保留
+  - `Scripts/release.sh`（`SIGN_ID` 可覆盖）与 GitHub Actions release.yml（secret `SIGNING_CERT_P12_BASE64` / `SIGNING_CERT_PASSWORD` 导入临时 keychain）同步
+  - 注意：从 ad-hoc 升到签名版属一次性换签名，需重新授权一次
+- **辅助功能改主进程判定**：`XPCHelperClient.isAccessibilityAuthorized / requestAccessibilityAuthorization / ensureAccessibilityAuthorization` 改为主进程 `AXIsProcessTrusted()` / `AXIsProcessTrustedWithOptions(prompt:true)`（之前走 XPC helper → 授权给了 `EavesSparrowXPCHelper`，主 App 建 CGEvent tap 仍无权限）
+- **自动化权限接入权限中心**：新增 `AutomationPermission.swift`（`AEDeterminePermissionToAutomateTarget` 查 Notes/Music 状态；目标 App 未运行返回 -600 时先 `open -g -b` 启动再请求）；PermissionsCenter 的 automation 现在可显示真实状态、可点「开启」弹系统授权框、纳入「一键开启」
+- **本地网络**：权限中心加「触发授权」按钮（发 SSDP M-SEARCH）
+- 版本 0.2.2 / build 19
+
 ## v0.2.1（2026-12-22 清理改名遗留）
 - 修数据目录分叉：`ShelfPersistenceService` 与 `LyricsManager` 之前写的是小写 `Application Support/eavesparrow/`（旧代码里本来就是小写 yanque），改为 `EavesSparrow/`；`SandboxMigration` 新路径同步；`AudioTagWriter` Vorbis vendor 改 `EavesSparrow`
 - `updater/appcast.xml` 标题 `檐雀 (Yanque) Updates` → `檐雀 (Eaves Sparrow) Updates`（旧条目的 Yanque-0.1.x.zip 链接保持不动，仍指向历史资产）

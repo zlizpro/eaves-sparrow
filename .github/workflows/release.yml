@@ -54,6 +54,23 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "版本 $VERSION (build $BUILD)"
 
+      - name: Import signing certificate
+        env:
+          P12_BASE64: ${{ secrets.SIGNING_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${P12_BASE64:-}" ]; then echo "::error::缺少 secrets.SIGNING_CERT_P12_BASE64"; exit 1; fi
+          CERT="$RUNNER_TEMP/signing_cert.p12"
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          echo -n "$P12_BASE64" | base64 --decode > "$CERT"
+          security create-keychain -p "" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "" "$KC"
+          security import "$CERT" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security list-keychain -d user -s "$KC" "$HOME/Library/Keychains/login.keychain-db"
+          security find-identity -v -p codesigning "$KC" | tail -3
+
       - name: Install libmpv (mpv)
         run: |
           set -euo pipefail
@@ -68,7 +85,7 @@ jobs:
           set -o pipefail
           xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow \
             -configuration Release -destination 'platform=macOS' \
-            -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY=- build \
+            -derivedDataPath .xcodebuild-dd-release CODE_SIGN_IDENTITY="Eaves Sparrow Signing" build \
             | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           if ! grep -q "BUILD SUCCEEDED" /tmp/build.log; then
             echo "================ xcodebuild 失败详情 ================"

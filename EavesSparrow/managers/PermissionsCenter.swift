@@ -64,7 +64,7 @@ enum PermKind: String, CaseIterable, Identifiable {
     /// 可由 App 主动弹出系统授权框的
     var canPrompt: Bool {
         switch self {
-        case .camera, .calendar, .reminders, .notifications: return true
+        case .camera, .calendar, .reminders, .notifications, .automation: return true
         default: return false
         }
     }
@@ -130,9 +130,16 @@ final class PermissionsCenterModel: ObservableObject {
         let ax = await XPCHelperClient.shared.isAccessibilityAuthorized()
         s[.accessibility] = ax ? .authorized : .unknown
 
-        // 无法通过 API 查询状态的（系统按需弹框）
+        // 自动化：用 AEDeterminePermissionToAutomateTarget 查 Notes / Music 的真实状态
+        switch await AutomationPermission.combinedAsync() {
+        case .authorized: s[.automation] = .authorized
+        case .denied: s[.automation] = .denied
+        case .notDetermined: s[.automation] = .notDetermined
+        case .unknown: s[.automation] = .unknown
+        }
+
+        // 本地网络：系统没有查询 API（只能靠首次访问局域网时按需弹框）
         s[.localNetwork] = .unknown
-        s[.automation] = .unknown
 
         states = s
     }
@@ -148,10 +155,12 @@ final class PermissionsCenterModel: ObservableObject {
             _ = try? await eventStore.requestFullAccessToReminders()
         case .notifications:
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        case .automation:
+            _ = await AutomationPermission.requestAllAsync()
+        case .localNetwork:
+            LocalNetworkProbe.trigger()
         case .accessibility:
             XPCHelperClient.shared.requestAccessibilityAuthorization()
-        default:
-            openSettings(kind)
         }
         await refresh()
     }
@@ -166,7 +175,8 @@ final class PermissionsCenterModel: ObservableObject {
     func enableAll() async {
         await refresh()
         for kind in PermKind.allCases where kind.canPrompt {
-            if states[kind] == .notDetermined {
+            // automation 在目标 App 未运行时查到的状态是 unknown，也一并尝试
+            if states[kind] == .notDetermined || (kind == .automation && states[kind] == .unknown) {
                 await request(kind)
             }
         }
@@ -231,8 +241,8 @@ struct PermissionsSettings: View {
             } header: {
                 Text(PT.t("系统权限", "System permissions"))
             } footer: {
-                Text(PT.t("「本地网络」和「自动化」由系统在你首次使用时自动询问；没问过就等于还没用过对应功能。",
-                          "Local Network and Automation are asked by macOS the first time the feature is used."))
+                Text(PT.t("「自动化」可点开启直接弹系统授权框（控制备忘录 / 音乐）。「本地网络」系统没有查询接口，由系统在首次访问局域网时询问；点「触发授权」可主动触发弹框。",
+                          "Automation can be requested directly (Notes / Music). Local Network has no status API — macOS asks on first LAN access; press Trigger to prompt it."))
                     .foregroundStyle(.secondary)
             }
         }
@@ -262,12 +272,17 @@ private struct PermissionRow: View {
             Spacer(minLength: 8)
             badge
             if state != .authorized {
-                if kind.canPrompt && state == .notDetermined {
+                if kind.canPrompt && (state == .notDetermined || (kind == .automation && state == .unknown)) {
                     Button(PT.t("开启", "Allow")) { onRequest() }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                 } else if kind == .accessibility {
                     Button(PT.t("开启", "Allow")) { onRequest() }
+                        .controlSize(.small)
+                    Button(PT.t("设置", "Settings")) { onOpen() }
+                        .controlSize(.small)
+                } else if kind == .localNetwork {
+                    Button(PT.t("触发授权", "Trigger")) { onRequest() }
                         .controlSize(.small)
                     Button(PT.t("设置", "Settings")) { onOpen() }
                         .controlSize(.small)

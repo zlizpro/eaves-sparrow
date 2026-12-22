@@ -20,6 +20,7 @@ cd "$ROOT"
 REPO="zlizpro/eaves-sparrow"
 OUT_DIR="$HOME/dev/eavesparrow-release"
 KEY="$HOME/.config/eavesparrow/sparkle_private_key"
+SIGN_ID="${SIGN_ID:-Eaves Sparrow Signing}"   # 稳定自签签名身份（不要用 ad-hoc：cdhash 一变 TCC 权限全失效）
 DERIVED=".xcodebuild-dd-release"
 APP="$DERIVED/Build/Products/Release/EavesSparrow.app"
 FEED="https://zlizpro.github.io/eaves-sparrow/appcast.xml"
@@ -72,7 +73,7 @@ if [ "$SKIP_BUILD" = "0" ]; then
   echo "== 1/6 Release 构建"
   BLOG="$(mktemp -t eavesparrow-build)"
   if ! xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow -configuration Release \
-      -destination 'platform=macOS' -derivedDataPath "$DERIVED" CODE_SIGN_IDENTITY=- build \
+      -destination 'platform=macOS' -derivedDataPath "$DERIVED" CODE_SIGN_IDENTITY="$SIGN_ID" build \
       >"$BLOG" 2>&1; then
     echo "✗ 构建失败："
     grep -E "error:" "$BLOG" | tail -8

@@ -91,6 +91,7 @@
 		FA900000000000000000200A /* LyricsExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100A /* LyricsExport.swift */; };
 		FA900000000000000000200B /* LaunchAtLoginManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100B /* LaunchAtLoginManager.swift */; };
 		FA900000000000000000200C /* BrandMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100C /* BrandMigration.swift */; };
+		FA900000000000000000200D /* AutomationPermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100D /* AutomationPermission.swift */; };
 		FA9000000000000000002008 /* PermissionsCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001008 /* PermissionsCenter.swift */; };
 		FA9000000000000000002005 /* QuickNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001005 /* QuickNoteStore.swift */; };
 		FA9000000000000000002006 /* NotesViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001006 /* NotesViews.swift */; };
@@ -317,6 +318,7 @@
 		FA900000000000000000100A /* LyricsExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsExport.swift; sourceTree = "<group>"; };
 		FA900000000000000000100B /* LaunchAtLoginManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginManager.swift; sourceTree = "<group>"; };
 		FA900000000000000000100C /* BrandMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandMigration.swift; sourceTree = "<group>"; };
+		FA900000000000000000100D /* AutomationPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationPermission.swift; sourceTree = "<group>"; };
 		FA9000000000000000001008 /* PermissionsCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsCenter.swift; sourceTree = "<group>"; };
 		FA9000000000000000001005 /* QuickNoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNoteStore.swift; sourceTree = "<group>"; };
 		FA9000000000000000001006 /* NotesViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesViews.swift; sourceTree = "<group>"; };
@@ -644,6 +646,7 @@
 				FA900000000000000000100A /* LyricsExport.swift */,
 				FA900000000000000000100B /* LaunchAtLoginManager.swift */,
 				FA900000000000000000100C /* BrandMigration.swift */,
+				FA900000000000000000100D /* AutomationPermission.swift */,
 				FA9000000000000000001008 /* PermissionsCenter.swift */,
 				FA9000000000000000001005 /* QuickNoteStore.swift */,
 				FA9000000000000000001006 /* NotesViews.swift */,
@@ -1152,6 +1155,7 @@
 				FA900000000000000000200A /* LyricsExport.swift in Sources */,
 				FA900000000000000000200B /* LaunchAtLoginManager.swift in Sources */,
 				FA900000000000000000200C /* BrandMigration.swift in Sources */,
+				FA900000000000000000200D /* AutomationPermission.swift in Sources */,
 				FA9000000000000000002008 /* PermissionsCenter.swift in Sources */,
 				FA9000000000000000002005 /* QuickNoteStore.swift in Sources */,
 				FA9000000000000000002006 /* NotesViews.swift in Sources */,
@@ -1293,18 +1297,18 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = EavesSparrowXPCHelper/EavesSparrowXPCHelper.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Eaves Sparrow Signing";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EavesSparrowXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = EavesSparrowXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow.EavesSparrowXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1318,18 +1322,18 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = EavesSparrowXPCHelper/EavesSparrowXPCHelper.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Eaves Sparrow Signing";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EavesSparrowXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = EavesSparrowXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow.EavesSparrowXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1472,11 +1476,11 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES;
 				CODE_SIGN_ENTITLEMENTS = EavesSparrow/eavesparrow.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Eaves Sparrow Signing";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"EavesSparrow/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1517,7 +1521,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow;
 				PRODUCT_NAME = "EavesSparrow";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1540,11 +1544,11 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES;
 				CODE_SIGN_ENTITLEMENTS = EavesSparrow/eavesparrow.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "Eaves Sparrow Signing";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"EavesSparrow/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1584,7 +1588,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow;
 				PRODUCT_NAME = "EavesSparrow";
 				PROVISIONING_PROFILE_SPECIFIER = "";

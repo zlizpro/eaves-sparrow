@@ -1,5 +1,6 @@
 import Foundation
 import Cocoa
+import ApplicationServices
 import AsyncXPCConnection
 
 final class XPCHelperClient: NSObject {
@@ -98,52 +99,31 @@ final class XPCHelperClient: NSObject {
     // MARK: - Accessibility
     
     nonisolated func requestAccessibilityAuthorization() {
-        Task {
-            let service = await MainActor.run {
-                ensureRemoteService()
-            }
-            try? await service.withService { service in
-                service.requestAccessibilityAuthorization()
-            }
+        // 辅助功能 TCC 认的是「调用进程本身」：必须在主 App 进程里请求/判定。
+        // （走 XPC helper 的话，授权给的是 EavesSparrowXPCHelper，主 App 建 CGEvent tap 仍然没权限）
+        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        DispatchQueue.main.async {
+            AXIsProcessTrustedWithOptions(opts)
         }
     }
     
     nonisolated func isAccessibilityAuthorized() async -> Bool {
-        do {
-            let service = await MainActor.run {
-                ensureRemoteService()
-            }
-            let result: Bool = try await service.withContinuation { service, continuation in
-                service.isAccessibilityAuthorized { authorized in
-                    continuation.resume(returning: authorized)
-                }
-            }
-            await MainActor.run {
-                notifyAuthorizationChange(result)
-            }
-            return result
-        } catch {
-            return false
+        let trusted = AXIsProcessTrusted()
+        await MainActor.run {
+            notifyAuthorizationChange(trusted)
         }
+        return trusted
     }
     
     nonisolated func ensureAccessibilityAuthorization(promptIfNeeded: Bool) async -> Bool {
-        do {
-            let service = await MainActor.run {
-                ensureRemoteService()
-            }
-            let result: Bool = try await service.withContinuation { service, continuation in
-                service.ensureAccessibilityAuthorization(promptIfNeeded) { authorized in
-                    continuation.resume(returning: authorized)
-                }
-            }
-            await MainActor.run {
-                notifyAuthorizationChange(result)
-            }
-            return result
-        } catch {
-            return false
+        if AXIsProcessTrusted() { return true }
+        if promptIfNeeded { requestAccessibilityAuthorization() }
+        try? await Task.sleep(for: .milliseconds(500))
+        let trusted = AXIsProcessTrusted()
+        await MainActor.run {
+            notifyAuthorizationChange(trusted)
         }
+        return trusted
     }
     
     // MARK: - Keyboard Brightness
