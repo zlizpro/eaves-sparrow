@@ -48,6 +48,13 @@ final class ShelfStateViewModel: ObservableObject {
         items.removeAll { $0.id == item.id }
     }
 
+    /// 清空文件架（只清暂存条目/临时副本，不删除原文件）
+    func removeAll() {
+        guard !items.isEmpty else { return }
+        for item in items { item.cleanupStoredData() }
+        items.removeAll()
+    }
+
     func updateBookmark(for item: ShelfItem, bookmark: Data) {
         guard let idx = items.firstIndex(where: { $0.id == item.id }) else { return }
         if case .file = items[idx].kind {

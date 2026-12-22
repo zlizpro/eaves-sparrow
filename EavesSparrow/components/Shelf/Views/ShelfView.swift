@@ -436,10 +436,29 @@ struct ShelfView: View {
             .onTapGesture { selection.clear() }
     }
 
-    /// 顶部工具栏：独立一行，不再压住文件卡片
+    /// 顶部工具栏：独立一行，不再压住文件卡片（顺序：接收 · 发送 · 互传 · 消息 · 清空）
     private var toolbarRow: some View {
         HStack(spacing: 6) {
             Spacer(minLength: 0)
+            Button {
+                castModel.setLocalSend(!castModel.settings.localSendEnabled)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(L.t("接收", "Receive")).font(.system(size: 11, weight: .medium))
+                    Circle()
+                        .fill(castModel.settings.localSendEnabled ? Color.green : Color.gray)
+                        .frame(width: 6, height: 6)
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.1)))
+            }
+            .buttonStyle(.plain)
+            .help(L.t("接收手机发来的文件（LocalSend · 端口 53317）",
+                      "Receive files from phones (LocalSend · port 53317)"))
             Button {
                 castModel.ensureLocalSendReady()
                 showSendPopover.toggle()
@@ -466,25 +485,6 @@ struct ShelfView: View {
             .onDrop(of: [UTType.fileURL.identifier], isTargeted: $sendDropTargeted) { providers in
                 handleSendDrop(providers)
             }
-            Button {
-                castModel.setLocalSend(!castModel.settings.localSendEnabled)
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text(L.t("接收", "Receive")).font(.system(size: 11, weight: .medium))
-                    Circle()
-                        .fill(castModel.settings.localSendEnabled ? Color.green : Color.gray)
-                        .frame(width: 6, height: 6)
-                }
-                .foregroundStyle(.white.opacity(0.85))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(Color.white.opacity(0.1)))
-            }
-            .buttonStyle(.plain)
-            .help(L.t("接收手机发来的文件（LocalSend · 端口 53317）",
-                      "Receive files from phones (LocalSend · port 53317)"))
             Button {
                 transfer.toggle()
             } label: {
@@ -517,6 +517,23 @@ struct ShelfView: View {
             }
             .buttonStyle(.plain)
             .help(L.t("消息 · 发文字/文件", "Messages · send text/files"))
+            Button {
+                selection.clear()
+                tvm.removeAll()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(L.t("清空", "Clear")).font(.system(size: 11, weight: .medium))
+                }
+                .foregroundStyle(.white.opacity(tvm.isEmpty ? 0.35 : 0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.1)))
+            }
+            .buttonStyle(.plain)
+            .disabled(tvm.isEmpty)
+            .help(L.t("清空文件架暂存（不删除原文件）", "Clear all shelf items (original files are kept)"))
         }
     }
 
