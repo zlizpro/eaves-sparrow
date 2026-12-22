@@ -7,6 +7,14 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.3（2026-12-22 投屏面板美化）
+- `CastPanelView` 视觉改版（功能/布局骨架不变）：
+  - 状态行：设备名不截断 + 「接收中」绿胶囊 + 地址 mono 12pt 可点复制（⧉）+ 红色按钮收敛为 bordered red
+  - 左卡：圆角 14 渐变卡 + 空态图标/标题/提示/协议徽章（DLNA · Google Cast · NVA）；投屏中卡 68pt 封面 + 进度 + ghost 按钮
+  - 右侧：小标题「接收设置」+ 行标签 13.5pt + 统一 160×30 自定义下拉（白 8.5% 底、圆角 9、chevron）
+  - 悬浮「投屏」气泡在投屏面板打开时不再显示（HoverTipModifier 加 enabled）
+- 版本 0.2.3 / build 20
+
 ## v0.2.2（2026-12-22 权限根治：稳定签名 + 辅助功能/自动化修复）
 - **稳定代码签名身份**：不再 ad-hoc（DR=cdhash，每次 rebuild TCC 权限全失效）。改用自签 Code Signing 证书「Eaves Sparrow Signing」（`~/.config/eavesparrow/signing/`，本机钥匙串已信任）；`CODE_SIGN_STYLE=Manual` + `CODE_SIGN_IDENTITY=Eaves Sparrow Signing`（pbxproj 两 target 两配置）；DR 变为 `identifier "com.zliz.eavesparrow" and certificate leaf = H"7d52…"` → 跨版本权限保留
   - `Scripts/release.sh`（`SIGN_ID` 可覆盖）与 GitHub Actions release.yml（secret `SIGNING_CERT_P12_BASE64` / `SIGNING_CERT_PASSWORD` 导入临时 keychain）同步

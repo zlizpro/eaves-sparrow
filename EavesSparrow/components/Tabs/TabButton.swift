@@ -12,6 +12,7 @@ struct HoverTipModifier: ViewModifier {
     let text: String
     var fontSize: CGFloat = 12
     var alignTrailing: Bool = false
+    var enabled: Bool = true
 
     @State private var hovering = false
 
@@ -19,7 +20,7 @@ struct HoverTipModifier: ViewModifier {
         content
             .onHover { hovering = $0 }
             .overlay(alignment: alignTrailing ? .bottomTrailing : .bottom) {
-                if hovering {
+                if hovering && enabled {
                     Text(text)
                         .font(.system(size: fontSize, weight: .medium))
                         .foregroundStyle(.white.opacity(0.96))
@@ -40,8 +41,8 @@ struct HoverTipModifier: ViewModifier {
 
 extension View {
     /// 悬停提示：`alignTrailing: true` 用于靠右边缘的按钮，避免提示超出窗口右侧
-    func hoverTip(_ text: String, fontSize: CGFloat = 12, alignTrailing: Bool = false) -> some View {
-        modifier(HoverTipModifier(text: text, fontSize: fontSize, alignTrailing: alignTrailing))
+    func hoverTip(_ text: String, fontSize: CGFloat = 12, alignTrailing: Bool = false, enabled: Bool = true) -> some View {
+        modifier(HoverTipModifier(text: text, fontSize: fontSize, alignTrailing: alignTrailing, enabled: enabled))
     }
 }
 

@@ -84,7 +84,7 @@ struct EavesSparrowHeader: View {
                                 }
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .hoverTip(L.t("投屏", "Cast"), alignTrailing: true)
+                        .hoverTip(L.t("投屏", "Cast"), alignTrailing: true, enabled: coordinator.currentView != .cast)
                         .help("Cast · 投屏")
                         // 鼠标移到投屏按钮也切到投屏面板
                         .onHover { hovering in
