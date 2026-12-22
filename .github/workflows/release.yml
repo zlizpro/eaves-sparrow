@@ -58,6 +58,7 @@ jobs:
         env:
           P12_BASE64: ${{ secrets.SIGNING_CERT_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+          CERT_PEM: ${{ secrets.SIGNING_CERT_PEM }}
         run: |
           set -euo pipefail
           if [ -z "${P12_BASE64:-}" ]; then echo "::error::缺少 secrets.SIGNING_CERT_P12_BASE64"; exit 1; fi
@@ -70,7 +71,7 @@ jobs:
           security import "$CERT" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
           security list-keychain -d user -s "$KC" "$HOME/Library/Keychains/login.keychain-db"
           # 自签证书要信任为代码签名身份，否则 Xcode 视为「无有效身份」→ 报 requires a development team
-          openssl pkcs12 -in "$CERT" -clcerts -nokeys -passin pass:"$P12_PASSWORD" -out "$RUNNER_TEMP/signing_cert.pem"
+          printf '%s' "$CERT_PEM" > "$RUNNER_TEMP/signing_cert.pem"
           security add-trusted-cert -r trustRoot -p codeSign -k "$KC" "$RUNNER_TEMP/signing_cert.pem"
           security find-identity -v -p codesigning "$KC" | tail -3
 
