@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.2.6</title>
+            <pubDate>Tue, 22 Dec 2026 15:57:20 +0800</pubDate>
+            <sparkle:version>23</sparkle:version>
+            <sparkle:shortVersionString>0.2.6</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.2.6：默认律动动画改本地绘制（去掉 lottiefiles 远程依赖）]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.2.6/EavesSparrow-0.2.6.zip" sparkle:edSignature="DDvSnHWipM6LHqVdF9p/Ryl98m/HG9rJgzaYk3i7+pu6LyNCYs0wHo2XRvWYzE5q1D1Tl44dq2+mvwu2M0g4CA==" length="46711921" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.5</title>
             <pubDate>Tue, 22 Dec 2026 15:53:58 +0800</pubDate>
             <sparkle:version>22</sparkle:version>
