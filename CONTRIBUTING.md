@@ -1,4 +1,4 @@
-# 贡献指南（檐雀 / Yanque）
+# 贡献指南（檐雀 / EavesSparrow）
 
 檐雀是 Boring Notch（GPL-3.0）的衍生作品。按 GPLv3 要求：
 
@@ -9,8 +9,8 @@
 
 ```bash
 git clone https://github.com/zlizpro/eaves-sparrow.git
-cd yanque
-open Yanque.xcodeproj   # ⌘R（scheme: yanque）
+cd eavesparrow
+open EavesSparrow.xcodeproj   # ⌘R（scheme: eavesparrow）
 ```
 
 ## 提改动

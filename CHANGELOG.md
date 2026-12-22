@@ -1,4 +1,4 @@
-# CHANGELOG — 檐雀（Yanque）
+# CHANGELOG — 檐雀（EavesSparrow）
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
@@ -7,14 +7,26 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.0（2026-12-22 技术名统一 EavesSparrow）
+- 技术标识全部从 Yanque/yanque 改为 EavesSparrow/eavesparrow：
+  - Bundle ID：`com.zliz.eavesparrow`（XPC helper：`com.zliz.eavesparrow.EavesSparrowXPCHelper`）
+  - App/可执行文件：`EavesSparrow.app`；Xcode 工程 `EavesSparrow.xcodeproj`；scheme/target `eavesparrow`；源码目录 `EavesSparrow/`
+  - 数据目录 `~/Library/Application Support/EavesSparrow/`、日志 `EavesSparrowCast.log`、LaunchAgent `com.zliz.eavesparrow.login`
+  - 发布资产名 `EavesSparrow-<版本>.zip`；私钥 `~/.config/eavesparrow/sparkle_private_key`；打包目录 `~/dev/eavesparrow-release`
+  - 调试环境变量前缀 `YANQUE_*` → `EAVESSPARROW_*`
+- 新增 `BrandMigration.swift`：新版本首次启动自动把旧 `Application Support/Yanque` 移到 `…/EavesSparrow`、旧偏好域 `com.zliz.yanque` 的键拷到新域、旧 LaunchAgent 移到新 label（实测：目录搬迁 + 26/31 个偏好键迁移成功，live.m3u8 等投屏数据完好）
+- 移除「跳板仓库 zlizpro/yanque」同步（sparkle_appcast.py / release.sh / README），项目已不再需要旧 feed 地址
+- 注意：bundle id 变了 → 系统权限（相机/日历/提醒/辅助功能/本地网络/通知）需要重新授权一次；旧版 0.1.15 无法通过 Sparkle 自动升到 0.2.0（身份不同），需手动下载安装一次
+- 版本 0.2.0 / build 17
+
 ## v0.1.15（2026-12-21 修应用中心中文字名不生效的根因）
-- 根因：Spotlight 的 Application importer 只有在「基础 CFBundleDisplayName == App 文件名（Yanque）」时才采信各语言 InfoPlist.strings 的本地化名；之前 CFBundleDisplayName 直接写成「檐雀」≠ 文件名 Yanque → 本地化名整体被忽略，只显示 Yanque
-- 改法：基础 `INFOPLIST_KEY_CFBundleDisplayName = Yanque`（en 显示名由 en.lproj 给 Eaves Sparrow，zh-Hans 由 zh-Hans.lproj 给 檐雀），配合 0.1.14 的 LSHasLocalizedDisplayName + CFBundleLocalizations
-- 实测：mdimport -t 输出 kMDItemDisplayName = {""=Yanque, en="Eaves Sparrow", zh-Hans="檐雀"} ✓
+- 根因：Spotlight 的 Application importer 只有在「基础 CFBundleDisplayName == App 文件名（EavesSparrow）」时才采信各语言 InfoPlist.strings 的本地化名；之前 CFBundleDisplayName 直接写成「檐雀」≠ 文件名 EavesSparrow → 本地化名整体被忽略，只显示 EavesSparrow
+- 改法：基础 `INFOPLIST_KEY_CFBundleDisplayName = EavesSparrow`（en 显示名由 en.lproj 给 Eaves Sparrow，zh-Hans 由 zh-Hans.lproj 给 檐雀），配合 0.1.14 的 LSHasLocalizedDisplayName + CFBundleLocalizations
+- 实测：mdimport -t 输出 kMDItemDisplayName = {""=EavesSparrow, en="Eaves Sparrow", zh-Hans="檐雀"} ✓
 - 版本 0.1.15 / build 16
 
 ## v0.1.14（2026-12-21 应用中心/Spotlight 显示中文名）
-- Info.plist 补 `LSHasLocalizedDisplayName = true` 与 `CFBundleLocalizations`（同幕演/幕投的配置），让系统应用列表/Spotlight 用 zh-Hans 的 `檐雀` 名字而不是 `Yanque`
+- Info.plist 补 `LSHasLocalizedDisplayName = true` 与 `CFBundleLocalizations`（同幕演/幕投的配置），让系统应用列表/Spotlight 用 zh-Hans 的 `檐雀` 名字而不是 `EavesSparrow`
 - 版本 0.1.14 / build 15
 
 ## v0.1.13（2026-12-21 歌词自动执行勾选项）
@@ -33,7 +45,7 @@
 
 ## v0.1.11（2026-12-21 修复「登录时启动」）
 - 设置 → 通用 → 登录时启动：不再用 LaunchAtLogin 包（SMAppService 注册失败时静默吞错）
-- 新的 LaunchAtLoginManager：先试 SMAppService.mainApp.register()，失败（ad-hoc 签名被系统拒绝）则写 ~/Library/LaunchAgents/com.zliz.yanque.login.plist（/usr/bin/open -g -a <App>，RunAtLoad）
+- 新的 LaunchAtLoginManager：先试 SMAppService.mainApp.register()，失败（ad-hoc 签名被系统拒绝）则写 ~/Library/LaunchAgents/com.zliz.eavesparrow.login.plist（/usr/bin/open -g -a <App>，RunAtLoad）
 - 开关状态按「SMAppService 已启用 或 LaunchAgent 文件存在」读取；失败会弹提示并写日志
 - 版本 0.1.11 / build 12
 
@@ -55,7 +67,7 @@
 
 ## v0.1.7（2026-12-21 通知点击打开对应功能）
 - 设置 UNUserNotificationCenter delegate（之前没设：点击通知只激活 App、不会跳转）
-- 通知带 `yanqueTarget`：收到文件（网页/手机/LocalSend）→ 刘海「文件架」tab；消息/已发送文件 → 消息窗口；投屏相关（引擎错误/端口切换/启动失败/无 Cast 接收器/测试通知）→ 刘海「投屏」面板
+- 通知带 `eavesparrowTarget`：收到文件（网页/手机/LocalSend）→ 刘海「文件架」tab；消息/已发送文件 → 消息窗口；投屏相关（引擎错误/端口切换/启动失败/无 Cast 接收器/测试通知）→ 刘海「投屏」面板
 - 点击通知会激活 App、打开刘海并 3 秒后自动收起
 - 版本 0.1.7 / build 8
 
@@ -70,7 +82,7 @@
 
 ## v0.1.4（2026-12-21 迎新页品牌收尾）
 - 迎新页（Welcome）图标 `logo2` 从 13:30 的草稿换成正式 App 图标（与 AppIcon 一致）
-- 迎新页底部 TheBoringTeam 签名图（改名后仍沿用旧图的 `yanque.imageset`）删除，改为文字「檐雀 · Eaves Sparrow」
+- 迎新页底部 TheBoringTeam 签名图（改名后仍沿用旧图的 `eavesparrow.imageset`）删除，改为文字「檐雀 · Eaves Sparrow」
 - 版本 0.1.4 / build 5（含 0.1.3 的 Hardened Runtime / LuaJIT 崩溃修复）
 
 ## v0.1.3（2026-12-21 修复 Release 版启动崩溃）
@@ -101,17 +113,17 @@
 - 低优先：桌面歌词 TimelineView 无内容时暂停；歌词磁盘缓存 500 条 LRU 裁剪；剪贴板上限调小即时裁剪；ID3 unsynchronised tag 拒绝改写（不损坏文件）；快捷输入小窗聚焦重试 4 次且已聚焦/失焦即停；`sparkle_appcast.py` 转义 `]]>`；`L.t()` 改为优先跟随主 App 语言设置
 
 ## v0.1.0（2026-12-21 首个公开版）
-- 发布到 GitHub：`zlizpro/eaves-sparrow`（公开仓库，GPL-3.0 衍生）；Release `v0.1.0` 附 `Yanque-0.1.0.zip`（Release 构建，ad-hoc 签名，未公证 → 首次打开需右键「打开」或 `xattr -dr com.apple.quarantine`）
+- 发布到 GitHub：`zlizpro/eaves-sparrow`（公开仓库，GPL-3.0 衍生）；Release `v0.1.0` 附 `EavesSparrow-0.1.0.zip`（Release 构建，ad-hoc 签名，未公证 → 首次打开需右键「打开」或 `xattr -dr com.apple.quarantine`）
 - Sparkle 更新 feed 上线：`https://zlizpro.github.io/eaves-sparrow/appcast.xml`（GitHub Pages，`.github/workflows/static.yml` 从 `updater/` 部署，Pages build_type=workflow）；EdDSA 签名（自有密钥对）
 - 版本号：`MARKETING_VERSION 0.1.0` / `CURRENT_PROJECT_VERSION 1`（此前沿用上游 2.7.3/271）
 - README 更新：功能清单补全（桌面歌词/歌词导出/剪贴板/待办/记事/投屏/互传/权限中心/手势/自动更新）、安装与常见问题、发布构建流程
 
 ## 2026-12-21 基线 + 檐雀化
 
-### 品牌（Boring Notch → 檐雀/Yanque）
-- 产品名 / 显示名 / Bundle ID 全面替换：`Yanque.app`，显示名「檐雀」，Bundle ID `com.zliz.yanque`（XPC helper：`com.zliz.yanque.YanqueXPCHelper`，服务名同步）
-- 目标 / 模块 / 目录 / 类名：`boringNotch`→`yanque`，`BoringNotchXPCHelper`→`YanqueXPCHelper`，`Boring*` 类 → `Yanque*`
-- 工程改名 `Yanque.xcodeproj`（scheme：yanque / YanqueXPCHelper）
+### 品牌（Boring Notch → 檐雀/EavesSparrow）
+- 产品名 / 显示名 / Bundle ID 全面替换：`EavesSparrow.app`，显示名「檐雀」，Bundle ID `com.zliz.eavesparrow`（XPC helper：`com.zliz.eavesparrow.EavesSparrowXPCHelper`，服务名同步）
+- 目标 / 模块 / 目录 / 类名：`boringNotch`→`eavesparrow`，`BoringNotchXPCHelper`→`EavesSparrowXPCHelper`，`Boring*` 类 → `EavesSparrow*`
+- 工程改名 `EavesSparrow.xcodeproj`（scheme：eavesparrow / EavesSparrowXPCHelper）
 - UI 文案：欢迎页 / 权限引导 / 设置窗标题 / 菜单 → 檐雀；releaseName 代号 "檐雀 🐦"
 - Sparkle 更新源切走：SUFeedURL → `https://zlizpro.github.io/eaves-sparrow/appcast.xml`（appcast 置空，自有更新历史从 0 开始；SUPublicEDKey 待 P3 发布时换自有 EdDSA 密钥对）
 - 文档重写：README / CONTRIBUTING / SECURITY；新增 THIRD-PARTY.md（GPL-3.0 + MPL-2.0 组合说明）
@@ -131,11 +143,11 @@
 - Vendored **LyricsKit v0.11.3**（MPL-2.0）到 `Vendor/LyricsKit`（改动见 `Vendor/LyricsKit/PATCHES.md`：全局 `Regex(...)` → `try! Regex(...)`，适配 Swift 6 工具链；不改其他逻辑）
 - provider 存活实测：**netease ✅ / qq ✅ / kugou ✅**（中文歌好）、**gecimi ❌ / syair ❌**（已停用不接）
 - `managers/LyricsManager.swift`：多 provider 并行搜索（2.5s 窗口）→ 选歌优先 `isMatched()`（歌名+歌手匹配），否则 quality ≥ 0.65（NaN 记 0）→ 无结果走 **lrclib.net** 兜底（`/api/search`，取时长最接近的 syncedLyrics）→ LRC 解析（`Lyrics(_:)`）+ 内存缓存（100 条）
-- DEBUG 探针：`YANQUE_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
+- DEBUG 探针：`EAVESSPARROW_LYRICS_PROBE="[lrclib:]歌名|歌手|时长秒"` 直接运行 App 可执行文件，打印解析行后退出
 - 实测：晴天/周杰伦→kugou 52 行；Shape of You/Ed Sheeran→netease 135 行；不存在的歌→NONE（不错配）；lrclib 路径→Tranquilize 51 行
 
 ### Stage 3.5 / F2 幕投融合 期 2（2026-12-21）
-- **数据完全独立**：全局把 `Library/Application Support/MacastNext` 改为 `Library/Application Support/Yanque/Cast`（21 处：AudioCache / CastService workDir / AppModel messages / LibMPVEngine watch_later / LivePlaylist / PhotoCache / NVADanmaku / UserScripts / WebAdmin / AirPlayService）
+- **数据完全独立**：全局把 `Library/Application Support/MacastNext` 改为 `Library/Application Support/EavesSparrow/Cast`（21 处：AudioCache / CastService workDir / AppModel messages / LibMPVEngine watch_later / LivePlaylist / PhotoCache / NVADanmaku / UserScripts / WebAdmin / AirPlayService）
 - 关闭幕投仓库自动更新检查：`autoCheckUpdate` 默认 false
 - **CLI 无头**：`--cli`/`--headless` → `CLIRunner.run()`；`--version` 打印 檐雀 版本
 - **Google Cast 打包**：`Vendor/CastResources/bin/cast-receiver`（17M）+ pbxproj 新增 Run Script 阶段「Copy Cast resources」（→ `Contents/Resources/bin/cast-receiver`，如 `Vendor/CastResources/Frameworks` 有 dylib 也拷 Frameworks）；`ENABLE_USER_SCRIPT_SANDBOXING` YES→NO（脚本写 build 产物被沙盒拦）
@@ -146,7 +158,7 @@
 - **设置页补齐**（F2 收尾）：投屏设置页现有 投屏接收（开关/设备名/端口/地址/启动后自动接收）· 文件传送（LocalSend）· 协议（Google Cast/NVA）· 播放（播放器选择 内嵌MPV/外部mpv/IINA/浏览器、窗口大小 小/标准/大、窗口位置 5 档、默认音量滑块、图片轮播间隔、窗口置顶、硬解）· 直播频道 M3U8（频道点播 + TextEditor 编辑 + 保存）· 高级（HTTP 端口应用、打开配置文件夹、打开网页设置、打开消息窗口）；菜单栏菜单加「投屏接收」开关；新增 30 条 zh-Hans
 - 未做：T1 扫码网页传 与 幕投 `/files` 网页上传合并；libmpv dylib 闭包打包进 app（dev 仍走 /opt/homebrew/lib）；照片/音频/直播/NVA 真机验证
 ### 2026-12-21 方案 A：刘海「投屏」tab（幕投界面进灵动岛）
-- 新增 `yanque/Cast/CastPanelView.swift`（640×146 横排）：状态行（状态点·设备名·正在接收投屏·地址·停止/开始投屏）→ 左「正在播放」卡片（标题 / 来源·状态 / 进度条+时间 或 照片 ◀上一张·下一张▶·轮播 + 计数 / 播放·暂停 + 停止；空闲时显示「等待投屏… 在手机投屏列表里选择 檐雀」）→ 右「快捷设置」列（接收协议 8 组合下拉 / 文件传送开关 / 播放器下拉 / 直播频道下拉 / 消息·发文件 打开窗口…）
+- 新增 `eavesparrow/Cast/CastPanelView.swift`（640×146 横排）：状态行（状态点·设备名·正在接收投屏·地址·停止/开始投屏）→ 左「正在播放」卡片（标题 / 来源·状态 / 进度条+时间 或 照片 ◀上一张·下一张▶·轮播 + 计数 / 播放·暂停 + 停止；空闲时显示「等待投屏… 在手机投屏列表里选择 檐雀」）→ 右「快捷设置」列（接收协议 8 组合下拉 / 文件传送开关 / 播放器下拉 / 直播频道下拉 / 消息·发文件 打开窗口…）
 - tab 栏第 6 个 tab `tv`「投屏」（NotchViews.cast；TabSelectionView tabs；ContentView switch）
 - pbxproj：CastPanelView.swift 入 Cast group + Sources（FA70…1051/2051）
 - 实测：AX 确认 6 tab + 投屏面板全部元素；DLNA 播放状态卡片显示「檐雀 / 来自 DLNA · 127.0.0.1 · 已暂停 / 0:00:05 / 0:00:30 / 播放·停止」；空闲态「等待投屏…」
@@ -161,17 +173,17 @@
 - 反馈修正（哥 16:27）：消息窗口设备下拉显示「幕投(i MacBook Pro)」→ 那是**同一台 Mac 上仍在运行的幕投 App**（独立 LocalSend 实例、指纹不同没被自过滤）→ `AppModel` 的 `onDevicesChanged` 过滤掉 ip ∈ 本机网卡地址（getIPv4Interfaces(includeTunnels: true) + 127.0.0.1/::1）的对端；实测列表只剩另一台机器 幕投(Mac mini)@192.168.0.100
 
 ### 2026-12-21 幕投融入收尾（按顺序清掉）
-- **A 品牌 + 死代码（98ab46a）**：WebAdmin 页面（/ 高级设置、/files 上传页）、通知文案、WebAdmin pluginInfo author、UPnP serverHeader（MacastNext/0.3→Yanque/1.0）、LocalSend serverHeader、日志（MacastNext started→Yanque cast started，保留 `started http=` 片段）全部改 檐雀/Yanque；设置页协议 footer 去掉 UxPlay 说明。**删除 AirPlayService.swift**（含 pbxproj 引用）+ AirPlay 相关：AppModel airplayRunning/uxplay*/setAirPlay/startAirPlayIfNeeded/installUxPlay/AirPlay audio watch（UxPlay -md/-ca 轮询）/update check（autoCheckUpdate 调用、checkForUpdates、updateStatus 等）/AudioWindow 的 AirPlay 分支/SettingsStore.airplayEnabled；**删除 Migration.swift（LegacyMigration）**。坑：pbxproj 按 `Migration.swift` 子串删行会连 SandboxMigration.swift 一起删 → 恢复时注意它属于 helpers 组（不是 Cast 组）。
-- **B 网页上传合并（b1dd1c5）**：投屏端口 `/files` 改返回 T1 扫码网页传的同一页面（TransferWebPage.html「檐雀 · 传到这台 Mac」）；Router 新增免 token 接口 `POST /api/upload`（→ FileInbox）、`GET /api/files`（收件箱当天文件 JSON，id=文件名）、`GET /api/download/<id>`、`GET /api/ping`；互传设置页新增「固定上传页（免扫码）」行（`http://<ip>:<castPort>/files` + 复制）。实测：upload 200 → 文件落 `Yanque/Inbox/<date>/`、files 列出、download 取回一致。
+- **A 品牌 + 死代码（98ab46a）**：WebAdmin 页面（/ 高级设置、/files 上传页）、通知文案、WebAdmin pluginInfo author、UPnP serverHeader（MacastNext/0.3→EavesSparrow/1.0）、LocalSend serverHeader、日志（MacastNext started→EavesSparrow cast started，保留 `started http=` 片段）全部改 檐雀/EavesSparrow；设置页协议 footer 去掉 UxPlay 说明。**删除 AirPlayService.swift**（含 pbxproj 引用）+ AirPlay 相关：AppModel airplayRunning/uxplay*/setAirPlay/startAirPlayIfNeeded/installUxPlay/AirPlay audio watch（UxPlay -md/-ca 轮询）/update check（autoCheckUpdate 调用、checkForUpdates、updateStatus 等）/AudioWindow 的 AirPlay 分支/SettingsStore.airplayEnabled；**删除 Migration.swift（LegacyMigration）**。坑：pbxproj 按 `Migration.swift` 子串删行会连 SandboxMigration.swift 一起删 → 恢复时注意它属于 helpers 组（不是 Cast 组）。
+- **B 网页上传合并（b1dd1c5）**：投屏端口 `/files` 改返回 T1 扫码网页传的同一页面（TransferWebPage.html「檐雀 · 传到这台 Mac」）；Router 新增免 token 接口 `POST /api/upload`（→ FileInbox）、`GET /api/files`（收件箱当天文件 JSON，id=文件名）、`GET /api/download/<id>`、`GET /api/ping`；互传设置页新增「固定上传页（免扫码）」行（`http://<ip>:<castPort>/files` + 复制）。实测：upload 200 → 文件落 `EavesSparrow/Inbox/<date>/`、files 列出、download 取回一致。
 - **C 设置补全（760bf9c）**：投屏设置页新增 强制独显（forceDedicatedGPU）/ 浏览器打开自动复制链接（webAutoCopy）/ 外部 mpv 路径（mpvPath）/ 网络接口 SSDP 区块（blockedInterfaces、additionalInterfaces，逗号分隔 + 应用）；AppModel 新增 `setInterfaceFilters(blocked:additional:)`。AX 实测新控件出现。
-- **D libmpv 打包（03d7334）**：`Vendor/CastResources/Frameworks/` 放 50 个 dylib 闭包（取自幕投 app 已改好 @loader_path 的 Frameworks，63M）；RunScript 阶段拷到 `Contents/Frameworks` 并 `install_name_tool -change <原路径> @rpath/libmpv.2.dylib`（同时处理 Debug 的 `Yanque.debug.dylib`）；rpath `@executable_path/../Frameworks` 已在 LD_RUNPATH_SEARCH_PATHS。验证：otool 显示 @rpath/libmpv.2.dylib；重启后 `libmpv initialized (client api 2.6)`；lsof 显示从 `.app/Contents/Frameworks/libmpv.2.dylib` 加载。
+- **D libmpv 打包（03d7334）**：`Vendor/CastResources/Frameworks/` 放 50 个 dylib 闭包（取自幕投 app 已改好 @loader_path 的 Frameworks，63M）；RunScript 阶段拷到 `Contents/Frameworks` 并 `install_name_tool -change <原路径> @rpath/libmpv.2.dylib`（同时处理 Debug 的 `EavesSparrow.debug.dylib`）；rpath `@executable_path/../Frameworks` 已在 LD_RUNPATH_SEARCH_PATHS。验证：otool 显示 @rpath/libmpv.2.dylib；重启后 `libmpv initialized (client api 2.6)`；lsof 显示从 `.app/Contents/Frameworks/libmpv.2.dylib` 加载。
 - 余下仅有真机验证项（Google Cast 真机投 / NVA 真机 / 照片·音频·直播真机 / LocalSend 手机→檐雀 / 网页 /files 浏览器看）+ Developer ID 签名/公证（要发版才做）
 - 反馈（哥 16:35 验证通过）：文件架右上角三个胶囊顺序改为 **文件快传 · 互传 · 消息**（消息放互传后面）
 - 反馈（哥 16:38）：投屏设置的播放器窗口设置没对齐幕投 → 窗口大小补全 5 档并带尺寸标注：小 (640×360) / 标准 (960×540) / 大 (1280×720) / 自动 (屏幕 90%) / 全屏（之前只有 small/standard/large 3 档，缺 auto 与 fullscreen）
 - 反馈（哥 16:40）：取消音频投播的独立弹窗（灵动岛主页已显示）→ 删 `AudioWindow.swift`（pbxproj 同步），AppModel setAudioMode/endAudio 不再调 AudioWindowController；`CastHomePlayerView` 在 `audioMode` 时补上「上一首 / 下一首」按钮（audioPrevious/audioNextTrack + audioHasPrev/Next 禁用态）。实测 DLNA 投 mp3：audio mode → on、无弹窗（仅刘海窗+桌面歌词窗）、主页显示 音频/正在播放/来自 DLNA/进度/上一首·暂停·下一首·停止 ✓
 - 反馈（哥 16:46）：开启日历后主页内容乱了（标题压到 ❤️ 上）→ 日历或摄像头显示时隐藏两端槽位（只留 ⏮ ⏸ ⏭），`slotAreaWidth` 改为按实际槽位动态计算（播放 40 / 音量 80 / 其余 30 + 6 间距），标题 Marquee 最小宽 120→60。实测开日历后 AX 按钮 = 后退/暂停/前进（3 个），标题不再重叠
 - 反馈（哥 16:51）：去掉灵动岛主页歌词，改为竖排三段：**最上歌名+歌手 → 中间一行播放按钮（居中）→ 最下进度条+时间**；删 `NotchLyricsView.swift`（pbxproj 同步），歌词只在桌面逐行歌词窗显示；「日历/摄像头时隐藏两端槽位」改回仅日历+摄像头同时开才隐藏（新布局里按钮行独占整行，日历不再挤），设置里「启用歌词」toggle 从媒体页移除、歌词页改名 Enable lyrics/启用歌词（仍控制歌词抓取供桌面歌词窗）
-- **F3 回归（2026-12-21 18:47）**：自动化检查全过 —— app 运行 ✓ / cast-receiver started + 8009 监听 ✓ / ⌘⇧I 开刘海 + tab 栏 ✓ / 文件架(文件快传) ✓ / 剪贴板(剪贴板历史) ✓ / 待办 ✓ / 记事 ✓ / 投屏面板(接收协议) ✓ / 主页(12月) ✓ / 设置窗口(700 宽) ✓ / pbcopy → Clipboard/items.json 捕获 ✓。Release 构建成功，`Yanque.app` 109M（Frameworks 70M · Resources 20M 含 bin/cast-receiver 17M · MacOS 19M）
+- **F3 回归（2026-12-21 18:47）**：自动化检查全过 —— app 运行 ✓ / cast-receiver started + 8009 监听 ✓ / ⌘⇧I 开刘海 + tab 栏 ✓ / 文件架(文件快传) ✓ / 剪贴板(剪贴板历史) ✓ / 待办 ✓ / 记事 ✓ / 投屏面板(接收协议) ✓ / 主页(12月) ✓ / 设置窗口(700 宽) ✓ / pbcopy → Clipboard/items.json 捕获 ✓。Release 构建成功，`EavesSparrow.app` 109M（Frameworks 70M · Resources 20M 含 bin/cast-receiver 17M · MacOS 19M）
 - **手势控制 Beta 完善：横向手势（2026-12-21 19:10）**：
   - `Constants.swift` 新增 `gestureTabSwitchEnabled`、`gestureMediaSwipeEnabled`（默认 true）
   - `ContentView.swift`：展开态左右两指滑 → 在 5 个 tab 间循环切换（主页/文件架/剪贴板/待办/笔记；在投屏面板时前进→主页、后退→笔记）；收起态左右两指滑 → 上一首/下一首（`musicManager.nextTrack/previousTrack`，空闲时不动作）；阈值 `max(40, gestureSensitivity*0.5)`，一次手势只触发一次（`horizontalFired`），带触感反馈
@@ -189,22 +201,22 @@
   - `NotesSettings`：同步到备忘录开关（`notesSyncToNotesApp` → QuickNoteStore.add/retryUnsynced 尊重它，NotesView 显示「仅本地保存」+ internaldrive 图标）、备忘录文件夹名（`notesFolderName` → AppleScript 用该文件夹）、未同步计数+重试、已存记事数、打开备忘录、打开本地存储
   - 新增 44 条 zh-Hans 文案
   - 实测：设置窗侧栏 剪贴板 / 待办 / 笔记 三页 AX 全部控件命中 ✓
-- - **歌词导出 A：旁挂 .lrc（2026-12-21 19:20）**：新增 `yanque/managers/LyricsExport.swift`（LyricsExporter）+ `AudioTagWriter.swift`（pbxproj 已加）。
+- - **歌词导出 A：旁挂 .lrc（2026-12-21 19:20）**：新增 `eavesparrow/managers/LyricsExport.swift`（LyricsExporter）+ `AudioTagWriter.swift`（pbxproj 已加）。
   - 文本 = `Lyrics.description`（idTags + `[tr]` 译文附件行，可被 LyricsKit 原样读回）
   - 入口：桌面歌词窗右键菜单（保存歌词为 .lrc… / 保存到本地歌词文件夹 / 写入音乐文件）、菜单栏「歌词」子菜单、设置→歌词→Export lyrics（自动保存开关 + 保存按钮）
   - 自动保存：`lyricsAutoSaveToLocalFolder`（默认关）→ finish() 拿到歌词后静默写入本地 LRC 文件夹（同名已存在不覆盖）
-  - 实测：in-app 书签 + autoSave → `/private/tmp/yanque_lrc/Lemon - 米津玄師.lrc` 4340 字节（含 `[00:00.851][tr]如果…` 译文行、[ti]/[ar] 等 idTags ✓）
-- **歌词导出 B：写入音频文件标签（2026-12-21 19:20）**：`AudioTagWriter.embedLyrics`（纯 Foundation）MP3=ID3v2.4 USLT(UTF-8)、M4A/MP4=moov.udta.meta.ilst.©lyr、FLAC=VORBIS_COMMENT LYRICS=；先备份到 `~/Library/Application Support/Yanque/Backups/<name>-<ts>.<ext>.bak`；当前曲目 = Music.app AppleScript `location of current track`（仅本地文件），拿不到则弹 NSOpenPanel 选 mp3/m4a/flac。实测（ffmpeg 生成的 3 种格式 + v2.3 mp3）：ffprobe 均读出歌词原文、title/artist 保留、`ffmpeg -f null -` 解码无错、时长不变；重复写入只替换不叠加 ✓
-- - **设置 → 权限中心 + 一键开启（2026-12-21 19:05）**：新增 `yanque/managers/PermissionsCenter.swift`（pbxproj 四件套）；侧栏「权限」（lock.shield）→ 7 项状态列表（相机/日历/提醒事项/通知/本地网络/自动化/辅助功能）+ 状态胶囊 + 逐项按钮；顶部「一键开启」：
+  - 实测：in-app 书签 + autoSave → `/private/tmp/eavesparrow_lrc/Lemon - 米津玄師.lrc` 4340 字节（含 `[00:00.851][tr]如果…` 译文行、[ti]/[ar] 等 idTags ✓）
+- **歌词导出 B：写入音频文件标签（2026-12-21 19:20）**：`AudioTagWriter.embedLyrics`（纯 Foundation）MP3=ID3v2.4 USLT(UTF-8)、M4A/MP4=moov.udta.meta.ilst.©lyr、FLAC=VORBIS_COMMENT LYRICS=；先备份到 `~/Library/Application Support/EavesSparrow/Backups/<name>-<ts>.<ext>.bak`；当前曲目 = Music.app AppleScript `location of current track`（仅本地文件），拿不到则弹 NSOpenPanel 选 mp3/m4a/flac。实测（ffmpeg 生成的 3 种格式 + v2.3 mp3）：ffprobe 均读出歌词原文、title/artist 保留、`ffmpeg -f null -` 解码无错、时长不变；重复写入只替换不叠加 ✓
+- - **设置 → 权限中心 + 一键开启（2026-12-21 19:05）**：新增 `eavesparrow/managers/PermissionsCenter.swift`（pbxproj 四件套）；侧栏「权限」（lock.shield）→ 7 项状态列表（相机/日历/提醒事项/通知/本地网络/自动化/辅助功能）+ 状态胶囊 + 逐项按钮；顶部「一键开启」：
   - 可弹框的（相机/日历/提醒/通知）依次 `requestAccess`/`requestFullAccess*`/`requestAuthorization`，仅对 notDetermined 触发；辅助功能走 XPCHelperClient 系统引导+跳设置；本地网络/自动化用 `x-apple.systempreferences:…?Privacy_LocalNetwork/Privacy_Automation` 深链
-  - 实测：页面 7 项渲染正确（UI 为中文；相机未授权/日历+提醒+通知+辅助功能已授权/本地网络+自动化「系统按需询问」）；点「一键开启」弹出系统相机授权框（410×326 UserNotificationCenter 窗）✓；测试点了「不允许」→ 相机变已拒绝（已 `tccutil reset Camera com.zliz.yanque`，但状态仍显示已拒绝，需系统设置里手开）
+  - 实测：页面 7 项渲染正确（UI 为中文；相机未授权/日历+提醒+通知+辅助功能已授权/本地网络+自动化「系统按需询问」）；点「一键开启」弹出系统相机授权框（410×326 UserNotificationCenter 窗）✓；测试点了「不允许」→ 相机变已拒绝（已 `tccutil reset Camera com.zliz.eavesparrow`，但状态仍显示已拒绝，需系统设置里手开）
 - - **歌词三项（LyricsX 差距补齐）**：
   - 歌词偏移：`Defaults.lyricsOffsetMs`（±5000ms，步进 50），桌面歌词渲染 elapsed 加 offset；设置→歌词 Stepper + 重置
   - 翻译/双语行：`line.attachments.translation()`（LyricsKit 已带，NetEase/QQ/Kugou 解析），设置 Toggle「Show translation line」，桌面歌词当前行下方小一号显示译文
   - 桌面歌词外观：字体族 Picker（System/Rounded/Serif/Monospaced/Kaiti）、ColorPicker 文字色（hex 存 Defaults；自定义色优先于专辑取色）、描边开关（4 向 1px 黑阴影）、不透明度滑块（0.3–1.0）、背景胶囊开关；窗口 collectionBehavior 加 `.fullScreenAuxiliary`（全屏 App 也能显示），窗口高 110→150
   - 实测（DEMO 播放 Lemon/米津玄師，netease）：`[lyrics] loaded source=netease lines=46 withTranslation=42`；桌面歌词窗截图 3 条文字带（当前行/翻译/下一行），自定义色 #FFD54A 生效（max rgb 241,208,97）
 - **Sparkle appcast 脚手架**：
-  - 生成檐雀自有 EdDSA 密钥对（Sparkle `generate_keys`）→ 公钥 `v/3UwrSomZ6tNh1oxpwf4zN/QEVNCHF0sqTNlM4iBGU=` 写入 `yanque/Info.plist` SUPublicEDKey（替换掉 Boring Notch 的旧 key）；私钥存登录钥匙串 + 备份 `~/.config/yanque/sparkle_private_key`（600）
+  - 生成檐雀自有 EdDSA 密钥对（Sparkle `generate_keys`）→ 公钥 `v/3UwrSomZ6tNh1oxpwf4zN/QEVNCHF0sqTNlM4iBGU=` 写入 `eavesparrow/Info.plist` SUPublicEDKey（替换掉 Boring Notch 的旧 key）；私钥存登录钥匙串 + 备份 `~/.config/eavesparrow/sparkle_private_key`（600）
   - `Scripts/sparkle_appcast.py`：调用 Sparkle `sign_update` 生成 edSignature/length，把 `<item>` 插入 `updater/appcast.xml`（同版本可重发），支持 `--dry-run` / `--key-file` / `--notes-url`
   - 实测：测试 zip 签名 → 写入 appcast → `sign_update --verify` 通过；无 key 文件时走钥匙串同样签名成功
   - 发布步骤（待发版）：Release 构建 → 打 zip → GitHub Release 上传 → 跑脚本生成 appcast item → 把 updater/appcast.xml 发布到 https://zlizpro.github.io/eaves-sparrow/appcast.xml（GitHub Pages）
@@ -214,31 +226,31 @@
   - 快捷键：记事 **⌘⇧N**（已有，直接弹记事小窗）、新增待办 **⌘⇧T**（`ShortcutConstants.quickTodo` → 弹待办小窗）；`QuickInputWindowController.show(kind:onSubmit:)` 回调签名改为 `(String, Date?) -> Void`
   - 实测（自动化点击输入框后）：⌘⇧T → 窗口 460×210 → 输入「小窗提醒测试」→ 点 chip「明天 9:00」→ 保存 → `[todo] added title=小窗提醒测试 due=2026-12-22 01:00 UTC`（明天 9:00 CST）✓ 窗口自动关；⌘⇧N → 460×138 记事窗 ✓
   - 备注：此环境下「小窗弹出即自动聚焦输入」不稳定（键盘事件到达 App/window/firstResponder 均正确但文字不进入），点一下输入框后输入/回车/Esc 全部正常 —— 真实使用若未自动聚焦请点一下输入框
-- 反馈（哥 17:18）：新建待办/记事改为弹出小窗口输入 → 新增 `yanque/managers/QuickInputWindow.swift`（pbxproj FA90…1007）：`QuickInputWindowController.shared.show(kind:.todo/.note, onSubmit:)` 在刘海下方居中弹 440×138 浮动小窗（borderless nonactivating panel，深色圆角卡片、图标+标题、TextField、保存/取消按钮、回车保存 Esc 取消、可拖动）；自动聚焦：`panel.makeFirstResponder(NSTextField)`（SwiftUI FocusState 在这个面板里不接键盘，且 SwiftUI 后续会抢回焦点 → 以 0.1s 间隔重试 ~0.8s，判 success 看 firstResponder 是 tf 的 field editor）；`TodoView`/`NotesView` 的行内输入框 → 「＋ 新建待办… / 写一条记事…」按钮弹窗；⌘⇧N 直接弹记事小窗。实测：点新建待办→弹窗→直接打字→回车 `[todo] added title=浮窗待办测试 due=2026-12-22 01:00 UTC` ✓ 窗口自动关；⌘⇧N→弹记事窗→打字→回车 `[notes] added synced=1` ✓；Esc 取消关闭 ✓（截图 quick_note.jpg）
-- 反馈（哥 17:16）：新建待办/新建记事输入框没法用 → 根因：刘海窗口（`YanqueSkyLightWindow` / `YanqueWindow`）`canBecomeKey = false`，非 key 窗口里 SwiftUI TextField 拿不到键盘焦点。改 `canBecomeKey = true`。实测：点击 TextField → AX focused=true，CGEvent 输入文字进入；回车 → 待办 `[todo] added title=测试新建待办 due=2026-12-22 01:00 UTC` ✓、记事 `[notes] added synced=1` ✓，输入框清空（测试数据已清）
+- 反馈（哥 17:18）：新建待办/记事改为弹出小窗口输入 → 新增 `eavesparrow/managers/QuickInputWindow.swift`（pbxproj FA90…1007）：`QuickInputWindowController.shared.show(kind:.todo/.note, onSubmit:)` 在刘海下方居中弹 440×138 浮动小窗（borderless nonactivating panel，深色圆角卡片、图标+标题、TextField、保存/取消按钮、回车保存 Esc 取消、可拖动）；自动聚焦：`panel.makeFirstResponder(NSTextField)`（SwiftUI FocusState 在这个面板里不接键盘，且 SwiftUI 后续会抢回焦点 → 以 0.1s 间隔重试 ~0.8s，判 success 看 firstResponder 是 tf 的 field editor）；`TodoView`/`NotesView` 的行内输入框 → 「＋ 新建待办… / 写一条记事…」按钮弹窗；⌘⇧N 直接弹记事小窗。实测：点新建待办→弹窗→直接打字→回车 `[todo] added title=浮窗待办测试 due=2026-12-22 01:00 UTC` ✓ 窗口自动关；⌘⇧N→弹记事窗→打字→回车 `[notes] added synced=1` ✓；Esc 取消关闭 ✓（截图 quick_note.jpg）
+- 反馈（哥 17:16）：新建待办/新建记事输入框没法用 → 根因：刘海窗口（`EavesSparrowSkyLightWindow` / `EavesSparrowWindow`）`canBecomeKey = false`，非 key 窗口里 SwiftUI TextField 拿不到键盘焦点。改 `canBecomeKey = true`。实测：点击 TextField → AX focused=true，CGEvent 输入文字进入；回车 → 待办 `[todo] added title=测试新建待办 due=2026-12-22 01:00 UTC` ✓、记事 `[notes] added synced=1` ✓，输入框清空（测试数据已清）
 - 反馈（哥 17:14）：保留原版主页布局，只美化红框（待机封面）→ 撤销 `MusicIdleView`（删结构、mainContent 恢复总是 `MusicPlayerView`）；改为 `AlbumArtView` 内 `isIdle` 时用 `idleArtwork`（深灰渐变圆角方块 + music.note 音符，30pt 白 0.42，无 App 图标角标、无暗化遮罩、scale 1）替换 `defaultmusic` 心形封面；其余（歌名/歌手/5 槽按钮/进度条）保持原样。实测（音乐 paused/idle）：窗口截图左侧 180×180px 区域为 60→40 渐变 + 音符亮像素 ✓
 - 反馈（哥 17:12）：待机状态点「打开音乐」没反应 → `MusicManager.openMusicApp()` 原本 `guard let bundleID = bundleIdentifier else { return }`，而待机时 `bundleIdentifier` 是**空字符串**（非 nil）→ 查找 "" 的 App 失败直接返回。改为 nil/空串都回退 `com.apple.Music`，OpenConfiguration.activates = true，NSLog `[music] openMusicApp/Launched…`。实测：点击后 NSLog Launched com.apple.Music，窗口 z 序 音乐 出现在 访达/Hermes 之上 ✓
 - 反馈（哥 17:09）：灵动岛展开时没有紧贴屏幕边缘（顶部有空隙）→ 根因：`ContentView` 里 `mainLayout.frame(height: open ? notchSize.height : nil)` 用了默认 `.center` 对齐，内部内容高约 168pt < 190pt，上下各空 ~11pt（像素测量：黑色形状从 y≈11pt 开始，顶部 11pt 透明）。改 `.frame(height: ..., alignment: .top)`。实测：刘海窗 bounds (436,0,640,210)，黑形 opaque 从 y=0 开始 ✓ 像素级验证
 - 反馈（哥 17:08）：没播放时红框里（默认心形专辑图 + 灰控制条 0:00/0:00）太丑 → 新增 `MusicIdleView`：`NotchHomeView.mainContent` 在 `castModel.nowPlaying == nil && musicManager.isPlayerIdle` 时显示空态卡——深灰渐变圆角方块(86×86)+音符图标、标题「未在播放」、副标题「在音乐 App 里放首歌，或用手机投屏」、两个胶囊按钮「打开音乐」(openMusicApp) /「投屏」(切到投屏面板)；不再渲染 5 个灰槽位按钮和 0:00 进度条。实测 stopped 状态 AX：「未在播放」+ 两按钮可点 ✓ 截图 home_idle.jpg
-- 反馈（哥 17:06）：投屏/设置按钮没有悬停提示 + 字大一点 → 抽成共用 `HoverTipModifier` + `.hoverTip(_:fontSize:alignTrailing:)`（TabButton.swift）；字号 9.5→**12pt**、胶囊底色更实(白0.12黑底0.95白描边)带阴影、offset = fontSize+9；TabButton 改用 `.hoverTip(label)`；`YanqueHeader` 的投屏/设置按钮加 `.hoverTip(L.t("投屏","Cast")/L.t("设置","Settings"), alignTrailing: true)`（靠右边缘 trailing 对齐，提示不超出窗口）；设置按钮 `.help` 本地化。实测 diff 截图：悬停投屏/设置按钮正下方均出现提示（x… y 65..110px）✓
+- 反馈（哥 17:06）：投屏/设置按钮没有悬停提示 + 字大一点 → 抽成共用 `HoverTipModifier` + `.hoverTip(_:fontSize:alignTrailing:)`（TabButton.swift）；字号 9.5→**12pt**、胶囊底色更实(白0.12黑底0.95白描边)带阴影、offset = fontSize+9；TabButton 改用 `.hoverTip(label)`；`EavesSparrowHeader` 的投屏/设置按钮加 `.hoverTip(L.t("投屏","Cast")/L.t("设置","Settings"), alignTrailing: true)`（靠右边缘 trailing 对齐，提示不超出窗口）；设置按钮 `.help` 本地化。实测 diff 截图：悬停投屏/设置按钮正下方均出现提示（x… y 65..110px）✓
 - 反馈（哥 17:04）：灵动岛 tab 鼠标经过时显示文字提醒 → `TabButton` 加 `@State hovering` + `.onHover`，悬停时在 tab 下方浮出小胶囊文字标签（9.5pt 白字 + 黑 0.82 底 + 细白描边，offset y 16，allowsHitTesting(false)，0.12s 淡入）；`tabs` 标签本地化 L.t：主页/文件架/剪贴板/待办/笔记；去掉 `TabSelectionView` 的 `.clipShape(Capsule())` 否则浮出标签会被裁掉；保留 `.help`。实测（diff 截图）：鼠标移到待办 tab，其正下方 y≈24pt 出现新渲染区域 ✓
 - **Stage 4 / C2 增强：编辑已有待办的提醒时间**：`TodoManager.setDue(_:due:)`（写 dueDateComponents + EKAlarm，nil=清除提醒并清空 alarms）；`TodoView` 行内加 🕐 时钟按钮（无提醒显示 clock 灰色，有提醒显示 clock.badge.checkmark 强调色）→ popover：DatePicker(date+hourAndMinute) + 清除 / 取消 / 确定（⌘↩）；默认值 = 下一个整点（已过 21 点→明天 9:00）。实测：press clock → popper 显示「提醒时间/清除/取消/确定」→ 确定 setDue 写回 ✓；清除 setDue due=nil ✓（测试提醒已删）
 - **Stage 4 / C1 剪贴板增强**：`ClipboardItem.pinned`；`ClipboardMonitor.displayItems`（置顶在前）；`togglePin`；上限裁剪/清空只动非置顶；`ClipboardView` 加搜索框（按 snippet 过滤，无匹配提示）+ 行内 📌 置顶按钮（黄色 pin.fill）；新增全局快捷键 **⌘⇧V**（ShortcutConstants.clipboardHistory → 打开刘海并切到剪贴板 tab）。实测 ⌘⇧V 直接打开剪贴板、pbcopy 文本入列、AX 显示「剪贴板历史 1 剪贴板搜索测试 alpha 17:01」+ 截图 clip_v2.jpg
 - 反馈（哥 16:59）：主页日程区显示待办 + 读取系统待办 → `CalendarView` 监听 `TodoManager.shared`：今天显示「未完成 + 无日期或已到期/逾期」的待办，其它日期显示到期日=那天的待办；`EventListView` 加 `todos` 参数在日程 List 末尾渲染待办行（○ 圆圈点击完成 → todo.toggle 写回 Reminders；标题；右侧 HH:mm/明天/M/d/「待办」）；无日程但有待办时不再显示「今天无日程」占位；onAppear 时 reload TodoManager。实测主页 AX 出现 MiniCRM/售后聚合功能/报价聚合功能 等待办行 + 截图 home_todo_agenda.jpg
 - 反馈（哥 16:55）：待办要有提醒功能 + 记事同步系统应用 →
   - **待办提醒**：`TodoManager.parseDue(from:)` 解析输入里的时间（今天/明天/后天/大后天 [HH:mm]、M/d 或 M月d日 [HH:mm]、纯 HH:mm），`add()` 写入 `dueDateComponents` + `EKAlarm(absoluteDate:)` 系统通知提醒；已实测 `待办提醒测试 明天 9:00` → Reminders 显示 2026-12-22 09:00 ✓（osascript 核对）
-  - **Stage 4 / C3 快速记事**（新文件 `yanque/managers/QuickNoteStore.swift` + `NotesViews.swift`，pbxproj FA90…1005/1006）：记事存本地 `…/Yanque/Notes/notes.json`，每条通过 NSAppleScript 同步写入系统**备忘录** App 文件夹「檐雀」（时间+正文，需自动化授权；失败可「重试」）；`NotesView` 替换「笔记」tab（标题+计数+同步状态、输入回车保存、行内 ✓同步/⚠、✕）；全局快捷键 ⌘⇧N 打开刘海并切到笔记 tab；pbxproj NSAppleEventsUsageDescription 文案提到 Notes；自测钩子 `YANQUE_TODO_TEST` / `YANQUE_NOTE_TEST`。实测：`[notes] added synced=1`，osascript 核对 Notes「檐雀」夹里有该条 ✓（测试数据已清）
-- **Stage 4 / C2 待办（EventKit Reminders）**（新文件 `yanque/managers/TodoManager.swift` + `TodoViews.swift`，pbxproj FA90…1003/1004）：`TodoManager.shared`（EKEventStore：全部 reminders 排序 未完成优先→到期→优先级；toggle 勾选完成写回；add 快速添加进默认 Reminders 列表；delete 删除；.EKEventStoreChanged 自动刷新；首次进 tab requestAccessIfNeeded）；`TodoView` 替换刘海「待办」tab 占位：标题行(待办+未完成计数) + 快速添加输入框(回车添加) + 列表行(圆圈勾选/删除/标题/到期日 今天HH:mm·明天·昨天·超期橙色)；无权限时引导授权/打开系统设置。实测：读取到系统真实提醒（8 条未完成），AX 显示正常；截图 todo_tab.jpg
-- **Stage 4 / C1 剪贴板 MVP**（新文件 `yanque/managers/ClipboardMonitor.swift` + `ClipboardViews.swift`，pbxproj FA90…）：`ClipboardMonitor.shared` 0.4s 轮询 `NSPasteboard.changeCount` → 捕获 文件URL / 图片(PNG存 images/<uuid>.png) / 文本，JSON 存 `~/Library/Application Support/Yanque/Clipboard/items.json`，上限 200 条、去重上移、self-write 忽略；`ClipboardView` 替换刘海「剪贴板」tab 占位：标题行(图标+剪贴板历史+计数+清空) + 列表(20×20 缩略图/图标 · snippet · HH:mm · ✕)，点条目写回剪贴板；AppDelegate 启动 `ClipboardMonitor.shared.start()`。实测 pbcopy → items.json 有记录 → 剪贴板 tab AX 显示「剪贴板历史」「檐雀剪贴板测试 12345」+ 截图正常
+  - **Stage 4 / C3 快速记事**（新文件 `eavesparrow/managers/QuickNoteStore.swift` + `NotesViews.swift`，pbxproj FA90…1005/1006）：记事存本地 `…/EavesSparrow/Notes/notes.json`，每条通过 NSAppleScript 同步写入系统**备忘录** App 文件夹「檐雀」（时间+正文，需自动化授权；失败可「重试」）；`NotesView` 替换「笔记」tab（标题+计数+同步状态、输入回车保存、行内 ✓同步/⚠、✕）；全局快捷键 ⌘⇧N 打开刘海并切到笔记 tab；pbxproj NSAppleEventsUsageDescription 文案提到 Notes；自测钩子 `EAVESSPARROW_TODO_TEST` / `EAVESSPARROW_NOTE_TEST`。实测：`[notes] added synced=1`，osascript 核对 Notes「檐雀」夹里有该条 ✓（测试数据已清）
+- **Stage 4 / C2 待办（EventKit Reminders）**（新文件 `eavesparrow/managers/TodoManager.swift` + `TodoViews.swift`，pbxproj FA90…1003/1004）：`TodoManager.shared`（EKEventStore：全部 reminders 排序 未完成优先→到期→优先级；toggle 勾选完成写回；add 快速添加进默认 Reminders 列表；delete 删除；.EKEventStoreChanged 自动刷新；首次进 tab requestAccessIfNeeded）；`TodoView` 替换刘海「待办」tab 占位：标题行(待办+未完成计数) + 快速添加输入框(回车添加) + 列表行(圆圈勾选/删除/标题/到期日 今天HH:mm·明天·昨天·超期橙色)；无权限时引导授权/打开系统设置。实测：读取到系统真实提醒（8 条未完成），AX 显示正常；截图 todo_tab.jpg
+- **Stage 4 / C1 剪贴板 MVP**（新文件 `eavesparrow/managers/ClipboardMonitor.swift` + `ClipboardViews.swift`，pbxproj FA90…）：`ClipboardMonitor.shared` 0.4s 轮询 `NSPasteboard.changeCount` → 捕获 文件URL / 图片(PNG存 images/<uuid>.png) / 文本，JSON 存 `~/Library/Application Support/EavesSparrow/Clipboard/items.json`，上限 200 条、去重上移、self-write 忽略；`ClipboardView` 替换刘海「剪贴板」tab 占位：标题行(图标+剪贴板历史+计数+清空) + 列表(20×20 缩略图/图标 · snippet · HH:mm · ✕)，点条目写回剪贴板；AppDelegate 启动 `ClipboardMonitor.shared.start()`。实测 pbcopy → items.json 有记录 → 剪贴板 tab AX 显示「剪贴板历史」「檐雀剪贴板测试 12345」+ 截图正常
 
 ### Stage 3.5 / F1 幕投融合 期 1（2026-12-21）
-- **去沙盒**：`yanque.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
-- `helpers/SandboxMigration.swift`：首次启动把容器偏好 plist（全量覆盖，15 key）与 `Application Support/yanque`（搁架/歌词缓存/收件箱）拷到非容器路径；DEBUG env `YANQUE_FORCE_MIGRATE` 强制重跑；实测迁移后 `lyricsDesktopEnabled`/`menubarIcon`/`appLanguage` 都在
-  - 坑：容器还在时 `defaults` CLI 仍读写容器 plist → 验证要看 `~/Library/Preferences/com.zliz.yanque.plist`（plutil/PlistBuddy）
-- **vendor 幕投服务层** 37 文件 → `yanque/Cast/`（排除 `MacastNextApp`/`main`/`MenuBarView`/`SettingsView`/`SettingsWindow`/`StatusBarController`）；`AppModel` 屏蔽 StatusBarController 引用；`AppIdentity` → 檐雀 / Eaves Sparrow；默认设备名 檐雀(host)；数据目录改 `~/Library/Application Support/Yanque/Cast`（幕投独立，不共用）；日志 `~/Library/Logs/YanqueCast.log`；`localSendEnabled` 默认 true
+- **去沙盒**：`eavesparrow.entitlements` 删除 `com.apple.security.app-sandbox`，加 `com.apple.security.cs.disable-library-validation`（加载 Homebrew libmpv）
+- `helpers/SandboxMigration.swift`：首次启动把容器偏好 plist（全量覆盖，15 key）与 `Application Support/eavesparrow`（搁架/歌词缓存/收件箱）拷到非容器路径；DEBUG env `EAVESSPARROW_FORCE_MIGRATE` 强制重跑；实测迁移后 `lyricsDesktopEnabled`/`menubarIcon`/`appLanguage` 都在
+  - 坑：容器还在时 `defaults` CLI 仍读写容器 plist → 验证要看 `~/Library/Preferences/com.zliz.eavesparrow.plist`（plutil/PlistBuddy）
+- **vendor 幕投服务层** 37 文件 → `eavesparrow/Cast/`（排除 `MacastNextApp`/`main`/`MenuBarView`/`SettingsView`/`SettingsWindow`/`StatusBarController`）；`AppModel` 屏蔽 StatusBarController 引用；`AppIdentity` → 檐雀 / Eaves Sparrow；默认设备名 檐雀(host)；数据目录改 `~/Library/Application Support/EavesSparrow/Cast`（幕投独立，不共用）；日志 `~/Library/Logs/EavesSparrowCast.log`；`localSendEnabled` 默认 true
 - pbxproj：新 PBXGroup `Cast` + 38 fileRefs/buildFiles（FA70…）；`OTHER_LDFLAGS = -L/opt/homebrew/lib -lmpv`、`SWIFT_INCLUDE_PATHS = Vendor/CLibMPV`、rpath `/opt/homebrew/lib`
 - 接入：`applicationDidFinishLaunching` → `AppModel.shared.startIfNeeded()`；`applicationWillTerminate` → `stopSync()`
-- `FileInbox` → `~/Library/Application Support/Yanque/Inbox/<date>/`（与 T1 扫码网页传共用）；`AppModel.receiveFile` → 自动进搁架（Bookmark → ShelfStateViewModel.add）
+- `FileInbox` → `~/Library/Application Support/EavesSparrow/Inbox/<date>/`（与 T1 扫码网页传共用）；`AppModel.receiveFile` → 自动进搁架（Bookmark → ShelfStateViewModel.add）
 - UI：设置侧栏新增「投屏」页 `CastSettings`（投屏接收开关 / 设备名+重命名 / DLNA 端口 / LocalSend 端口 / 地址 / LocalSend 开关 / Google Cast · NVA · AirPlay 开关）；刘海顶栏投屏中 tv 胶囊（点击停止）；`TransferSettings`/`CastSettings` 加 navigationTitle
 - 实测：
   - 启动日志：SSDP 1900 加入 239.255.255.250；libmpv initialized (api 2.6)；DLNA http=61497；LocalSend port=53318（53317 被独立幕投占用时自动 +1）
@@ -252,8 +264,8 @@
 - `managers/TransferSession.swift`：token（128-bit hex）、15 分钟无活动自动关（30s 轮询）、LAN IPv4 探测（跳过 utun/awdl/198.18 等）、uploads 进度、收到文件 → Bookmark → `ShelfStateViewModel.add`
 - `managers/TransferViews.swift`：`TransferQR`（CIFilter.qrCodeGenerator + 整数倍放大）、`TransferQRCodeView`、`TransferPanelView`（刘海面板：104pt 二维码 + 短地址 + 进度 + Stop）、`TransferSettings`（设置→互传：开关 + 190pt 二维码 + 复制链接 / 换一个链接 + 进度）
 - 接入：ShelfView 收件箱面板右上「互传」按钮（qrcode 图标+文字），激活时面板切换为互传面板；Settings 侧栏 Transfer 占位页 → `TransferSettings()`
-- 落盘：`Application Support/Yanque/Inbox/yyyy-MM-dd/<name>`（沙盒容器内）
-- DEBUG 探针 `YANQUE_TRANSFER_PROBE=1`：起会话打印 `TRANSFER_URL`，60s 后打印 `TRANSFER_RECEIVED`
+- 落盘：`Application Support/EavesSparrow/Inbox/yyyy-MM-dd/<name>`（沙盒容器内）
+- DEBUG 探针 `EAVESSPARROW_TRANSFER_PROBE=1`：起会话打印 `TRANSFER_URL`，60s 后打印 `TRANSFER_RECEIVED`
 - 实测（python 模拟手机）：页面 200；坏 token 403；上传 200 → 出现在 `/api/files`（搁架写入）→ 下载 50B 完全一致；LAN IP（192.168.0.114）路径同样 200；UI：收件箱出现 测试文件.txt + 互传按钮；按互传 → 二维码被 Vision 解码为 `http://192.168.0.114:60494/?t=…`；设置→互传页中文正常
 - 真机验证（2026-12-21）：鸿蒙手机（同 Wi-Fi）扫码打开页面 → 选文件 → 传成功，搁架出现文件 ✓（验收通过）；进度显示目前只在刘海面板/设置页
 
@@ -277,7 +289,7 @@
 
 ### 歌词体验（D3，2026-12-21）
 - **新增设置页「歌词」**（设置侧栏 → 歌词）：启用开关、字号（小 11 / 中 13 / 大 15，视图 clamp 11…15）、来源开关（网易云 / QQ 音乐 / 酷狗音乐 / lrclib.net 兜底）、首选来源（自动 / 网易云 / QQ / 酷狗）、本地 LRC 目录选择（NSOpenPanel + security-scoped bookmark，可清除）、歌词缓存条数 + 清空按钮
-- **磁盘缓存**：`Application Support/yanque/Lyrics/<sha256>.lrcx`（LyricsKit `description` 写，`Lyrics(text)` 读），搜索链：内存缓存 → 本地 LRC → 磁盘缓存 → providers → lrclib
+- **磁盘缓存**：`Application Support/eavesparrow/Lyrics/<sha256>.lrcx`（LyricsKit `description` 写，`Lyrics(text)` 读），搜索链：内存缓存 → 本地 LRC → 磁盘缓存 → providers → lrclib
 - **本地 LRC 目录**：搜索时在该目录找与歌名匹配（规整后精确/包含）的 `.lrc` / `.lrcx`（UTF-8 / UTF-16 / GB18030），命中即用（source=local）
 - `NotchLyricsView` 字号接 `lyricsFontSize`（rowHeight = 字号 + 5）
 - 新增 19 条 UI 文案的 zh-Hans 翻译
@@ -292,5 +304,5 @@
 - 主页 `songInfo` 旧的单行 Marquee 歌词块 → `NotchLyricsView`（`Defaults[.enableLyrics]` 控制）
 - MusicManager：删掉旧歌词抓取（Apple Music AppleScript + 简易 lrclib），`fetchLyricsIfAvailable` 改转调 `LyricsManager.shared.search(title:artist:duration:)`（带 state.duration）；空曲目状态 reset
 - `enableLyrics` 默认改 true（主打功能）
-- DEBUG demo：`YANQUE_LYRICS_DEMO="歌名|歌手|时长"` 注入假播放态并自动打开刘海（截图验收用）
+- DEBUG demo：`EAVESSPARROW_LYRICS_DEMO="歌名|歌手|时长"` 注入假播放态并自动打开刘海（截图验收用）
 - 实测：晴天/周杰伦 → 0:32 高亮「故事的小黄花」→ 0:37 自动推进「童年的荡秋千」，三行窗口居中 ✓

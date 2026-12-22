@@ -5,20 +5,17 @@ sparkle_appcast.py — 给檐雀的 Sparkle appcast 生成/插入一个发布条
 用法：
   python3 Scripts/sparkle_appcast.py \
       --version 0.31.0 --build 310 \
-      --zip ~/Downloads/Yanque-0.31.0.zip \
-      --download-url https://github.com/zlizpro/eaves-sparrow/releases/download/v0.31.0/Yanque-0.31.0.zip \
+      --zip ~/Downloads/EavesSparrow-0.31.0.zip \
+      --download-url https://github.com/zlizpro/eaves-sparrow/releases/download/v0.31.0/EavesSparrow-0.31.0.zip \
       --notes "本次更新内容…" \
       [--notes-url https://...] [--min-system 14.0] \
-      [--appcast updater/appcast.xml] [--bridge-repo zlizpro/yanque] [--no-bridge] [--dry-run]
+      [--appcast updater/appcast.xml] [--dry-run]
 
 说明：
 - 用 Sparkle 的 sign_update 对 zip 计算 sparkle:edSignature 与 length（私钥默认从登录钥匙串读取；
-  可用 --key-file 指定导出的私钥文件，如 ~/.config/yanque/sparkle_private_key）
+  可用 --key-file 指定导出的私钥文件，如 ~/.config/eavesparrow/sparkle_private_key）
 - 把 <item> 插到 updater/appcast.xml 的 <channel> 最前面（同版本已存在则替换）
-- SUPublicEDKey 在 yanque/Info.plist；本脚本不会改它
-- 写完 appcast 后默认把 updater/appcast.xml 同步到「跳板仓库」zlizpro/yanque（旧 feed 地址
-  https://zlizpro.github.io/yanque/appcast.xml 的来源），让旧版 v0.1.0 也能收到更新；
-  --no-bridge 可跳过，--bridge-repo <owner/repo> 可换仓库
+- SUPublicEDKey 在 eavesparrow/Info.plist；本脚本不会改它
 """
 import argparse
 import datetime
@@ -116,50 +113,6 @@ def insert_item(appcast_path, item_xml, version):
     return s
 
 
-def sync_bridge(appcast_path, bridge_repo, version=''):
-    """把 appcast 同步到跳板仓库（旧 feed 地址 zlizpro.github.io/<repo>/appcast.xml）。
-
-    跳板仓库只放 .github/workflows/static.yml + updater/appcast.xml 副本。
-    失败只告警不中断发版（主 feed 已写好）。
-    """
-    import shutil
-    import tempfile
-    content = open(appcast_path, encoding='utf-8').read()
-    tmp = tempfile.mkdtemp(prefix='yanque-bridge-')
-    try:
-        r = subprocess.run(['git', 'clone', '--depth', '1', '-b', 'main',
-                            f'https://github.com/{bridge_repo}.git', tmp],
-                           capture_output=True, text=True)
-        if r.returncode != 0:
-            tail = (r.stderr or '').strip().splitlines()
-            print(f'⚠️ 跳板仓库 {bridge_repo} 同步跳过（clone 失败）: {tail[-1] if tail else ""}')
-            return False
-        dest = os.path.join(tmp, 'updater', 'appcast.xml')
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        cur = open(dest, encoding='utf-8').read() if os.path.exists(dest) else ''
-        if cur == content:
-            print(f'跳板仓库 {bridge_repo} 已是最新，无需同步')
-            return True
-        open(dest, 'w', encoding='utf-8').write(content)
-
-        def g(*args):
-            return subprocess.run(['git', '-C', tmp, *args], capture_output=True, text=True)
-
-        g('add', 'updater/appcast.xml')
-        c = g('commit', '-m', ('sync: appcast ' + version + ' from eaves-sparrow').strip())
-        if c.returncode != 0:
-            print(f'⚠️ 跳板仓库提交失败: {(c.stderr or c.stdout).strip()}')
-            return False
-        p = g('push', 'origin', 'HEAD:main')
-        if p.returncode != 0:
-            print(f'⚠️ 跳板仓库推送失败: {(p.stderr or "").strip()}')
-            return False
-        print(f'跳板仓库 {bridge_repo} 已同步（{len(content)} 字节）')
-        return True
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--version', required=True, help='CFBundleShortVersionString, 如 0.31.0')
@@ -172,9 +125,6 @@ def main():
     ap.add_argument('--appcast', default=os.path.join(ROOT, 'updater', 'appcast.xml'))
     ap.add_argument('--key-file', default=None, help='Sparkle 私钥文件（默认从钥匙串读）')
     ap.add_argument('--dry-run', action='store_true')
-    ap.add_argument('--bridge-repo', default='zlizpro/yanque',
-                    help='同步 appcast 的跳板仓库 owner/repo（旧 feed 地址）；空字符串禁用')
-    ap.add_argument('--no-bridge', action='store_true', help='不向跳板仓库同步')
     a = ap.parse_args()
 
     zip_path = os.path.expanduser(a.zip)
@@ -188,8 +138,6 @@ def main():
         return
     out = insert_item(a.appcast, item, a.version)
     print(f'已写入 {a.appcast}（{len(out)} 字节）')
-    if a.bridge_repo and not a.no_bridge:
-        sync_bridge(a.appcast, a.bridge_repo, version=a.version)
 
 
 if __name__ == '__main__':

@@ -8,8 +8,8 @@
 #   0) 工作区必须干净
 #   1) Release 构建 (xcodebuild, CODE_SIGN_IDENTITY=-)
 #   2) 校验构建产物 Info.plist 版本 == 参数（先改 pbxproj 的 MARKETING_VERSION / CURRENT_PROJECT_VERSION）
-#   3) ditto 打 zip 到 ~/dev/yanque-release/Yanque-<version>.zip
-#   4) Scripts/sparkle_appcast.py：签名写 updater/appcast.xml + 自动同步「跳板仓库」zlizpro/yanque（旧 feed 地址）
+#   3) ditto 打 zip 到 ~/dev/eavesparrow-release/EavesSparrow-<version>.zip
+#   4) Scripts/sparkle_appcast.py：签名写 updater/appcast.xml
 #   5) 提交 appcast、推送 main 与 tag
 #   6) 等 GitHub Pages 部署并校验 feed；gh release create 上传 zip；校验资产可下载
 set -euo pipefail
@@ -18,10 +18,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 REPO="zlizpro/eaves-sparrow"
-OUT_DIR="$HOME/dev/yanque-release"
-KEY="$HOME/.config/yanque/sparkle_private_key"
+OUT_DIR="$HOME/dev/eavesparrow-release"
+KEY="$HOME/.config/eavesparrow/sparkle_private_key"
 DERIVED=".xcodebuild-dd-release"
-APP="$DERIVED/Build/Products/Release/Yanque.app"
+APP="$DERIVED/Build/Products/Release/EavesSparrow.app"
 FEED="https://zlizpro.github.io/eaves-sparrow/appcast.xml"
 
 if [ $# -lt 2 ]; then
@@ -42,8 +42,8 @@ while [ $# -gt 0 ]; do
 done
 
 TAG="v$VERSION"
-ZIP="$OUT_DIR/Yanque-$VERSION.zip"
-DL_URL="https://github.com/$REPO/releases/download/$TAG/Yanque-$VERSION.zip"
+ZIP="$OUT_DIR/EavesSparrow-$VERSION.zip"
+DL_URL="https://github.com/$REPO/releases/download/$TAG/EavesSparrow-$VERSION.zip"
 
 [ -n "$NOTES" ] || NOTES="檐雀 $TAG"
 
@@ -70,8 +70,8 @@ fi
 # 1) Release 构建
 if [ "$SKIP_BUILD" = "0" ]; then
   echo "== 1/6 Release 构建"
-  BLOG="$(mktemp -t yanque-build)"
-  if ! xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Release \
+  BLOG="$(mktemp -t eavesparrow-build)"
+  if ! xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow -configuration Release \
       -destination 'platform=macOS' -derivedDataPath "$DERIVED" CODE_SIGN_IDENTITY=- build \
       >"$BLOG" 2>&1; then
     echo "✗ 构建失败："
@@ -89,7 +89,7 @@ GOT_V="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Co
 GOT_B="$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")"
 if [ "$GOT_V" != "$VERSION" ] || [ "$GOT_B" != "$BUILD" ]; then
   echo "✗ 构建产物版本是 $GOT_V ($GOT_B)，与参数 $VERSION ($BUILD) 不符。"
-  echo "  请先改 Yanque.xcodeproj 的 MARKETING_VERSION=$VERSION / CURRENT_PROJECT_VERSION=$BUILD 再重跑。"
+  echo "  请先改 EavesSparrow.xcodeproj 的 MARKETING_VERSION=$VERSION / CURRENT_PROJECT_VERSION=$BUILD 再重跑。"
   exit 1
 fi
 echo "== 2/6 版本校验通过: $GOT_V ($GOT_B)"
@@ -101,8 +101,8 @@ rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 du -h "$ZIP" | awk '{print "   " $1, $2}'
 
-# 4) appcast 条目 + 跳板仓库同步（sparkle_appcast.py 内置 sync_bridge）
-echo "== 4/6 appcast 签名 + 跳板同步"
+# 4) appcast 条目
+echo "== 4/6 appcast 签名"
 KEY_ARG=""
 [ -f "$KEY" ] && KEY_ARG="--key-file $KEY"
 env -u PYTHONPATH python3 Scripts/sparkle_appcast.py \

@@ -1,8 +1,8 @@
-# 檐雀 Eaves Sparrow (Yanque)
+# 檐雀 Eaves Sparrow (EavesSparrow)
 
 檐雀是运行在 MacBook 刘海（notch）上的动态控制中心：音乐控制台 + 桌面同步歌词 + 日历 + 文件搁架 + 剪贴板历史 + 待办 + 快速记事 + 投屏接收 + 跨端互传，全部收进屏幕顶部那块「檐下」——像麻雀栖在檐上唱歌。
 
-> 英文名 **Eaves Sparrow**（eave 屋檐 + sparrow 麻雀）；技术名 / 仓库 / Bundle ID 沿用 `Yanque` / `com.zliz.yanque`。显示名随系统语言本地化：中文系统显示「檐雀」，英文系统显示 "Eaves Sparrow"；也可在 设置 → 通用 → 语言 手动选择。
+> 英文名 **Eaves Sparrow**（eave 屋檐 + sparrow 麻雀）；技术名 / 仓库 / Bundle ID 沿用 `EavesSparrow` / `com.zliz.eavesparrow`。显示名随系统语言本地化：中文系统显示「檐雀」，英文系统显示 "Eaves Sparrow"；也可在 设置 → 通用 → 语言 手动选择。
 
 > 檐雀是基于 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL-3.0，TheBoredTeam）修改的衍生作品，并融合 LyricsX 生态（[LyricsKit](https://github.com/ddddxxx/LyricsKit)，MPL-2.0）的歌词能力，以及「幕投 / Macast Next」的投屏服务层。按 GPLv3 要求在此声明：本项目为 Boring Notch 的衍生作品，保留其原有版权与许可；改动记录见 `CHANGELOG.md`。
 
@@ -30,10 +30,10 @@
 
 ## 安装
 
-1. 到 [Releases](https://github.com/zlizpro/eaves-sparrow/releases) 下载 `Yanque-<版本>.zip`，解压后把 `Yanque.app` 拖进「应用程序」
-2. 当前发布为 **ad-hoc 签名**（未做 Apple 公证），首次打开需：右键 `Yanque.app` → 打开；或终端执行
+1. 到 [Releases](https://github.com/zlizpro/eaves-sparrow/releases) 下载 `EavesSparrow-<版本>.zip`，解压后把 `EavesSparrow.app` 拖进「应用程序」
+2. 当前发布为 **ad-hoc 签名**（未做 Apple 公证），首次打开需：右键 `EavesSparrow.app` → 打开；或终端执行
    ```shell
-   xattr -dr com.apple.quarantine /Applications/Yanque.app
+   xattr -dr com.apple.quarantine /Applications/EavesSparrow.app
    ```
 3. 首次使用会按需请求权限：相机（镜像）/ 日历 / 提醒事项 / 通知 / 本地网络（投屏、互传）/ 自动化（音乐、备忘录）/ 辅助功能（HUD 替换）。可在 设置 → 权限 查看并一键引导开启
 
@@ -41,31 +41,29 @@
 
 ```shell
 git clone https://github.com/zlizpro/eaves-sparrow.git
-cd yanque
-open Yanque.xcodeproj        # Xcode 中 ⌘R 运行（scheme: yanque / YanqueXPCHelper）
+cd eaves-sparrow
+open EavesSparrow.xcodeproj        # Xcode 中 ⌘R 运行（scheme: eavesparrow / EavesSparrowXPCHelper）
 ```
 
 命令行：
 
 ```shell
-xcodebuild -project Yanque.xcodeproj -scheme yanque -configuration Debug build
+xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow -configuration Debug build
 ```
 
 发布（一键，ad-hoc 签名）：
 
-先改 `Yanque.xcodeproj` 里的 `MARKETING_VERSION`（= 版本号）与 `CURRENT_PROJECT_VERSION`（= 递增的 build 号），然后：
+先改 `EavesSparrow.xcodeproj` 里的 `MARKETING_VERSION`（= 版本号）与 `CURRENT_PROJECT_VERSION`（= 递增的 build 号），然后：
 
 ```shell
 Scripts/release.sh <版本> <build> --notes "本次更新摘要"     # 或 --notes-file RELEASE_NOTES_v<版本>.md
 ```
 
-脚本做的事：Release 构建 → 校验版本 → 打 `Yanque-<版本>.zip`（`~/dev/yanque-release/`）→
-`Scripts/sparkle_appcast.py` 签名写 `updater/appcast.xml` 并**自动同步跳板仓库 `zlizpro/yanque`**（旧 feed 地址的副本，保证旧版 v0.1.0 也能收到更新）→
+脚本做的事：Release 构建 → 校验版本 → 打 `EavesSparrow-<版本>.zip`（`~/dev/eavesparrow-release/`）→
 提交/推送 main + tag → 等 GitHub Pages 部署并校验 feed → `gh release create` 上传 zip 并校验资产。
 
-> 更新 feed：`https://zlizpro.github.io/eaves-sparrow/appcast.xml`（旧地址 `https://zlizpro.github.io/yanque/appcast.xml` 由跳板仓库 `zlizpro/yanque` 提供同一份内容）。
 > 部署：GitHub Pages，`.github/workflows/static.yml` 在 main 推送时把 `updater/` 发布到 Pages。
-> EdDSA 公钥在 `yanque/Info.plist` 的 `SUPublicEDKey`；签名私钥在登录钥匙串 + `~/.config/yanque/sparkle_private_key`。
+> EdDSA 公钥在 `eavesparrow/Info.plist` 的 `SUPublicEDKey`；签名私钥在登录钥匙串 + `~/.config/eavesparrow/sparkle_private_key`。
 
 ## 许可与分发
 

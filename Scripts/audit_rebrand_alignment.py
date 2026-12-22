@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""檐雀（Yanque）改名对齐审计 — 验证「檐雀化」只改了品牌、没动功能。
+"""檐雀（EavesSparrow）改名对齐审计 — 验证「檐雀化」只改了品牌、没动功能。
 
 用法：
     python3 Scripts/audit_rebrand_alignment.py [--base <commit>] [-v]
@@ -24,50 +24,50 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# 替换规则（顺序敏感，与 yanque_rebrand 批次一致：复合串 → 专用 → 通用）
+# 替换规则（顺序敏感，与 eavesparrow_rebrand 批次一致：复合串 → 专用 → 通用）
 RULES = [
-    ("theboringteam.boringnotch.BoringNotchXPCHelper", "com.zliz.yanque.YanqueXPCHelper"),
-    ("theboringteam.boringnotch", "com.zliz.yanque"),
-    ("theboringteam.boringNotch", "com.zliz.yanque"),
-    ('PRODUCT_NAME = "Boring Notch";', 'PRODUCT_NAME = "Yanque";'),
+    ("theboringteam.boringnotch.BoringNotchXPCHelper", "com.zliz.eavesparrow.EavesSparrowXPCHelper"),
+    ("theboringteam.boringnotch", "com.zliz.eavesparrow"),
+    ("theboringteam.boringNotch", "com.zliz.eavesparrow"),
+    ('PRODUCT_NAME = "Boring Notch";', 'PRODUCT_NAME = "EavesSparrow";'),
     ('INFOPLIST_KEY_CFBundleDisplayName = "Boring Notch";', 'INFOPLIST_KEY_CFBundleDisplayName = "檐雀";'),
-    ('INFOPLIST_KEY_CFBundleName = "Boring Notch";', 'INFOPLIST_KEY_CFBundleName = "Yanque";'),
-    ('path = "Boring Notch.app";', 'path = "Yanque.app";'),
-    ("/* Boring Notch.app */", "/* Yanque.app */"),
+    ('INFOPLIST_KEY_CFBundleName = "Boring Notch";', 'INFOPLIST_KEY_CFBundleName = "EavesSparrow";'),
+    ('path = "Boring Notch.app";', 'path = "EavesSparrow.app";'),
+    ("/* Boring Notch.app */", "/* EavesSparrow.app */"),
     ('"Boring Notch Settings"', '"檐雀设置"'),
     ('"Restart Boring Notch"', '"重启檐雀"'),
-    ("Boring Notch.app", "Yanque.app"),
-    ("VOLUME_NAME', 'Boring Notch'", "VOLUME_NAME', 'Yanque'"),
+    ("Boring Notch.app", "EavesSparrow.app"),
+    ("VOLUME_NAME', 'Boring Notch'", "VOLUME_NAME', 'EavesSparrow'"),
     ("https://TheBoredTeam.github.io/boring.notch/appcast.xml", "https://zlizpro.github.io/eaves-sparrow/appcast.xml"),
-    ('Image("theboringteam")', 'Image("yanque")'),
-    ("theboringteam.imageset", "yanque.imageset"),
-    ("TheBoringTeam.svg", "Yanque.svg"),
+    ('Image("theboringteam")', 'Image("eavesparrow")'),
+    ("theboringteam.imageset", "eavesparrow.imageset"),
+    ("TheBoringTeam.svg", "EavesSparrow.svg"),
     ("Flying Rabbit 🐇🪽", "檐雀 🐦"),
     ("Boring Notch", "檐雀"),
     ("The Boring Notch Team", "檐雀团队"),
     ("The Boring Team", "檐雀团队"),
     ("The Bored Team", "檐雀团队"),
     ("theboring.name", "github.com/zlizpro/eaves-sparrow"),
-    ("boring.notch", "yanque"),
-    ("boringShelf", "yanqueShelf"),
-    ("boring.m4a", "yanque.m4a"),
-    ("BoringNotchXPCHelper", "YanqueXPCHelper"),
-    ("BoringNotch", "Yanque"),
-    ("BoringViewCoordinator", "YanqueViewCoordinator"),
-    ("BoringCalendar", "YanqueCalendar"),
-    ("BoringHeader", "YanqueHeader"),
-    ("BoringBattery", "YanqueBattery"),
-    ("BoringViewModel", "YanqueViewModel"),
-    ("BoringExtrasMenu", "YanqueExtrasMenu"),
-    ("boringNotch", "yanque"),
+    ("boring.notch", "eavesparrow"),
+    ("boringShelf", "eavesparrowShelf"),
+    ("boring.m4a", "eavesparrow.m4a"),
+    ("BoringNotchXPCHelper", "EavesSparrowXPCHelper"),
+    ("BoringNotch", "EavesSparrow"),
+    ("BoringViewCoordinator", "EavesSparrowViewCoordinator"),
+    ("BoringCalendar", "EavesSparrowCalendar"),
+    ("BoringHeader", "EavesSparrowHeader"),
+    ("BoringBattery", "EavesSparrowBattery"),
+    ("BoringViewModel", "EavesSparrowViewModel"),
+    ("BoringExtrasMenu", "EavesSparrowExtrasMenu"),
+    ("boringNotch", "eavesparrow"),
 ]
 # 第二批遗留类名清理 + 有意的代码级修改
 EXTRA = [
-    ("BoringAnimations", "YanqueAnimations"),
-    ("BoringStatusMenu", "YanqueStatusMenu"),
-    ("BoringLargeButtons", "YanqueLargeButtons"),
-    ("BoringFaceAnimation", "YanqueFaceAnimation"),
-    ("Boring", "Yanque"),
+    ("BoringAnimations", "EavesSparrowAnimations"),
+    ("BoringStatusMenu", "EavesSparrowStatusMenu"),
+    ("BoringLargeButtons", "EavesSparrowLargeButtons"),
+    ("BoringFaceAnimation", "EavesSparrowFaceAnimation"),
+    ("Boring", "EavesSparrow"),
     # JSON key（无引号语境）：Restart Boring Notch → 重启檐雀
     ("Restart 檐雀", "重启檐雀"),
 ]
@@ -80,12 +80,12 @@ TEXT_EXT = (
 # 已知有意差异（归一化后仍不同但经人工确认）：
 #   文件 -> 原因
 KNOWN = {
-    "yanque/Assets.xcassets/logo2.imageset/Contents.json": "资产文件名配对（Yanque icon.png 实际存在）",
-    "yanque/Assets.xcassets/yanque.imageset/Contents.json": "资产文件名配对（Yanque.svg 实际存在）",
-    "yanque/components/Notch/YanqueExtrasMenu.swift": "GitHub 链接 → zlizpro/eaves-sparrow",
-    "yanque/components/Settings/SettingsView.swift": "链接/署名/文案去 boring 双关",
-    "yanque/yanqueApp.swift": "欢迎音效 play(fileName: \"yanque\")",
-    "yanque/Localizable.xcstrings": "JSON 重排 + 删 2 个旧品牌键（语义校验通过）",
+    "EavesSparrow/Assets.xcassets/logo2.imageset/Contents.json": "资产文件名配对（EavesSparrow icon.png 实际存在）",
+    "EavesSparrow/Assets.xcassets/eavesparrow.imageset/Contents.json": "资产文件名配对（EavesSparrow.svg 实际存在）",
+    "EavesSparrow/components/Notch/EavesSparrowExtrasMenu.swift": "GitHub 链接 → zlizpro/eaves-sparrow",
+    "EavesSparrow/components/Settings/SettingsView.swift": "链接/署名/文案去 boring 双关",
+    "EavesSparrow/EavesSparrowApp.swift": "欢迎音效 play(fileName: \"eavesparrow\")",
+    "EavesSparrow/Localizable.xcstrings": "JSON 重排 + 删 2 个旧品牌键（语义校验通过）",
 }
 # xcstrings 里允许被删掉的旧品牌键
 XCSTRING_KNOWN_REMOVED = {
@@ -101,7 +101,7 @@ MODIFIED_INTENTIONAL = {
     "README.md": "重写为檐雀版",
     "SECURITY.md": "重写为檐雀版",
     "Configuration/dmg/create_dmg.sh": "品牌文案",
-    "Configuration/dmg/dmgbuild_settings.py": "DMG 卷名 Yanque",
+    "Configuration/dmg/dmgbuild_settings.py": "DMG 卷名 EavesSparrow",
     "updater/appcast.xml": "清空为合法 Sparkle 空 feed",
 }
 
@@ -246,7 +246,7 @@ def main():
 
     # —— 全局：源码/资源残留旧品牌词（合规 URL 除外）——
     residual = []
-    for base in ("yanque", "YanqueXPCHelper", "Yanque.xcodeproj"):
+    for base in ("eavesparrow", "EavesSparrowXPCHelper", "EavesSparrow.xcodeproj"):
         d = ROOT / base
         if not d.exists():
             continue
