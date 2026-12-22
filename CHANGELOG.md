@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.5（2026-12-22 孤儿 mediaremote-adapter 清理）
+- 同样的问题也存在于 Now Playing 读取辅助进程：`/usr/bin/perl mediaremote-adapter.pl … stream` 在 App 被强杀/崩溃后变成 PPID=1 孤儿（实测发现 5 个残留、每个 ~16MB ≈ 85MB RSS）
+- `NowPlayingController.reapStaleAdapters()` 启动时（MusicManager.init + setupNowPlayingObserver）用 `pgrep -P 1 -f mediaremote-adapter.pl` 清理孤儿
+- 版本 0.2.5 / build 22
+
 ## v0.2.4（2026-12-22 资源占用修复）
 - **内嵌 libmpv 懒初始化 + 空闲释放**：`LibMPVEngine` 不再在「开始投屏」时就 `mpv_create/mpv_initialize` + 起事件线程；第一次 `load()` 才创建，播放结束空闲 90s（`EAVESSPARROW_LIBMPV_IDLE_SECS` 可覆盖）后释放实例/renderCtx/窗口，下次 load 重建。实测空闲线程 18→11，load 时 31→播完 11
 - **孤儿 cast-receiver 清理**：App 崩溃/被强杀后残留的 Go cast-receiver（PPID=1）会在下次启动（`CastService.reapStaleReceivers()`，`startIfNeeded`/`start`/`startCastIfNeeded`）被 SIGKILL 清掉，不再长期占用 TCP 8009~8020 + mDNS 5353

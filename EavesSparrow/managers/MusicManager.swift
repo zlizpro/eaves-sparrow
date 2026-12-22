@@ -70,6 +70,8 @@ class MusicManager: ObservableObject {
 
     // MARK: - Initialization
     init() {
+        // 启动即清掉上次崩溃/强杀残留的 mediaremote-adapter 孤儿（每个 ~16MB，PPID=1）
+        NowPlayingController.reapStaleAdapters()
         // Listen for changes to the default controller preference
         NotificationCenter.default.publisher(for: Notification.Name.mediaControllerChanged)
             .sink { [weak self] _ in

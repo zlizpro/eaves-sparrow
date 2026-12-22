@@ -187,7 +187,28 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     }
     
     // MARK: - Setup Methods
+
+    /// Kill orphaned `mediaremote-adapter.pl` helpers (PPID == 1, ~16MB each) left behind when a
+    /// previous run was killed/crashed — they never exit on their own.
+    static func reapStaleAdapters() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        task.arguments = ["-P", "1", "-f", "mediaremote-adapter.pl"]
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        do { try task.run() } catch { return }
+        task.waitUntilExit()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        guard let out = String(data: data, encoding: .utf8) else { return }
+        for line in out.split(whereSeparator: { $0.isNewline }) {
+            guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
+            if kill(pid, SIGKILL) == 0 { print("mediaremote-adapter: reaped stale orphan pid=\(pid)") }
+        }
+    }
+
     private func setupNowPlayingObserver() async {
+        Self.reapStaleAdapters()
         let process = Process()
         guard
             let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
