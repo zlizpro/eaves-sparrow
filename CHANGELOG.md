@@ -7,6 +7,14 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.8（2026-12-22 插件化：libmpv / cast-receiver 按需下载）
+- **内嵌播放器 libmpv**（63MB → 插件 26MB zip）改为可选插件：主程序不再链接 `-lmpv`、不再内置 dylib；运行时 `dlopen` 加载 `~/Library/Application Support/EavesSparrow/Plugins/libmpv/libmpv.2.dylib`（`MPVAPI.swift` 18 个函数指针动态绑定）；未安装时自动回退外部 mpv/浏览器
+- **Google Cast 接收器 cast-receiver**（17MB → 插件 8.8MB zip）同样改为插件（`Plugins/cast-receiver/cast-receiver`）
+- **一键安装**：设置 → 投屏 → 播放器/协议里点「下载并启用」→ `PluginInstaller` 读 `https://zlizpro.github.io/eaves-sparrow/plugins.json` → 下载 → sha256 校验 → 解压安装 → 自动切换到内嵌播放器 / 自动打开 Google Cast（无需重启）；已安装显示 v1.0.0 + 移除
+- 插件源：GitHub Release `plugin-libmpv-1.0.0` / `plugin-cast-receiver-1.0.0`；脚本 `Scripts/build_plugin.sh [all|libmpv|cast-receiver] <ver>`（生成 zip + 更新 `updater/plugins.json`）
+- 应用体积：93MB → ~21MB（zip ~43MB → ~11MB）
+- 版本 0.2.8 / build 25
+
 ## v0.2.7（2026-12-22 瘦身：strip + 移除 Lottie + 死代码清理）
 - Release 配置开 `DEPLOYMENT_POSTPROCESSING = YES` → 构建时 strip 主二进制（20.1MB → ~8MB）
 - 移除未上线且不可达的「自定义 Lottie 动画」功能：删 Lottie.framework 依赖（airbnb/lottie-spm）、`LottieView.swift`、设置里 Custom vizualizers 段、`CustomVisualizer` 模型与 `customVisualizers`/`selectedVisualizer` 默认键（-4.6MB）；默认动画继续用本地 SwiftUI 律动条
