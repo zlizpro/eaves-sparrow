@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.5（2026-12-23 全新应用图标「宣纸朱雀」）
+- 换掉老版极光环/星点/声波堆叠图标，改为「宣纸底 + 墨色飞檐 + 朱红麻雀 + 三道喙边音波 + 淡暖日轮」，1024 自带 macOS squircle 容器
+- 麻雀轮廓采用真实家麻雀剪影基底（PhyloPic Passer domesticus，CC0 by Andy Wilson），修正上一版“圆球小鸡”不像麻雀的问题
+- 图标源脚本 `Scripts/eavesparrow_icon.py` + 剪影素材 `Scripts/icon_assets/sparrow_mask.png`
+- 版本 0.3.5 / build 41
+
 ## v0.3.4（2026-12-23 修复展开后整体发虚）
 - 根因：ContentView 根节点常驻 `.compositingGroup()` + `.scaleEffect(1)`：SwiftUI 把整棵视图树离屏栅格化后再放大（Retina 屏上所有模块文字发虚/不够清澈）
 - 修复：仅在手势缩放进行中（`gestureProgress != 0`）才启用 compositingGroup + scaleEffect，静止时走原生分辨率渲染

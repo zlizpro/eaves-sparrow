@@ -27,3 +27,5 @@
 | libmpv / FFmpeg（Homebrew mpv 0.42.0 的 libmpv.2.dylib 及依赖；v0.2.8 起作为可选插件随 Release 提供，不再内置主程序） | 0.42.0 | LGPL-2.1+ / GPL（构建） |
 
 > 各包精确许可以其仓库 LICENSE 为准；引入新版本时同步更新本表。
+
+- App icon sparrow silhouette: Passer domesticus by Andy Wilson via PhyloPic, CC0 1.0 (public domain)
