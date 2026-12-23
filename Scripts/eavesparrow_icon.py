@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""B 案 v8：宣纸 + 墨色圆月 + 朱红麻雀（张嘴）+ 白色小音符沿音波弧线扩散（无描边）"""
-import math, os
+"""檐雀图标 v7 候选（3 案）— 用真实麻雀剪影 (PhyloPic Passer domesticus, CC0 by Andy Wilson)
+A 落日飞檐 / B 宣纸朱雀 / C 深蓝白雀
+"""
+import os
 from PIL import Image, ImageDraw, ImageFilter
 
 S, SS = 1024, 2
 W = S * SS
 MARGIN, RAD = 84, 188
-OUT = "/tmp/iconcand6"
+OUT = "/tmp/iconcand2"
 os.makedirs(OUT, exist_ok=True)
 SPARROW_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon_assets", "sparrow_mask.png")
-
-PAPER = (246, 241, 231)
-INK = (28, 31, 42)
-VERM = (226, 84, 46)
-WHITE = (255, 252, 243)
 
 
 def sc(pts):
@@ -37,6 +34,20 @@ def cr_spline(pts, closed=True, n=22):
     return out
 
 
+def vgrad(stops):
+    img = Image.new("RGB", (1, S))
+    for y in range(S):
+        t = y / (S - 1)
+        for i in range(len(stops) - 1):
+            a, ca = stops[i]
+            b, cb = stops[i + 1]
+            if a <= t <= b:
+                u = (t - a) / max(1e-6, b - a)
+                img.putpixel((0, y), tuple(int(ca[j] + (cb[j] - ca[j]) * u) for j in range(3)))
+                break
+    return img.resize((S, S))
+
+
 def container(bg):
     canvas = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     sh = Image.new("RGBA", (W, W), (0, 0, 0, 0))
@@ -57,6 +68,62 @@ def container(bg):
     return Image.alpha_composite(canvas, rim)
 
 
+def build_content(draw_fn):
+    layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    draw_fn(layer)
+    mask = Image.new("L", (W, W), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [MARGIN * SS, MARGIN * SS, (S - MARGIN) * SS, (S - MARGIN) * SS],
+        radius=RAD * SS, fill=255)
+    layer.putalpha(Image.composite(layer.split()[3], Image.new("L", (W, W), 0), mask))
+    return layer
+
+
+_MASK_CACHE = {}
+
+
+def sparrow_mask(height_logical):
+    key = height_logical
+    if key in _MASK_CACHE:
+        return _MASK_CACHE[key]
+    src = Image.open(SPARROW_SRC).convert("RGBA")
+    sw, sh = src.size
+    hpx = int(height_logical * SS)
+    wpx = round(hpx * sw / sh)
+    m = src.split()[3].resize((wpx, hpx), Image.LANCZOS)
+    _MASK_CACHE[key] = m
+    return m
+
+
+def place_sparrow(layer, feet_xy, height, color, eye=None, beak_color=None):
+    """Place sparrow so its feet rest at feet_xy (logical coords)."""
+    m = sparrow_mask(height)
+    mw, mh = m.size
+    # feet in source crop: x ≈ 0.685*W, y ≈ 0.758*H
+    fx, fy = 0.685 * mw, 0.758 * mh
+    x0 = int(round(feet_xy[0] * SS - fx))
+    y0 = int(round(feet_xy[1] * SS - fy))
+    # fill layer
+    tile = Image.new("RGBA", (mw, mh), color)
+    tile.putalpha(m)
+    layer.alpha_composite(tile, dest=(x0, y0))
+    if beak_color is not None:
+        # color beak tip: silhouette ∩ right-side wedge
+        cut = Image.new("L", (mw, mh), 0)
+        cd = ImageDraw.Draw(cut)
+        cd.polygon([(0.905 * mw, 0.045 * mh), (1.0 * mw, 0.10 * mh), (1.0 * mw, 0.155 * mh), (0.90 * mw, 0.13 * mh)], fill=255)
+        from PIL import ImageChops
+        bmask = ImageChops.multiply(m, cut)
+        btile = Image.new("RGBA", (mw, mh), beak_color)
+        btile.putalpha(bmask)
+        layer.alpha_composite(btile, dest=(x0, y0))
+    if eye is not None:
+        ex = x0 + int(0.745 * mw)
+        ey = y0 + int(0.108 * mh)
+        er = int(0.019 * mh)
+        ImageDraw.Draw(layer).ellipse([ex - er, ey - er, ex + er, ey + er], fill=eye)
+
+
 def bez(p0, c1, p2, n=60):
     pts = []
     for i in range(n + 1):
@@ -67,186 +134,115 @@ def bez(p0, c1, p2, n=60):
     return pts
 
 
-def rot_pts(pts, angle):
-    a = math.radians(angle)
-    ca, sa = math.cos(a), math.sin(a)
-    return [(x * ca - y * sa, x * sa + y * ca) for x, y in pts]
-
-
-def ellipse_pts(cx, cy, rx, ry, rot, n=40):
-    out = []
-    r = math.radians(rot)
-    cr, sr = math.cos(r), math.sin(r)
-    for k in range(n):
-        th = 2 * math.pi * k / n
-        ex, ey = rx * math.cos(th), ry * math.sin(th)
-        out.append((cx + ex * cr - ey * sr, cy + ex * sr + ey * cr))
-    return out
-
-
-def make_note_img(kind, u, angle, color):
-    pad = 0.9 * u
-    size = int((2.3 * u + 2 * pad) * SS)
-    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    cx = cy = size / 2.0
-    col = color + (255,) if len(color) == 3 else color
-
-    def G(pts):
-        return [(cx + x * SS, cy + y * SS) for x, y in rot_pts(pts, angle)]
-
-    head_rx, head_ry = 0.38 * u, 0.27 * u
-    stem_w = 0.14 * u
-    stem_len = 1.82 * u
-    if kind == 'quarter':
-        d.polygon(G(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=col)
-        sx = 0.28 * u
-        d.polygon(G([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
-                     (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=col)
-    elif kind == 'eighth':
-        d.polygon(G(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=col)
-        sx = 0.28 * u
-        d.polygon(G([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
-                     (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=col)
-        flag = [(sx, -stem_len), (sx + 0.44 * u, -stem_len + 0.32 * u), (sx + 0.72 * u, -stem_len + 0.68 * u),
-                (sx + 0.84 * u, -stem_len + 1.02 * u), (sx + 0.74 * u, -stem_len + 0.78 * u),
-                (sx + 0.50 * u, -stem_len + 0.58 * u), (sx + 0.08 * u, -stem_len + 0.30 * u),
-                (sx, -stem_len + 0.20 * u)]
-        d.polygon(G(cr_spline(flag, True, 14)), fill=col)
-    elif kind == 'pair':
-        for (hx, hy) in ((0.0, 0.0), (1.02 * u, -0.26 * u)):
-            d.polygon(G([(hx + x, hy + y) for x, y in ellipse_pts(0, 0, head_rx, head_ry, -22)]), fill=col)
-            sx = hx + 0.28 * u
-            d.polygon(G([(sx - stem_w / 2, hy + 0.02 * u), (sx - stem_w / 2, hy - stem_len),
-                         (sx + stem_w / 2, hy - stem_len), (sx + stem_w / 2, hy + 0.02 * u)]), fill=col)
-        y1 = -stem_len
-        y2 = -0.26 * u - stem_len
-        xr = 1.02 * u + 0.28 * u + 0.12 * u
-        bt = 0.20 * u
-        d.polygon(G([(0.22 * u, y1 - bt), (xr, y2 - bt + 0.03 * u), (xr, y2 + 0.03 * u), (0.22 * u, y1 + 0.03 * u)]), fill=col)
-    return im
-
-
-def build(open_beak=True):
-    paper = Image.new("RGB", (S, S), PAPER)
-    canvas = container(paper)
-    ink = INK + (255,)
-    verm = VERM + (255,)
-    white = WHITE + (255,)
-
-    layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-
-    # ink moon disc (crisp, high contrast for white notes and red bird)
-    mcx, mcy, mr = 592, 420, 238
-    d.ellipse([(mcx - mr) * SS, (mcy - mr) * SS, (mcx + mr) * SS, (mcy + mr) * SS], fill=ink)
-
-    # eave curve
-    p0, c1, p2 = (128, 648), (512, 758), (886, 608)
-    pts = bez(p0, c1, p2)
-
-    def eave_y(x):
-        return min(pts, key=lambda p: abs(p[0] - x))[1]
-
-    d.line(sc(pts), fill=ink, width=28 * SS, joint="curve")
-    for (ex, ey) in (pts[0], pts[-1]):
-        r = 14
-        d.ellipse([(ex - r) * SS, (ey - r) * SS, (ex + r) * SS, (ey + r) * SS], fill=ink)
-    tip = cr_spline([(886, 608), (908, 582), (948, 550)], False, 14)
-    d.line(sc(tip), fill=ink, width=20 * SS, joint="curve")
-    d.ellipse([(948 - 10) * SS, (550 - 10) * SS, (948 + 10) * SS, (550 + 10) * SS], fill=ink)
-
-    # sparrow silhouette
-    bx = 408
-    bird_h = 470
-    perch = eave_y(bx) - 4
-    src = Image.open(SPARROW_SRC).convert("RGBA")
-    sw, sh = src.size
-    hpx = int(bird_h * SS)
-    wpx = round(hpx * sw / sh)
-    m = src.split()[3].resize((wpx, hpx), Image.LANCZOS)
-
-    if open_beak:
-        md = ImageDraw.Draw(m)
-        # remove the original closed beak tip
-        md.polygon([(0.885 * wpx, 0.130 * hpx), (1.07 * wpx, 0.045 * hpx), (1.07 * wpx, 0.245 * hpx)], fill=0)
-
-    fx, fy = 0.685 * wpx, 0.758 * hpx
-    x0 = int(round(bx * SS - fx))
-    y0 = int(round(perch * SS - fy))
-    tile = Image.new("RGBA", (wpx, hpx), verm)
-    tile.putalpha(m)
-    layer.alpha_composite(tile, dest=(x0, y0))
-
-    # eye dot
-    ex = x0 + int(0.745 * wpx)
-    ey = y0 + int(0.108 * hpx)
-    er = int(0.020 * hpx)
-    ImageDraw.Draw(layer).ellipse([ex - er, ey - er, ex + er, ey + er], fill=PAPER + (255,))
-
-    if open_beak:
-        # draw open mandibles (upper pointing slightly up, lower down) in vermilion
-        def G(xf, yf):
-            return (x0 + xf * wpx, y0 + yf * hpx)
-        upper = cr_spline([G(0.868, 0.082), G(0.905, 0.065), G(1.028, 0.070), G(1.042, 0.081),
-                           G(0.945, 0.116), G(0.898, 0.132), G(0.870, 0.120)], True, 14)
-        lower = cr_spline([G(0.872, 0.140), G(0.900, 0.132), G(0.970, 0.142), G(1.026, 0.188),
-                           G(1.034, 0.205), G(0.955, 0.192), G(0.888, 0.176), G(0.866, 0.160)], True, 14)
-        d.polygon(upper, fill=verm)
-        d.polygon(lower, fill=verm)
-
-    # mouth / wave origin
-    mouth_x = (x0 + 0.935 * wpx) / SS
-    mouth_y = (y0 + 0.133 * hpx) / SS
-
-    # small white notes along 3 concentric wavefronts radiating right from the open beak
-    # (kind, u, radial_angle_deg, ring_radius, tilt)
-    rings = [
-        (76, [('eighth', 19, -30, -10.0), ('quarter', 17, 0, 0.0), ('eighth', 19, 30, 10.0)]),
-        (130, [('quarter', 21, -36, -12.0), ('pair', 20, 0, 0.0), ('eighth', 21, 36, 12.0)]),
-        (184, [('eighth', 22, -42, -14.0), ('quarter', 21, 0, 0.0), ('eighth', 22, 42, 14.0)]),
-    ]
-    for rr, items in rings:
-        for kind, u, ang_deg, tilt in items:
-            a = math.radians(ang_deg)
-            nx = mouth_x + rr * math.cos(a)
-            ny = mouth_y + rr * math.sin(a)
-            # ensure note stays within the ink disc
-            dist = math.hypot(nx - mcx, ny - mcy)
-            note = make_note_img(kind, u, tilt, WHITE)
-            nw, nh = note.size
-            # white notes have no outline; ensure their extent fits disc (shrink radius if needed)
-            max_ext = nw / SS * 0.62
-            if dist + max_ext > mr - 6:
-                # pull back toward mouth slightly
-                shrink = (mr - 6 - max_ext - 8) / max(dist, 1)
-                nx = mcx + (nx - mcx) * shrink
-                ny = mcy + (ny - mcy) * shrink
-            dest = (int(round(nx * SS - nw / 2)), int(round(ny * SS - nh / 2)))
-            layer.alpha_composite(note, dest=dest)
-
-    mask = Image.new("L", (W, W), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(
-        [MARGIN * SS, MARGIN * SS, (S - MARGIN) * SS, (S - MARGIN) * SS],
-        radius=RAD * SS, fill=255)
-    layer.putalpha(Image.composite(layer.split()[3], Image.new("L", (W, W), 0), mask))
-    return Image.alpha_composite(canvas, layer).resize((S, S), Image.LANCZOS)
-
-
-for flag, name in ((True, "B_moon_v8"), (False, "B_moon_v8_nobeak")):
-    out = build(flag)
+def finish(canvas, name):
+    out = canvas.resize((S, S), Image.LANCZOS)
     out.save(f"{OUT}/{name}.png")
     sm = out.resize((200, 200), Image.LANCZOS)
     for label, col in (("light", (236, 236, 240)), ("dark", (28, 28, 32))):
         bg = Image.new("RGB", (280, 280), col)
         bg.paste(sm, (40, 40), sm)
-        bg.save(f"{OUT}/prev_{name}_{label}.jpg", quality=75)
+        bg.save(f"{OUT}/prev_{name}_{label}.jpg", quality=72)
+    qc = Image.new("RGB", (220, 220), (255, 255, 255))
+    q = out.resize((200, 200), Image.LANCZOS)
+    qc.paste(q, (10, 10), q)
+    qc.save(f"{OUT}/qc_{name}.jpg", quality=58)
     print("saved", name)
 
-sheet = Image.new("RGB", (4 * 220, 220), (242, 242, 246))
-im = Image.open(f"{OUT}/B_moon_v8.png").convert("RGBA")
-for i, sz in enumerate((32, 64, 128, 200)):
-    s = im.resize((sz, sz), Image.LANCZOS)
-    sheet.paste(s, (i * 220 + (220 - sz) // 2, (220 - sz) // 2), s)
-sheet.save(f"{OUT}/sizes.png")
-print("done")
+
+# ══════════════ A 落日飞檐 ══════════════
+def cand_A():
+    sky = vgrad([(0.0, (247, 168, 96)), (0.40, (238, 122, 92)), (0.66, (156, 72, 108)), (1.0, (62, 36, 74))])
+    canvas = container(sky)
+    ink = (26, 18, 34, 255)
+
+    def draw(layer):
+        d = ImageDraw.Draw(layer)
+        sx, sy, sr = 596, 402, 186
+        d.ellipse([(sx - sr) * SS, (sy - sr) * SS, (sx + sr) * SS, (sy + sr) * SS], fill=(255, 231, 176, 255))
+        pts = bez((86, 610), (512, 742), (938, 566))
+
+        def eave_y(x):
+            return min(pts, key=lambda p: abs(p[0] - x))[1]
+        roof = pts + [(980, 980), (44, 980)]
+        d.polygon(sc(roof), fill=ink)
+        d.line(sc(pts), fill=ink, width=30 * SS, joint="curve")
+        for (ex, ey) in (pts[0], pts[-1]):
+            r = 15
+            d.ellipse([(ex - r) * SS, (ey - r) * SS, (ex + r) * SS, (ey + r) * SS], fill=ink)
+        tip = cr_spline([(938, 566), (960, 540), (996, 508)], False, 14)
+        d.line(sc(tip), fill=ink, width=22 * SS, joint="curve")
+        d.ellipse([(996 - 11) * SS, (508 - 11) * SS, (996 + 11) * SS, (508 + 11) * SS], fill=ink)
+        bx = 408
+        perch = eave_y(bx) - 4
+        place_sparrow(layer, (bx, perch), 470, ink)
+
+    canvas = Image.alpha_composite(canvas, build_content(draw))
+    finish(canvas, "A_sunset_eave")
+
+
+# ══════════════ B 宣纸朱雀 ══════════════
+def cand_B():
+    paper = Image.new("RGB", (S, S), (246, 241, 231))
+    canvas = container(paper)
+    ink = (30, 33, 44, 255)
+    vermilion = (226, 84, 46, 255)
+
+    def draw(layer):
+        d = ImageDraw.Draw(layer)
+        sx, sy, sr = 566, 430, 196
+        d.ellipse([(sx - sr) * SS, (sy - sr) * SS, (sx + sr) * SS, (sy + sr) * SS], fill=(238, 228, 208, 255))
+        p0, c1, p2 = (128, 648), (512, 758), (886, 608)
+        pts = bez(p0, c1, p2)
+
+        def eave_y(x):
+            return min(pts, key=lambda p: abs(p[0] - x))[1]
+        d.line(sc(pts), fill=ink, width=28 * SS, joint="curve")
+        for (ex, ey) in (pts[0], pts[-1]):
+            r = 14
+            d.ellipse([(ex - r) * SS, (ey - r) * SS, (ex + r) * SS, (ey + r) * SS], fill=ink)
+        tip = cr_spline([(886, 608), (908, 582), (948, 550)], False, 14)
+        d.line(sc(tip), fill=ink, width=20 * SS, joint="curve")
+        d.ellipse([(948 - 10) * SS, (550 - 10) * SS, (948 + 10) * SS, (550 + 10) * SS], fill=ink)
+        bx = 470
+        perch = eave_y(bx) - 4
+        place_sparrow(layer, (bx, perch), 470, vermilion, eye=(246, 241, 231, 255))
+
+    canvas = Image.alpha_composite(canvas, build_content(draw))
+    finish(canvas, "B_paper_ink")
+
+
+# ══════════════ C 深蓝白雀 ══════════════
+def cand_C():
+    bg = vgrad([(0.0, (28, 46, 84)), (0.55, (16, 27, 52)), (1.0, (8, 13, 26))])
+    canvas = container(bg)
+    ivory = (244, 240, 230, 255)
+    amber = (246, 178, 84, 255)
+
+    def draw(layer):
+        halo = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        ImageDraw.Draw(halo).ellipse([(512 - 290) * SS, (440 - 290) * SS, (512 + 290) * SS, (440 + 290) * SS],
+                                     fill=(62, 92, 148, 120))
+        layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(60 * SS)))
+        d = ImageDraw.Draw(layer)
+        pts = bez((150, 665), (512, 750), (874, 625))
+
+        def eave_y(x):
+            return min(pts, key=lambda p: abs(p[0] - x))[1]
+        d.line(sc(pts), fill=ivory, width=22 * SS, joint="curve")
+        for (ex, ey) in (pts[0], pts[-1]):
+            r = 11
+            d.ellipse([(ex - r) * SS, (ey - r) * SS, (ex + r) * SS, (ey + r) * SS], fill=ivory)
+        tip = cr_spline([(874, 625), (896, 603), (920, 573)], False, 14)
+        d.line(sc(tip), fill=ivory, width=20 * SS, joint="curve")
+        d.ellipse([(920 - 10) * SS, (573 - 10) * SS, (920 + 10) * SS, (573 + 10) * SS], fill=ivory)
+        bx = 480
+        perch = eave_y(bx) - 3
+        place_sparrow(layer, (bx, perch), 500, ivory, eye=(16, 27, 52, 255), beak_color=amber)
+
+    canvas = Image.alpha_composite(canvas, build_content(draw))
+    finish(canvas, "C_midnight_sparrow")
+
+
+cand_C()
+
+print("done (C_midnight_sparrow)")

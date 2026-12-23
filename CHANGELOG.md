@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.9（2026-12-23 图标定稿「深蓝白雀」）
+- 改用 C 案「深蓝白雀」：深靛蓝渐变 + 柔光晕 + 象牙白麻雀（琥珀色短喙）+ 象牙白檐线，最克制的 macOS 暗色图标气质
+- `Scripts/eavesparrow_icon.py` 同步为 C 案生成脚本（只生成 C）
+- 版本 0.3.9 / build 45
+
 ## v0.3.8（2026-12-23 图标改版：张嘴唱歌 + 墨月 + 白色音符音波扩散）
 - 背景由淡暖日轮改为**墨色圆月**（纯平高对比，解决发虚/不够清澈）
 - 麻雀**张嘴**（上下喙分开成歌唱态），朱红剪影更醒目
