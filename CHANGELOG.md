@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.10（2026-12-23 图标内发光增强 + 全程序图标统一）
+- 「深蓝白雀」内发光增强（双层径向柔光，外层蓝晕 + 中心亮核），暗底上层次更明显
+- 同步替换 `logo2` 素材：欢迎页（WelcomeView）与 设置→高级→App icon 预览不再是旧图标
+- 确认：Dock/Finder/About/通知使用 AppIcon.appiconset（新图标）；菜单栏仍是 SF 符号 sparkle（模板单色图标，非旧品牌图）
+- 版本 0.3.10 / build 46
+
 ## v0.3.9（2026-12-23 图标定稿「深蓝白雀」）
 - 改用 C 案「深蓝白雀」：深靛蓝渐变 + 柔光晕 + 象牙白麻雀（琥珀色短喙）+ 象牙白檐线，最克制的 macOS 暗色图标气质
 - `Scripts/eavesparrow_icon.py` 同步为 C 案生成脚本（只生成 C）
