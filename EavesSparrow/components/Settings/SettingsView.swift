@@ -1940,6 +1940,17 @@ struct ClipboardSettings: View {
     @Default(.clipboardCaptureImages) private var captureImages
     @Default(.clipboardCaptureFiles) private var captureFiles
     @Default(.clipboardMaxItems) private var maxItems
+    @Default(.clipboardAutoPaste) private var autoPaste
+    @Default(.clipboardSearchMode) private var searchMode
+    @Default(.clipboardSortBy) private var sortBy
+    @Default(.clipboardIgnoredApps) private var ignoredApps
+    @Default(.clipboardOnlyListedApps) private var onlyListedApps
+    @Default(.clipboardIgnoreRegexps) private var ignoreRegexps
+    @Default(.clipboardIgnoreUniversal) private var ignoreUniversal
+
+    @State private var newRegex = ""
+    @State private var regexError: String?
+    @State private var showConfirmClearAll = false
 
     var body: some View {
         Form {
@@ -1948,17 +1959,114 @@ struct ClipboardSettings: View {
                     Text("Record clipboard history")
                 }
                 Defaults.Toggle(key: .clipboardCaptureImages) {
-                    Text("Capture images")
+                    Text("Capture images (Vision OCR makes screenshot text searchable)")
                 }
                 .disabled(!captureEnabled)
                 Defaults.Toggle(key: .clipboardCaptureFiles) {
                     Text("Capture files")
                 }
                 .disabled(!captureEnabled)
+                Button("Ignore next copy") { monitor.ignoreNextCopy() }
             } header: {
                 Text("Capture")
             } footer: {
-                Text("Polls the system pasteboard for text, images and copied files. Picking an item from the list writes it back without re-capturing.")
+                Text("Polls the system pasteboard for text (keeps HTML/RTF formatting), images and copied files. Picking an item writes it back without re-capturing. \"Ignore next copy\" skips the next single pasteboard change.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Toggle("Paste automatically after Enter", isOn: $autoPaste)
+                Picker("Search mode", selection: $searchMode) {
+                    Text("Exact").tag("exact")
+                    Text("Fuzzy").tag("fuzzy")
+                    Text("Regex").tag("regex")
+                    Text("Mixed (exact, then fuzzy)").tag("mixed")
+                }
+                Picker("Sort order", selection: $sortBy) {
+                    Text("Last used").tag("lastCopiedAt")
+                    Text("First copied").tag("firstCopiedAt")
+                    Text("Most copied").tag("copies")
+                }
+            } header: {
+                Text("Behaviour")
+            } footer: {
+                Text("Clipboard tab keys: ↑↓ select · ↩ copy · ⌥↩ paste · ⌥⇧↩ paste as plain text · ⌥⌫ delete · ⌥P pin · ⌥1‑9 copy pinned item. Auto-paste needs Accessibility permission (Settings → Permissions).")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Defaults.Toggle(key: .clipboardIgnoreUniversal) {
+                    Text("Ignore Universal Clipboard (iPhone / iPad copies)")
+                }
+                Toggle("Only record apps listed below (allow-list)", isOn: $onlyListedApps)
+                if ignoredApps.isEmpty {
+                    Text("No apps in the list yet.").foregroundStyle(.secondary).font(.caption)
+                } else {
+                    ForEach(ignoredApps, id: \.self) { bid in
+                        HStack(spacing: 6) {
+                            Text(appDisplayName(bid)).font(.system(size: 12))
+                            Text(bid).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                            Spacer()
+                            Button {
+                                ignoredApps.removeAll { $0 == bid }
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                Menu("Add App…") {
+                    ForEach(runningApps(), id: \.self) { b in
+                        Button(appDisplayName(b)) {
+                            if !ignoredApps.contains(b) { ignoredApps.append(b) }
+                        }
+                    }
+                }
+            } header: {
+                Text("Ignored apps")
+            } footer: {
+                Text("Ignore-list mode skips copies from the listed apps; allow-list mode records only the listed apps.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                if ignoreRegexps.isEmpty {
+                    Text("No ignore patterns.").foregroundStyle(.secondary).font(.caption)
+                }
+                ForEach(ignoreRegexps, id: \.self) { pat in
+                    HStack(spacing: 6) {
+                        Text(pat).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                        Spacer()
+                        Button {
+                            ignoreRegexps.removeAll { $0 == pat }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                HStack(spacing: 6) {
+                    TextField("Regular expression", text: $newRegex).font(.system(size: 11))
+                    Button("Add") {
+                        let p = newRegex.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !p.isEmpty else { return }
+                        if (try? NSRegularExpression(pattern: p)) != nil {
+                            ignoreRegexps.append(p)
+                            newRegex = ""
+                            regexError = nil
+                        } else {
+                            regexError = "Invalid regular expression"
+                        }
+                    }
+                }
+                if let e = regexError {
+                    Text(e).font(.caption).foregroundStyle(.red)
+                }
+            } header: {
+                Text("Ignore patterns")
+            } footer: {
+                Text("Copied text matching any of these regular expressions is not recorded (e.g. tokens, card numbers).")
                     .foregroundStyle(.secondary)
             }
 
@@ -1982,6 +2090,8 @@ struct ClipboardSettings: View {
             Section {
                 Button("Clear history (pins kept)") { monitor.clearAll() }
                     .disabled(monitor.items.allSatisfy { $0.pinned })
+                Button("Clear history including pinned…") { showConfirmClearAll = true }
+                    .disabled(monitor.items.isEmpty)
                 Button("Reveal storage folder") { NSWorkspace.shared.open(monitor.storageFolderURL) }
             } header: {
                 Text("Storage")
@@ -1992,6 +2102,29 @@ struct ClipboardSettings: View {
         }
         .navigationTitle("Clipboard")
         .onChange(of: maxItems) { _, _ in monitor.pruneToLimit() }
+        .alert("Clear all clipboard history?", isPresented: $showConfirmClearAll) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear All", role: .destructive) { monitor.clearAllIncludingPinned() }
+        } message: {
+            Text("Pinned items will be removed too. This cannot be undone.")
+        }
+    }
+
+    private func runningApps() -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for a in NSWorkspace.shared.runningApplications {
+            guard a.activationPolicy != .prohibited, let b = a.bundleIdentifier, !b.isEmpty else { continue }
+            if seen.insert(b).inserted { out.append(b) }
+        }
+        return out.sorted()
+    }
+
+    private func appDisplayName(_ bid: String) -> String {
+        if let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) {
+            return FileManager.default.displayName(atPath: u.path).replacingOccurrences(of: ".app", with: "")
+        }
+        return bid
     }
 }
 

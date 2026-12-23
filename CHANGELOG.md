@@ -7,6 +7,19 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.0（2026-12-23 剪贴板 Maccy 风格大升级）
+- **自动粘贴**：设置「Paste automatically after Enter」；剪贴板内 `⌥↩` 复制并粘贴、`⌥⇧↩` 无格式粘贴（CGEvent 注入 ⌘V，需辅助功能权限，未授权自动弹窗提示）
+- **全键盘操作**：焦点自动进搜索框；`↑↓` 选择、`↩` 复制并收起刘海、`⌥⌫` 删除、`⌥P` 置顶、`⌥1…9` 直选置顶项；行内选中高亮 + 自动滚动；右键菜单（复制/粘贴/无格式粘贴/置顶/查看详情/删除）
+- **置顶升级**：置顶自动分配 `⌥1…9` 按键并在行内显示徽章；重复复制同内容不再丢失置顶与首次时间（继承 pinned/pinKey/date/copies）
+- **富文本保真**：捕获文本时同时存 HTML/RTF 载荷（上限 1.5MB），写回按类型还原；无格式粘贴只写纯文本；行内有富文本标记
+- **搜索增强**：精确 / 模糊 / 正则 / 混合 四种模式（设置切换）+ 命中高亮；搜索范围含全文 + 文件路径 + 图片 OCR 标题；图片用 Vision OCR 生成可搜索标题
+- **忽略与隐私**：忽略 App 列表（从运行中 App 添加）/ 仅记录白名单 / 忽略正则 / 忽略通用剪贴板开关 / 「忽略下一次复制」按钮 / 顶栏暂停记录按钮（已暂停徽章）
+- **元数据与排序**：记录来源 App（行内显示图标）、复制次数 `×N`、首次/最近时间；排序可选 最近使用 / 最早复制 / 复制最多
+- **预览**：右键「查看详情」——长文本全文滚动、图片大图 + OCR 文本、文件路径列表（可选中复制）
+- **性能**：图片 PNG 编码 + OCR 移后台队列；items.json 去抖后台写盘；11 行缩略图降采样 + NSCache，不再每次渲染读盘；图片删除走后台
+- 设置 → 剪贴板 全面重做：采集 / 行为 / 忽略 App / 忽略正则 / 历史（清空保留置顶、全部清空含置顶二次确认）/ 存储
+- 版本 0.3.0 / build 36
+
 ## v0.2.18（2026-12-23 线程 / 内存泄漏审计修复）
 - 修复 `JSONLinesPipeHandler.close()` 时未 resume 正在等待的 continuation → processJSONStream Task 永久挂起（泄漏 continuation + pipe handler）；新增 `pendingRead` + `finishRead` 保证恰好 resume 一次（EOF/close 竞争安全）
 - 修复 `NowPlayingController.deinit` 在主线程（可能）同步 `process.waitUntilExit()` → 终止与等待移到后台队列；移除 setup 里重复的同步 `reapStaleAdapters()`（已由 MusicManager.init 后台异步执行）

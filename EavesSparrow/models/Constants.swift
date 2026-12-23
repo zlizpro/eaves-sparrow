@@ -145,6 +145,13 @@ extension Defaults.Keys {
     static let clipboardCaptureImages = Key<Bool>("clipboardCaptureImages", default: true)
     static let clipboardCaptureFiles = Key<Bool>("clipboardCaptureFiles", default: true)
     static let clipboardMaxItems = Key<Int>("clipboardMaxItems", default: 200)
+    static let clipboardAutoPaste = Key<Bool>("clipboardAutoPaste", default: false)
+    static let clipboardSearchMode = Key<String>("clipboardSearchMode", default: "exact")
+    static let clipboardSortBy = Key<String>("clipboardSortBy", default: "lastCopiedAt")
+    static let clipboardIgnoredApps = Key<[String]>("clipboardIgnoredApps", default: [])
+    static let clipboardOnlyListedApps = Key<Bool>("clipboardOnlyListedApps", default: false)
+    static let clipboardIgnoreRegexps = Key<[String]>("clipboardIgnoreRegexps", default: [])
+    static let clipboardIgnoreUniversal = Key<Bool>("clipboardIgnoreUniversal", default: false)
     // [eavesparrow] 待办设置
     static let todoDefaultReminder = Key<String>("todoDefaultReminder", default: "none")
     static let todoShowCompleted = Key<Bool>("todoShowCompleted", default: true)
