@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.3（2026-12-23 修复剪贴板列表滚轮滚动导致刘海收起）
+- 原因：`PanGesture` 本地滚轮监视器把剪贴板列表的滚轮事件当成「向上滑手势」→ 触发 `handleUpGesture` 收起刘海
+- 修复：展开的剪贴板 tab 禁用上下关闭 / 左右切页的手势（`suppressScrollWheelPanGestures`）；其他 tab 与收起态的滑动/媒体切换不受影响
+- 版本 0.3.3 / build 39
+
 ## v0.3.2（2026-12-23 权限中心文案跟随语言设置）
 - `PT.isZH` 改用 `L.current`，设置里手动切换语言（或跟随系统）时，权限中心动态文案与 App 其余部分保持一致
 - 版本 0.3.2 / build 38

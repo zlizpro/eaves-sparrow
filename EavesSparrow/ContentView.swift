@@ -139,14 +139,16 @@ struct ContentView: View {
                                 handleDownGesture(translation: translation, phase: phase)
                             }
                     }
-                    .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures]) { view in
+                    // 剪贴板 tab 展开时内容本身要滚动：滚轮事件会被 PanGesture 当成上下/左右手势（滚一下就把刘海收起），
+                    // 因此展开的剪贴板页禁用这些滚动手势（收起态/其他 tab 不受影响）。
+                    .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures] && !suppressScrollWheelPanGestures) { view in
                         view
                             .panGesture(direction: .up) { translation, phase in
                                 handleUpGesture(translation: translation, phase: phase)
                             }
                     }
                     // [eavesparrow] 横向手势：展开时左右滑切换标签页；收起时左右滑切换歌曲
-                    .conditionalModifier(Defaults[.enableGestures] && Defaults[.gestureTabSwitchEnabled] && vm.notchState == .open) { view in
+                    .conditionalModifier(Defaults[.enableGestures] && Defaults[.gestureTabSwitchEnabled] && vm.notchState == .open && !suppressScrollWheelPanGestures) { view in
                         view
                             .panGesture(direction: .left) { translation, phase in
                                 handleHorizontalGesture(translation: translation, phase: phase, forward: true)
@@ -527,6 +529,11 @@ struct ContentView: View {
         withAnimation(animationSpring) {
             vm.open()
         }
+    }
+
+    /// 展开的剪贴板页含可滚动列表：禁用会吃掉滚轮事件的刘海手势，避免滚轮滚动时把刘海收起
+    private var suppressScrollWheelPanGestures: Bool {
+        vm.notchState == .open && coordinator.currentView == .clipboard
     }
 
     // MARK: - Hover Management
