@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""B 案：白色小音符散落（喙前 4 枚 ♪ ♫ ♩ ♪），可选墨描边/投影"""
+"""B 案 v8：宣纸 + 墨色圆月 + 朱红麻雀（张嘴）+ 白色小音符沿音波弧线扩散（无描边）"""
 import math, os
 from PIL import Image, ImageDraw, ImageFilter
 
 S, SS = 1024, 2
 W = S * SS
 MARGIN, RAD = 84, 188
-OUT = "/tmp/iconcand5"
+OUT = "/tmp/iconcand6"
 os.makedirs(OUT, exist_ok=True)
 SPARROW_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon_assets", "sparrow_mask.png")
 
 PAPER = (246, 241, 231)
-INK = (30, 33, 44)
-VERM = (224, 82, 44)
-WHITE = (255, 253, 247)
+INK = (28, 31, 42)
+VERM = (226, 84, 46)
+WHITE = (255, 252, 243)
 
 
 def sc(pts):
@@ -84,114 +84,64 @@ def ellipse_pts(cx, cy, rx, ry, rot, n=40):
     return out
 
 
-def draw_note(d, kind, u, angle, color):
-    """Draw note centered near origin, rotated by angle deg, at u base unit into layer d (supersampled coords offset later)."""
-    def P(pts):
-        return [(x * SS, y * SS) for x, y in rot_pts(pts, angle)]
-    head_rx, head_ry = 0.36 * u, 0.255 * u
-    stem_w = 0.125 * u
-    stem_len = 1.78 * u
-    if kind == 'quarter':
-        d.polygon(P(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=color)
-        sx = 0.27 * u
-        d.polygon(P([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
-                     (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=color)
-    elif kind == 'eighth':
-        d.polygon(P(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=color)
-        sx = 0.27 * u
-        d.polygon(P([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
-                     (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=color)
-        # flag: curved thick wedge from stem top sweeping right-down
-        flag = [(sx, -stem_len), (sx + 0.42 * u, -stem_len + 0.34 * u), (sx + 0.74 * u, -stem_len + 0.72 * u),
-                (sx + 0.88 * u, -stem_len + 1.12 * u), (sx + 0.80 * u, -stem_len + 0.76 * u),
-                (sx + 0.52 * u, -stem_len + 0.56 * u), (sx + 0.06 * u, -stem_len + 0.30 * u),
-                (sx, -stem_len + 0.20 * u)]
-        d.polygon(P(cr_spline(flag, True, 14)), fill=color)
-    elif kind == 'pair':
-        heads = [(0.0, 0.0), (1.02 * u, -0.26 * u)]
-        for (hx, hy) in heads:
-            d.polygon(P([(hx + x, hy + y) for x, y in ellipse_pts(0, 0, head_rx, head_ry, -22)]), fill=color)
-            sx = hx + 0.27 * u
-            d.polygon(P([(sx - stem_w / 2, hy + 0.02 * u), (sx - stem_w / 2, hy - stem_len),
-                         (sx + stem_w / 2, hy - stem_len), (sx + stem_w / 2, hy + 0.02 * u)]), fill=color)
-        y1 = -stem_len
-        y2 = -0.26 * u - stem_len
-        xr = 1.02 * u + 0.27 * u + 0.12 * u
-        bt = 0.19 * u
-        d.polygon(P([(0.21 * u, y1 - bt), (xr, y2 - bt + 0.03 * u), (xr, y2 + 0.03 * u), (0.21 * u, y1 + 0.03 * u)]), fill=color)
-
-
-def make_note_img(kind, u, angle, color, outline=None, outline_w=6):
-    pad = 1.2 * u
-    size = int((2.2 * u + 2 * pad) * SS)
+def make_note_img(kind, u, angle, color):
+    pad = 0.9 * u
+    size = int((2.3 * u + 2 * pad) * SS)
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    # offset to center via translate helper: draw at center offset
-    class D:
-        def __init__(self, d, cx, cy):
-            self.d, self.cx, self.cy = d, cx, cy
-        pass
-    # shift transformation: wrap P by temporarily using offset canvas translation
-    # simplest: draw onto temp then pad around using draw_note with translated coordinates
-    # implement by wrapping ImageDraw methods? Instead draw using inline offset:
     cx = cy = size / 2.0
     col = color + (255,) if len(color) == 3 else color
 
-    def P2(pts):
+    def G(pts):
         return [(cx + x * SS, cy + y * SS) for x, y in rot_pts(pts, angle)]
 
-    def draw_with(fill, grow=0.0, dx=0.0, dy=0.0):
-        # draw note shapes with optional uniform scale grow (absolute px in logical u units) & offset
-        def G(pts):
-            return [(cx + dx * SS + x * SS, cy + dy * SS + y * SS) for x, y in rot_pts(pts, angle)]
-        head_rx, head_ry = 0.36 * u + grow, 0.255 * u + grow
-        stem_w = 0.125 * u + grow * 2
-        stem_len = 1.78 * u
-        if kind == 'quarter':
-            d.polygon(G(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=fill)
-            sx = 0.27 * u
-            d.polygon(G([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
-                         (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=fill)
-        elif kind == 'eighth':
-            d.polygon(G(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=fill)
-            sx = 0.27 * u
-            d.polygon(G([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
-                         (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=fill)
-            flag = [(sx, -stem_len), (sx + 0.42 * u, -stem_len + 0.34 * u), (sx + 0.74 * u, -stem_len + 0.72 * u),
-                    (sx + 0.88 * u, -stem_len + 1.12 * u), (sx + 0.80 * u, -stem_len + 0.76 * u),
-                    (sx + 0.52 * u, -stem_len + 0.56 * u), (sx + 0.06 * u, -stem_len + 0.30 * u),
-                    (sx, -stem_len + 0.20 * u)]
-            d.polygon(G(cr_spline(flag, True, 14)), fill=fill)
-        elif kind == 'pair':
-            heads = [(0.0, 0.0), (1.02 * u, -0.26 * u)]
-            for (hx, hy) in heads:
-                d.polygon(G([(hx + x, hy + y) for x, y in ellipse_pts(0, 0, head_rx, head_ry, -22)]), fill=fill)
-                sx = hx + 0.27 * u
-                d.polygon(G([(sx - stem_w / 2, hy + 0.02 * u), (sx - stem_w / 2, hy - stem_len),
-                             (sx + stem_w / 2, hy - stem_len), (sx + stem_w / 2, hy + 0.02 * u)]), fill=fill)
-            y1 = -stem_len
-            y2 = -0.26 * u - stem_len
-            xr = 1.02 * u + 0.27 * u + 0.12 * u
-            bt = 0.19 * u
-            d.polygon(G([(0.21 * u, y1 - bt), (xr, y2 - bt + 0.03 * u), (xr, y2 + 0.03 * u), (0.21 * u, y1 + 0.03 * u)]), fill=fill)
-
-    if outline is not None:
-        draw_with(outline + (255,), grow=outline_w)
-    draw_with(col)
+    head_rx, head_ry = 0.38 * u, 0.27 * u
+    stem_w = 0.14 * u
+    stem_len = 1.82 * u
+    if kind == 'quarter':
+        d.polygon(G(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=col)
+        sx = 0.28 * u
+        d.polygon(G([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
+                     (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=col)
+    elif kind == 'eighth':
+        d.polygon(G(ellipse_pts(0, 0, head_rx, head_ry, -22)), fill=col)
+        sx = 0.28 * u
+        d.polygon(G([(sx - stem_w / 2, 0.02 * u), (sx - stem_w / 2, -stem_len),
+                     (sx + stem_w / 2, -stem_len), (sx + stem_w / 2, 0.02 * u)]), fill=col)
+        flag = [(sx, -stem_len), (sx + 0.44 * u, -stem_len + 0.32 * u), (sx + 0.72 * u, -stem_len + 0.68 * u),
+                (sx + 0.84 * u, -stem_len + 1.02 * u), (sx + 0.74 * u, -stem_len + 0.78 * u),
+                (sx + 0.50 * u, -stem_len + 0.58 * u), (sx + 0.08 * u, -stem_len + 0.30 * u),
+                (sx, -stem_len + 0.20 * u)]
+        d.polygon(G(cr_spline(flag, True, 14)), fill=col)
+    elif kind == 'pair':
+        for (hx, hy) in ((0.0, 0.0), (1.02 * u, -0.26 * u)):
+            d.polygon(G([(hx + x, hy + y) for x, y in ellipse_pts(0, 0, head_rx, head_ry, -22)]), fill=col)
+            sx = hx + 0.28 * u
+            d.polygon(G([(sx - stem_w / 2, hy + 0.02 * u), (sx - stem_w / 2, hy - stem_len),
+                         (sx + stem_w / 2, hy - stem_len), (sx + stem_w / 2, hy + 0.02 * u)]), fill=col)
+        y1 = -stem_len
+        y2 = -0.26 * u - stem_len
+        xr = 1.02 * u + 0.28 * u + 0.12 * u
+        bt = 0.20 * u
+        d.polygon(G([(0.22 * u, y1 - bt), (xr, y2 - bt + 0.03 * u), (xr, y2 + 0.03 * u), (0.22 * u, y1 + 0.03 * u)]), fill=col)
     return im
 
 
-def build(mode="outline"):
+def build(open_beak=True):
     paper = Image.new("RGB", (S, S), PAPER)
     canvas = container(paper)
     ink = INK + (255,)
     verm = VERM + (255,)
+    white = WHITE + (255,)
 
     layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    sx, sy, sr = 566, 430, 196
-    d.ellipse([(sx - sr) * SS, (sy - sr) * SS, (sx + sr) * SS, (sy + sr) * SS], fill=(238, 228, 208, 255))
 
+    # ink moon disc (crisp, high contrast for white notes and red bird)
+    mcx, mcy, mr = 592, 420, 238
+    d.ellipse([(mcx - mr) * SS, (mcy - mr) * SS, (mcx + mr) * SS, (mcy + mr) * SS], fill=ink)
+
+    # eave curve
     p0, c1, p2 = (128, 648), (512, 758), (886, 608)
     pts = bez(p0, c1, p2)
 
@@ -206,53 +156,74 @@ def build(mode="outline"):
     d.line(sc(tip), fill=ink, width=20 * SS, joint="curve")
     d.ellipse([(948 - 10) * SS, (550 - 10) * SS, (948 + 10) * SS, (550 + 10) * SS], fill=ink)
 
-    bx = 420
-    bird_h = 466
+    # sparrow silhouette
+    bx = 408
+    bird_h = 470
     perch = eave_y(bx) - 4
     src = Image.open(SPARROW_SRC).convert("RGBA")
     sw, sh = src.size
     hpx = int(bird_h * SS)
     wpx = round(hpx * sw / sh)
     m = src.split()[3].resize((wpx, hpx), Image.LANCZOS)
+
+    if open_beak:
+        md = ImageDraw.Draw(m)
+        # remove the original closed beak tip
+        md.polygon([(0.885 * wpx, 0.130 * hpx), (1.07 * wpx, 0.045 * hpx), (1.07 * wpx, 0.245 * hpx)], fill=0)
+
     fx, fy = 0.685 * wpx, 0.758 * hpx
     x0 = int(round(bx * SS - fx))
     y0 = int(round(perch * SS - fy))
     tile = Image.new("RGBA", (wpx, hpx), verm)
     tile.putalpha(m)
     layer.alpha_composite(tile, dest=(x0, y0))
+
+    # eye dot
     ex = x0 + int(0.745 * wpx)
     ey = y0 + int(0.108 * hpx)
-    er = int(0.019 * hpx)
+    er = int(0.020 * hpx)
     ImageDraw.Draw(layer).ellipse([ex - er, ey - er, ex + er, ey + er], fill=PAPER + (255,))
 
-    beak_x = (x0 + wpx) / SS
-    beak_y = (y0 + 0.115 * hpx) / SS
+    if open_beak:
+        # draw open mandibles (upper pointing slightly up, lower down) in vermilion
+        def G(xf, yf):
+            return (x0 + xf * wpx, y0 + yf * hpx)
+        upper = cr_spline([G(0.868, 0.082), G(0.905, 0.065), G(1.028, 0.070), G(1.042, 0.081),
+                           G(0.945, 0.116), G(0.898, 0.132), G(0.870, 0.120)], True, 14)
+        lower = cr_spline([G(0.872, 0.140), G(0.900, 0.132), G(0.970, 0.142), G(1.026, 0.188),
+                           G(1.034, 0.205), G(0.955, 0.192), G(0.888, 0.176), G(0.866, 0.160)], True, 14)
+        d.polygon(upper, fill=verm)
+        d.polygon(lower, fill=verm)
 
-    # scattered small white notes: (kind, u, angle, dx, dy)
-    notes = [
-        ('eighth', 40, -12, 70, -54),
-        ('pair', 46, -6, 142, -112),
-        ('quarter', 32, 14, 198, -30),
-        ('eighth', 34, 18, 232, -146),
+    # mouth / wave origin
+    mouth_x = (x0 + 0.935 * wpx) / SS
+    mouth_y = (y0 + 0.133 * hpx) / SS
+
+    # small white notes along 3 concentric wavefronts radiating right from the open beak
+    # (kind, u, radial_angle_deg, ring_radius, tilt)
+    rings = [
+        (76, [('eighth', 19, -30, -10.0), ('quarter', 17, 0, 0.0), ('eighth', 19, 30, 10.0)]),
+        (130, [('quarter', 21, -36, -12.0), ('pair', 20, 0, 0.0), ('eighth', 21, 36, 12.0)]),
+        (184, [('eighth', 22, -42, -14.0), ('quarter', 21, 0, 0.0), ('eighth', 22, 42, 14.0)]),
     ]
-    for kind, u, ang, dx, dy in notes:
-        if mode == 'outline':
-            nim = make_note_img(kind, u, ang, WHITE, outline=INK, outline_w=4)
-        elif mode == 'shadow':
-            nim = make_note_img(kind, u, ang, WHITE, outline=None)
-        else:
-            nim = make_note_img(kind, u, ang, WHITE, outline=None)
-        nw, nh = nim.size
-        cx, cy = beak_x + dx, beak_y + dy
-        dest = (int(round(cx * SS - nw / 2)), int(round(cy * SS - nh / 2)))
-        if mode == 'shadow':
-            # soft warm shadow under white note
-            a = nim.split()[3]
-            sh = Image.new("RGBA", nim.size, (80, 60, 40, 0))
-            sh.putalpha(a.point(lambda v: int(v * 0.55)))
-            sh = sh.filter(ImageFilter.GaussianBlur(7 * SS))
-            layer.alpha_composite(sh, dest=(dest[0] + int(3 * SS), dest[1] + int(5 * SS)))
-        layer.alpha_composite(nim, dest=dest)
+    for rr, items in rings:
+        for kind, u, ang_deg, tilt in items:
+            a = math.radians(ang_deg)
+            nx = mouth_x + rr * math.cos(a)
+            ny = mouth_y + rr * math.sin(a)
+            # ensure note stays within the ink disc
+            dist = math.hypot(nx - mcx, ny - mcy)
+            note = make_note_img(kind, u, tilt, WHITE)
+            nw, nh = note.size
+            # white notes have no outline; ensure their extent fits disc (shrink radius if needed)
+            max_ext = nw / SS * 0.62
+            if dist + max_ext > mr - 6:
+                # pull back toward mouth slightly
+                shrink = (mr - 6 - max_ext - 8) / max(dist, 1)
+                nx = mcx + (nx - mcx) * shrink
+                ny = mcy + (ny - mcy) * shrink
+            dest = (int(round(nx * SS - nw / 2)), int(round(ny * SS - nh / 2)))
+            layer.alpha_composite(note, dest=dest)
 
     mask = Image.new("L", (W, W), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
@@ -262,18 +233,18 @@ def build(mode="outline"):
     return Image.alpha_composite(canvas, layer).resize((S, S), Image.LANCZOS)
 
 
-for mode in ("outline", "shadow"):
-    out = build(mode)
-    out.save(f"{OUT}/B_{mode}.png")
+for flag, name in ((True, "B_moon_v8"), (False, "B_moon_v8_nobeak")):
+    out = build(flag)
+    out.save(f"{OUT}/{name}.png")
     sm = out.resize((200, 200), Image.LANCZOS)
     for label, col in (("light", (236, 236, 240)), ("dark", (28, 28, 32))):
         bg = Image.new("RGB", (280, 280), col)
         bg.paste(sm, (40, 40), sm)
-        bg.save(f"{OUT}/prev_{mode}_{label}.jpg", quality=72)
-    print("saved", mode)
+        bg.save(f"{OUT}/prev_{name}_{label}.jpg", quality=75)
+    print("saved", name)
 
 sheet = Image.new("RGB", (4 * 220, 220), (242, 242, 246))
-im = Image.open(f"{OUT}/B_outline.png").convert("RGBA")
+im = Image.open(f"{OUT}/B_moon_v8.png").convert("RGBA")
 for i, sz in enumerate((32, 64, 128, 200)):
     s = im.resize((sz, sz), Image.LANCZOS)
     sheet.paste(s, (i * 220 + (220 - sz) // 2, (220 - sz) // 2), s)
