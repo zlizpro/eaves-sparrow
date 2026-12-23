@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""B 案优化：宣纸朱雀 + 音波（从喙尖发出的三道声波弧）"""
-from PIL import Image, ImageDraw, ImageFilter
+"""B 案优化：宣纸朱雀 + 音符（喙前 ♫ 连梁八分音符）"""
 import math, os
+from PIL import Image, ImageDraw, ImageFilter
 
 S, SS = 1024, 2
 W = S * SS
 MARGIN, RAD = 84, 188
-OUT = "/tmp/iconcand3"
+OUT = "/tmp/iconcand4"
 os.makedirs(OUT, exist_ok=True)
 SPARROW_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon_assets", "sparrow_mask.png")
 
@@ -66,30 +66,58 @@ def bez(p0, c1, p2, n=60):
     return pts
 
 
-def arc_with_caps(d, cx, cy, r, a0, a1, color, width):
-    """PIL arc (degrees, y-down) + round end caps, drawn supersampled coords."""
-    bbox = [(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS]
-    d.arc(bbox, a0, a1, fill=color, width=int(width * SS))
-    cr = width * SS / 2.0
-    for ang in (a0, a1):
-        th = math.radians(ang)
-        ex, ey = (cx + r * math.cos(th)) * SS, (cy + r * math.sin(th)) * SS
-        d.ellipse([ex - cr, ey - cr, ex + cr, ey + cr], fill=color)
+def make_note_pair(u, color, angle=-10):
+    """Beamed eighth-note pair (♫). u = base unit in logical px. Returns RGBA image."""
+    pad = 220  # logical padding inside temp canvas
+    size = int((2.6 * u + 2 * pad) * SS)
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+
+    def C(x, y):
+        # local coords around origin → temp canvas coords supersampled
+        return ((pad + 1.3 * u + x) * SS, (pad + 1.3 * u + y) * SS)
+
+    col = color + (255,) if len(color) == 3 else color
+    stem_w = 0.105 * u
+    # heads (tilted ellipses)
+    for (hx, hy) in ((0.0, 0.0), (1.02 * u, -0.26 * u)):
+        rx, ry, rot = 0.32 * u, 0.23 * u, math.radians(-24)
+        pts = []
+        for k in range(48):
+            th = 2 * math.pi * k / 48
+            ex, ey = rx * math.cos(th), ry * math.sin(th)
+            x = hx + ex * math.cos(rot) - ey * math.sin(rot)
+            y = hy + ex * math.sin(rot) + ey * math.cos(rot)
+            pts.append(C(x, y))
+        d.polygon(pts, fill=col)
+    # stems
+    for (hx, hy) in ((0.0, 0.0), (1.02 * u, -0.26 * u)):
+        sx = hx + 0.255 * u
+        d.polygon([C(sx - stem_w / 2, hy - 0.04 * u), C(sx - stem_w / 2, hy - 1.62 * u),
+                   C(sx + stem_w / 2, hy - 1.62 * u), C(sx + stem_w / 2, hy - 0.04 * u)], fill=col)
+    # beam (thick slanted bar connecting stem tops)
+    y1 = 0.0 - 1.62 * u
+    y2 = -0.26 * u - 1.62 * u
+    xl = -0.02 * u
+    xr = 1.02 * u + 0.255 * u + 0.10 * u
+    bt = 0.16 * u
+    d.polygon([C(0.0 + 0.20 * u, y1 - bt), C(xr, y2 - bt + 0.03 * u),
+               C(xr, y2 + 0.02 * u), C(0.0 + 0.20 * u, y1 + 0.02 * u)], fill=col)
+    b = im.rotate(angle, resample=Image.BICUBIC, expand=False)
+    return b
 
 
-def build_B(with_waves=True):
+def build(note_mode="ink"):
     paper = Image.new("RGB", (S, S), PAPER)
     canvas = container(paper)
     ink = INK + (255,)
     verm = VERM + (255,)
 
-    # --- background sun disc ---
     layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     sx, sy, sr = 566, 430, 196
     d.ellipse([(sx - sr) * SS, (sy - sr) * SS, (sx + sr) * SS, (sy + sr) * SS], fill=(238, 228, 208, 255))
 
-    # --- ink eave curve ---
     p0, c1, p2 = (128, 648), (512, 758), (886, 608)
     pts = bez(p0, c1, p2)
 
@@ -104,8 +132,7 @@ def build_B(with_waves=True):
     d.line(sc(tip), fill=ink, width=20 * SS, joint="curve")
     d.ellipse([(948 - 10) * SS, (550 - 10) * SS, (948 + 10) * SS, (550 + 10) * SS], fill=ink)
 
-    # --- sparrow (real silhouette mask) ---
-    bx = 436
+    bx = 420
     bird_h = 466
     perch = eave_y(bx) - 4
     src = Image.open(SPARROW_SRC).convert("RGBA")
@@ -119,58 +146,50 @@ def build_B(with_waves=True):
     tile = Image.new("RGBA", (wpx, hpx), verm)
     tile.putalpha(m)
     layer.alpha_composite(tile, dest=(x0, y0))
-    # eye dot (paper colour)
     ex = x0 + int(0.745 * wpx)
     ey = y0 + int(0.108 * hpx)
     er = int(0.019 * hpx)
     ImageDraw.Draw(layer).ellipse([ex - er, ey - er, ex + er, ey + er], fill=PAPER + (255,))
 
-    # --- sound waves from beak tip ---
-    if with_waves:
-        wd = ImageDraw.Draw(layer)
-        beak_x = (x0 + wpx) / SS
-        beak_y = (y0 + 0.115 * hpx) / SS
-        # 3 arcs opening right, centered slightly behind beak tip
-        cx = beak_x - 2
-        cy = beak_y + 2
-        for i, (r, w, alpha, ang) in enumerate([
-            (64, 20, 255, 44),
-            (104, 17, 245, 42),
-            (144, 15, 225, 40),
-        ]):
-            wd.arc([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS],
-                   -ang, ang, fill=VERM + (alpha,), width=int(w * SS))
-            cr = w * SS / 2.0
-            for a in (-ang, ang):
-                th = math.radians(a)
-                px, py = (cx + r * math.cos(th)) * SS, (cy + r * math.sin(th)) * SS
-                wd.ellipse([px - cr, py - cr, px + cr, py + cr], fill=VERM + (alpha,))
+    # note pair placed to the right/top of beak
+    beak_x = (x0 + wpx) / SS
+    beak_y = (y0 + 0.115 * hpx) / SS
+    note_col = INK if note_mode == "ink" else VERM
+    u = 84
+    note = make_note_pair(u, note_col, angle=-12)
+    nw, nh = note.size
+    # logical center placement
+    ncx, ncy = beak_x + 110, beak_y - 62
+    dest = (int(round(ncx * SS - nw / 2)), int(round(ncy * SS - nh / 2)))
+    layer.alpha_composite(note, dest=dest)
 
-    # clip to squircle
+    # optional small secondary single note (quarter/eighth) near beak
+    if note_mode == "ink2":
+        pass
+
     mask = Image.new("L", (W, W), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
         [MARGIN * SS, MARGIN * SS, (S - MARGIN) * SS, (S - MARGIN) * SS],
         radius=RAD * SS, fill=255)
     layer.putalpha(Image.composite(layer.split()[3], Image.new("L", (W, W), 0), mask))
-    out = Image.alpha_composite(canvas, layer).resize((S, S), Image.LANCZOS)
-    return out
+    return Image.alpha_composite(canvas, layer).resize((S, S), Image.LANCZOS)
 
 
-for flag, name in ((True, "B_waves"), (False, "B_nowaves")):
-    out = build_B(flag)
-    out.save(f"{OUT}/{name}.png")
+for mode in ("ink", "verm"):
+    out = build(mode)
+    out.save(f"{OUT}/B_notes_{mode}.png")
     sm = out.resize((200, 200), Image.LANCZOS)
     for label, col in (("light", (236, 236, 240)), ("dark", (28, 28, 32))):
         bg = Image.new("RGB", (280, 280), col)
         bg.paste(sm, (40, 40), sm)
-        bg.save(f"{OUT}/prev_{name}_{label}.jpg", quality=72)
-    print("saved", name)
+        bg.save(f"{OUT}/prev_{mode}_{label}.jpg", quality=72)
+    print("saved", mode)
 
-# small sizes check
+# sizes check for ink
+im = Image.open(f"{OUT}/B_notes_ink.png").convert("RGBA")
 sheet = Image.new("RGB", (4 * 220, 220), (242, 242, 246))
-im = Image.open(f"{OUT}/B_waves.png").convert("RGBA")
 for i, sz in enumerate((32, 64, 128, 200)):
     s = im.resize((sz, sz), Image.LANCZOS)
-    sheet.paste(s, (i * 220 + 10, (220 - sz) // 2), s)
-sheet.save(f"{OUT}/sizes.png")
+    sheet.paste(s, (i * 220 + (220 - sz) // 2, (220 - sz) // 2), s)
+sheet.save(f"{OUT}/sizes_ink.png")
 print("done")

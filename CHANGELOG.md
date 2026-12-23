@@ -7,6 +7,11 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.6（2026-12-23 图标音波改音符）
+- 图标 B 案把喙边三道音波换成墨色连梁八分音符 ♫（靠近喙尖、淡暖日轮右上），更简洁也更有「檐雀会唱歌」的辨识度
+- 同步更新 `Scripts/eavesparrow_icon.py`（音符版）
+- 版本 0.3.6 / build 42
+
 ## v0.3.5（2026-12-23 全新应用图标「宣纸朱雀」）
 - 换掉老版极光环/星点/声波堆叠图标，改为「宣纸底 + 墨色飞檐 + 朱红麻雀 + 三道喙边音波 + 淡暖日轮」，1024 自带 macOS squircle 容器
 - 麻雀轮廓采用真实家麻雀剪影基底（PhyloPic Passer domesticus，CC0 by Andy Wilson），修正上一版“圆球小鸡”不像麻雀的问题
