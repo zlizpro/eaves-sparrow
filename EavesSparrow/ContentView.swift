@@ -224,12 +224,17 @@ struct ContentView: View {
         }
         .padding(.bottom, 8)
         .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
-        .compositingGroup()
-        .scaleEffect(
-            x: gestureScale,
-            y: gestureScale,
-            anchor: .top
-        )
+        // 只在手势进行中才做合成组 + 缩放：常驻 compositingGroup + scaleEffect(1) 会让 SwiftUI 把整棵树
+        // 先栅格化成离屏纹理（Retina 屏上被放大 → 所有模块文字发虚/不够清澈）。手势结束立即恢复原分辨率渲染。
+        .conditionalModifier(gestureProgress != 0) { view in
+            view
+                .compositingGroup()
+                .scaleEffect(
+                    x: gestureScale,
+                    y: gestureScale,
+                    anchor: .top
+                )
+        }
         .animation(.smooth, value: gestureProgress)
         .background(dragDetector)
         .preferredColorScheme(.dark)
@@ -677,8 +682,9 @@ struct ContentView: View {
             withAnimation(animationSpring) {
                 isHovering = false
             }
-            if !SharingStateManager.shared.preventNotchClose { 
-                gestureProgress = .zero
+            // 即使被 preventNotchClose 拦下，也必须复位手势缩放，否则刘海一直停在半缩放状态（整窗发虚）
+            gestureProgress = .zero
+            if !SharingStateManager.shared.preventNotchClose {
                 vm.close()
             }
 

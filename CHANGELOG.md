@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.4（2026-12-23 修复展开后整体发虚）
+- 根因：ContentView 根节点常驻 `.compositingGroup()` + `.scaleEffect(1)`：SwiftUI 把整棵视图树离屏栅格化后再放大（Retina 屏上所有模块文字发虚/不够清澈）
+- 修复：仅在手势缩放进行中（`gestureProgress != 0`）才启用 compositingGroup + scaleEffect，静止时走原生分辨率渲染
+- 顺带：上滑关闭手势被 `preventNotchClose` 拦下时也复位 `gestureProgress=0`，避免刘海卡在半缩放状态
+- 版本 0.3.4 / build 40
+
 ## v0.3.3（2026-12-23 修复剪贴板列表滚轮滚动导致刘海收起）
 - 原因：`PanGesture` 本地滚轮监视器把剪贴板列表的滚轮事件当成「向上滑手势」→ 触发 `handleUpGesture` 收起刘海
 - 修复：展开的剪贴板 tab 禁用上下关闭 / 左右切页的手势（`suppressScrollWheelPanGestures`）；其他 tab 与收起态的滑动/媒体切换不受影响

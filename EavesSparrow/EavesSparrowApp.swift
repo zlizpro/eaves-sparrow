@@ -447,6 +447,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        if let tabRaw = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_TAB"], !tabRaw.isEmpty {
+            // dev/test hook: EAVESSPARROW_OPEN_TAB=shelf|clipboard|home|todo|notes|cast → 启动后自动打开刘海对应 tab
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                switch tabRaw {
+                case "shelf": self.openNotch(view: .shelf)
+                case "clipboard": self.openNotch(view: .clipboard)
+                case "home": self.openNotch(view: .home)
+                case "todo": self.openNotch(view: .todo)
+                case "notes": self.openNotch(view: .notes)
+                case "cast": self.openNotch(view: .cast)
+                default: break
+                }
+            }
+        }
         if let pv = ProcessInfo.processInfo.environment["EAVESSPARROW_PLUGIN_TEST"], !pv.isEmpty {
             // self-test hook: EAVESSPARROW_PLUGIN_TEST=libmpv|cast-receiver|all → 自动下载安装插件并打日志
             Task { @MainActor in
