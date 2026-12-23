@@ -7,6 +7,12 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.3.11（2026-12-23 移除上下滚动手势）
+- 取消钩子区的垂直手势（下滑打开 / 上滑关闭）：`PanGesture` 的窗口级 ScrollMonitor 会抢走滚动事件，导致笔记/待办/文件架等可滚动 tab 一滚动就误触刘海
+- 删除 `.panGesture(.down/.up)`、`handleDownGesture`/`handleUpGesture`、`gestureProgress` 缩放与对应 HUD/标题透明度联动；清理 `closeGestureEnabled` 键与设置里的「Close gesture」开关
+- 保留横向手势（展开左右切 tab / 收起左右切歌）与灵敏度滑块；设置 footer 文案与简体中文本地化同步更新
+- 版本 0.3.11 / build 47
+
 ## v0.3.10（2026-12-23 图标内发光增强 + 全程序图标统一）
 - 「深蓝白雀」内发光增强（双层径向柔光，外层蓝晕 + 中心亮核），暗底上层次更明显
 - 同步替换 `logo2` 素材：欢迎页（WelcomeView）与 设置→高级→App icon 预览不再是旧图标

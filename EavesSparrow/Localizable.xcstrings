@@ -26705,6 +26705,16 @@
           }
         }
       }
+    },
+    "Two-finger swipe: left/right on the open notch switches tabs; left/right on the closed notch changes track. Vertical scrolling always stays with the content (notes, todo, shelves).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双指横向滑动：刘海展开时左右滑切换标签页，收起时左右滑切换歌曲。上下滚动始终留给内容本身（笔记、待办、文件架）。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

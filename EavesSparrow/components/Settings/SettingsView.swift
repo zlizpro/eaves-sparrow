@@ -386,9 +386,6 @@ struct GeneralSettings: View {
                 Defaults.Toggle(key: .hoverSwitchTabs) {
                     Text("Switch tabs on hover")
                 }
-                Defaults.Toggle(key: .closeGestureEnabled) {
-                    Text("Close gesture")
-                }
                 Slider(value: $gestureSensitivity, in: 100...300, step: 100) {
                     HStack {
                         Text("Gesture sensitivity")
@@ -408,7 +405,7 @@ struct GeneralSettings: View {
             }
         } footer: {
             Text(
-                "Two-finger swipe: up closes the notch, down opens it (when **Open notch on hover** is off); left/right on the open notch switches tabs; left/right on the closed notch changes track"
+                "Two-finger swipe: left/right on the open notch switches tabs; left/right on the closed notch changes track. Vertical scrolling always stays with the content (notes, todo, shelves)."
             )
             .multilineTextAlignment(.trailing)
             .foregroundStyle(.secondary)

@@ -26,7 +26,6 @@ struct ContentView: View {
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
-    @State private var gestureProgress: CGFloat = .zero
     @State private var horizontalFired: Bool = false
 
     @State private var haptics: Bool = false
@@ -80,13 +79,6 @@ struct ContentView: View {
     }
 
     var body: some View {
-        // Calculate scale based on gesture progress only
-        let gestureScale: CGFloat = {
-            guard gestureProgress != 0 else { return 1.0 }
-            let scaleFactor = 1.0 + gestureProgress * 0.01
-            return max(0.6, scaleFactor)
-        }()
-        
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 let mainLayout = NotchLayout()
@@ -124,7 +116,6 @@ struct ContentView: View {
                         
                         return view
                             .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
-                            .animation(.smooth, value: gestureProgress)
                     }
                     .contentShape(Rectangle())
                     .onHover { hovering in
@@ -133,21 +124,8 @@ struct ContentView: View {
                     .onTapGesture {
                         doOpen()
                     }
-                    .conditionalModifier(Defaults[.enableGestures]) { view in
-                        view
-                            .panGesture(direction: .down) { translation, phase in
-                                handleDownGesture(translation: translation, phase: phase)
-                            }
-                    }
-                    // 剪贴板 tab 展开时内容本身要滚动：滚轮事件会被 PanGesture 当成上下/左右手势（滚一下就把刘海收起），
-                    // 因此展开的剪贴板页禁用这些滚动手势（收起态/其他 tab 不受影响）。
-                    .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures] && !suppressScrollWheelPanGestures) { view in
-                        view
-                            .panGesture(direction: .up) { translation, phase in
-                                handleUpGesture(translation: translation, phase: phase)
-                            }
-                    }
                     // [eavesparrow] 横向手势：展开时左右滑切换标签页；收起时左右滑切换歌曲
+                    // 上下滚动手势已移除：滚动事件会被窗口级 ScrollMonitor 抢走，记事/待办/文件架等可滚动列表一滚就误触刘海
                     .conditionalModifier(Defaults[.enableGestures] && Defaults[.gestureTabSwitchEnabled] && vm.notchState == .open && !suppressScrollWheelPanGestures) { view in
                         view
                             .panGesture(direction: .left) { translation, phase in
@@ -224,18 +202,6 @@ struct ContentView: View {
         }
         .padding(.bottom, 8)
         .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
-        // 只在手势进行中才做合成组 + 缩放：常驻 compositingGroup + scaleEffect(1) 会让 SwiftUI 把整棵树
-        // 先栅格化成离屏纹理（Retina 屏上被放大 → 所有模块文字发虚/不够清澈）。手势结束立即恢复原分辨率渲染。
-        .conditionalModifier(gestureProgress != 0) { view in
-            view
-                .compositingGroup()
-                .scaleEffect(
-                    x: gestureScale,
-                    y: gestureScale,
-                    anchor: .top
-                )
-        }
-        .animation(.smooth, value: gestureProgress)
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
@@ -310,7 +276,7 @@ struct ContentView: View {
                         }
                         .frame(height: vm.effectiveClosedNotchHeight, alignment: .center)
                       } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
-                          InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
+                          InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering)
                               .transition(.opacity)
                       } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music) && vm.notchState == .closed && (musicManager.isPlaying || !musicManager.isPlayerIdle) && coordinator.musicLiveActivityEnabled && !vm.hideOnClosed {
                           MusicLiveActivity()
@@ -320,7 +286,6 @@ struct ContentView: View {
                        } else if vm.notchState == .open {
                            EavesSparrowHeader()
                                .frame(height: max(24, vm.effectiveClosedNotchHeight))
-                               .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
                        } else {
                            Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
                        }
@@ -391,7 +356,6 @@ struct ContentView: View {
                 )
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
-                .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
             }
         }
         .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], delegate: GeneralDropTargetDelegate(isTargeted: $vm.generalDropTargeting))
@@ -499,7 +463,6 @@ struct ContentView: View {
                 width: max(
                     0,
                     vm.effectiveClosedNotchHeight - 12
-                        + gestureProgress / 2
                 ),
                 height: max(
                     0,
@@ -536,7 +499,7 @@ struct ContentView: View {
         }
     }
 
-    /// 展开的剪贴板页含可滚动列表：禁用会吃掉滚轮事件的刘海手势，避免滚轮滚动时把刘海收起
+    /// 展开的剪贴板页含可滚动列表：禁用横向滚动手势，避免滚动列表时误切标签页（上下手势已整体移除）
     private var suppressScrollWheelPanGestures: Bool {
         vm.notchState == .open && coordinator.currentView == .clipboard
     }
@@ -592,29 +555,6 @@ struct ContentView: View {
 
     // MARK: - Gesture Handling
 
-    private func handleDownGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .closed else { return }
-
-        if phase == .ended {
-            withAnimation(animationSpring) { gestureProgress = .zero }
-            return
-        }
-
-        withAnimation(animationSpring) {
-            gestureProgress = (translation / Defaults[.gestureSensitivity]) * 20
-        }
-
-        if translation > Defaults[.gestureSensitivity] {
-            if Defaults[.enableHaptics] {
-                haptics.toggle()
-            }
-            withAnimation(animationSpring) {
-                gestureProgress = .zero
-            }
-            doOpen()
-        }
-    }
-
     // MARK: - [eavesparrow] 横向手势
 
     /// 横向手势的触发阈值（比上下滑低一点：横向两指滑动的累计量更小）
@@ -665,34 +605,6 @@ struct ContentView: View {
         }
     }
 
-    private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
-
-        withAnimation(animationSpring) {
-            gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20
-        }
-
-        if phase == .ended {
-            withAnimation(animationSpring) {
-                gestureProgress = .zero
-            }
-        }
-
-        if translation > Defaults[.gestureSensitivity] {
-            withAnimation(animationSpring) {
-                isHovering = false
-            }
-            // 即使被 preventNotchClose 拦下，也必须复位手势缩放，否则刘海一直停在半缩放状态（整窗发虚）
-            gestureProgress = .zero
-            if !SharingStateManager.shared.preventNotchClose {
-                vm.close()
-            }
-
-            if Defaults[.enableHaptics] {
-                haptics.toggle()
-            }
-        }
-    }
 }
 
 struct FullScreenDropDelegate: DropDelegate {

@@ -109,7 +109,6 @@ extension Defaults.Keys {
     
     // MARK: Gestures
     static let enableGestures = Key<Bool>("enableGestures", default: true)
-    static let closeGestureEnabled = Key<Bool>("closeGestureEnabled", default: true)
     static let gestureSensitivity = Key<CGFloat>("gestureSensitivity", default: 200.0)
     // [eavesparrow] 手势控制完善：横向手势
     static let gestureTabSwitchEnabled = Key<Bool>("gestureTabSwitchEnabled", default: true)
