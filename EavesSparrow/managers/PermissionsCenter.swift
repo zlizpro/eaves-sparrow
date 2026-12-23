@@ -15,7 +15,7 @@ import UserNotifications
 
 /// 语言辅助（跟随系统/应用语言；语言切换后会重启 App）
 enum PT {
-    static var isZH: Bool { (Locale.preferredLanguages.first ?? "en").hasPrefix("zh") }
+    static var isZH: Bool { L.current == "zh" }   // 跟随 appLanguage（手动选择语言也生效）
     static func t(_ zh: String, _ en: String) -> String { isZH ? zh : en }
 }
 
