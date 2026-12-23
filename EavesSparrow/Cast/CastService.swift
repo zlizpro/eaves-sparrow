@@ -64,6 +64,8 @@ final class CastService {
         }
     }
 
+    private var logHandle: FileHandle?
+
     /// Launch cast-receiver: TLS on 8009..8020, media actions forwarded to `forwardURL`.
     func start(name: String, id: String, forwardURL: String) {
         Self.reapStaleReceivers()
@@ -99,6 +101,7 @@ final class CastService {
         if let fh = FileHandle(forWritingAtPath: logPath) {
             p.standardOutput = fh
             p.standardError = fh
+            logHandle = fh
         } else {
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice
@@ -107,6 +110,7 @@ final class CastService {
             Log.shared.info("cast-receiver exited status=\(proc.terminationStatus)")
             DispatchQueue.main.async {
                 if self?.proc === proc { self?.proc = nil; self?.port = 0 }
+                self?.closeLogHandle()
             }
         }
         do {
@@ -126,5 +130,11 @@ final class CastService {
             proc = nil
         }
         port = 0
+        closeLogHandle()
+    }
+
+    private func closeLogHandle() {
+        try? logHandle?.close()
+        logHandle = nil
     }
 }

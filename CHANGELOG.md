@@ -7,6 +7,15 @@
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
 - 菜单栏图标为 SF Symbol `sparkle`（非旧品牌图形）；投屏网页/DLNA 描述无旧图标
 
+## v0.2.18（2026-12-23 线程 / 内存泄漏审计修复）
+- 修复 `JSONLinesPipeHandler.close()` 时未 resume 正在等待的 continuation → processJSONStream Task 永久挂起（泄漏 continuation + pipe handler）；新增 `pendingRead` + `finishRead` 保证恰好 resume 一次（EOF/close 竞争安全）
+- 修复 `NowPlayingController.deinit` 在主线程（可能）同步 `process.waitUntilExit()` → 终止与等待移到后台队列；移除 setup 里重复的同步 `reapStaleAdapters()`（已由 MusicManager.init 后台异步执行）
+- 修复 `LibMPVEngine.shutdown()` / `MPVProcessEngine.shutdown()` 用 weak self 排异步 teardown → hot-swap 时引擎可能被提前释放导致 teardown 不执行（mpv 实例/子进程/窗口泄漏）；改强持有直到 teardown 完成
+- 修复 libmpv render 更新回调：teardown 前 `mpv_render_context_set_update_callback(rc, nil, nil)`，回调内 async 用 weak 捕获，避免 free 后回调到已释放引擎（UAF 风险）
+- `CastService` 的 cast-receiver 日志 FileHandle 在退出/停止时关闭（不再每次 start 泄漏一个 fd）
+- 审计其余项（Timer/DispatchSourceTimer/事件监视器/通知观察者/HTTPServer/SSDP/LocalSend/NVA 线程、消息与缓存上限、ThumbnailService LRU、AudioCache/PhotoCache 文件上限、ClipboardMonitor 历史上限）均正常
+- 版本 0.2.18 / build 35
+
 ## v0.2.17（2026-12-22 文件架右键：移动到… + 修复保存到…卡顿/无法操作文件夹）
 - 新增右键「**移动到…**」：选目标文件夹后把原文件移动过去（移动成功后从文件架移除条目；重名自动加序号；结果通知）
 - 修复「保存到…」：原来在 NSMenu 的模态事件循环里直接 `runModal()` 开 NSOpenPanel → 嵌套模态导致系统卡顿、面板无法进入/选择文件夹；改为先排到主循环 + `panel.begin` 异步面板 + `NSApp.activate`，可正常双击进入子文件夹 / 新建文件夹

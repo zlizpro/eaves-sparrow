@@ -318,7 +318,8 @@ final class MPVProcessEngine: PlaybackEngine {
     }
 
     func shutdown() {
-        queue.async { [weak self] in self?.shutdownOnQueue() }
+        // 强持有 self 到 shutdown 执行完，避免调用方立即弃引用时 mpv 子进程成孤儿
+        queue.async { self.shutdownOnQueue() }
     }
 
     /// Synchronous teardown for signal handlers / app termination (main thread).

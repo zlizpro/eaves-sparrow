@@ -151,7 +151,8 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
     }
 
     func shutdown() {
-        DispatchQueue.main.async { [weak self] in self?.teardown() }
+        // 强持有 self 直到 teardown 跑完：hot-swap 时调用方立刻放开引用，若弱引用可能还没轮到 teardown 就释放 → mpv 实例/窗口泄漏
+        DispatchQueue.main.async { self.teardown() }
     }
 
     func shutdownSync() {
@@ -171,6 +172,8 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         lastVideoFitKey = ""
         eventRunning = false
         if let rc = renderCtx {
+            // 先摘掉 update 回调，避免 free 期间/之后仍回调到已销毁的引擎
+            MPVAPI.mpv_render_context_set_update_callback(rc, nil, nil)
             windowController?.glView.openGLContext?.makeCurrentContext()
             MPVAPI.mpv_render_context_free(rc)
             renderCtx = nil
@@ -421,8 +424,8 @@ final class LibMPVEngine: NSObject, PlaybackEngine {
         MPVAPI.mpv_render_context_set_update_callback(ctx, { cbCtx in
             guard let cbCtx = cbCtx else { return }
             let engine = Unmanaged<LibMPVEngine>.fromOpaque(cbCtx).takeUnretainedValue()
-            DispatchQueue.main.async {
-                engine.windowController?.glView.needsDisplay = true
+            DispatchQueue.main.async { [weak engine] in
+                engine?.windowController?.glView.needsDisplay = true
             }
         }, Unmanaged.passUnretained(self).toOpaque())
         Log.shared.info("libmpv render context ready")

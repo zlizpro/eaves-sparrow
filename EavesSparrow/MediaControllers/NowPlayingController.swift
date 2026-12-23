@@ -108,9 +108,12 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         }
         
         if let process = self.process {
-            if process.isRunning {
-                process.terminate()
-                process.waitUntilExit()
+            // 别在 deinit（可能落在主线程）里 waitUntilExit：终止 + 等待放后台
+            DispatchQueue.global(qos: .utility).async {
+                if process.isRunning {
+                    process.terminate()
+                    process.waitUntilExit()
+                }
             }
         }
 
@@ -214,7 +217,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     }
 
     private func setupNowPlayingObserver() async {
-        Self.reapStaleAdapters()
+        // 孤儿 reap 已由 MusicManager.init 在后台队列异步执行；这里不再同步 pgrep（会占住并发线程）
         let process = Process()
         guard
             let scriptURL = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
@@ -395,6 +398,7 @@ actor JSONLinesPipeHandler {
     private let pipe: Pipe
     private let fileHandle: FileHandle
     private var buffer = ""
+    private var pendingRead: CheckedContinuation<Data, Error>?
     
     init() {
         self.pipe = Pipe()
@@ -449,18 +453,27 @@ actor JSONLinesPipeHandler {
     
     private func readData() async throws -> Data {
         return try await withCheckedThrowingContinuation { continuation in
-            
-            fileHandle.readabilityHandler = { handle in
-                let data = handle.availableData
+            self.pendingRead = continuation
+            fileHandle.readabilityHandler = { [weak self] handle in
                 handle.readabilityHandler = nil
-                continuation.resume(returning: data)
+                let data = handle.availableData
+                Task { await self?.finishRead(data) }
             }
         }
     }
+
+    /// Resume exactly once (either from readabilityHandler or from close()).
+    private func finishRead(_ data: Data) {
+        guard let c = pendingRead else { return }
+        pendingRead = nil
+        c.resume(returning: data)
+    }
     
     func close() async {
+        fileHandle.readabilityHandler = nil
+        // 关键：如果 processJSONStream 正在 readData 上等待，不 resume 会让该 Task/continuation 永远挂着（泄漏）
+        finishRead(Data())
         do {
-            fileHandle.readabilityHandler = nil
             try fileHandle.close()
             try pipe.fileHandleForWriting.close()
         } catch {
