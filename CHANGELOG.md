@@ -2,6 +2,13 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## v0.3.15（2026-12-24 果多投屏播完自动续播下一集）
+- 修复：果多（GuoDuo）投屏短剧一集播完（一集约 60–130 秒）后 mpv 进入 idle、窗口自动关闭且手机端 `/api/status` 一直显示未结束：
+  - DLNACore 新增 `onMediaEOF` 钩子（`ingest(.eof)` 回调）
+  - GuoDuoService 收到自然 EOF 后自动 `playNext()`（含季末跳下一季第 1 集，遵循 autoplay 开关）；最后一集/关闭自动连播时 `/api/status` 正确返回 `ended: true`
+  - `Cast/guoduo-token` 写入前自动创建目录
+- 版本 0.3.15 / build 51
+
 ## v0.3.14（2026-12-24 果多 TV 协议 + 电视直播插件 + lvguo-core 插件化）
 - **果多 TV（GuoDuo）协议接收端**：Bonjour `_guoduo._tcp` 发布 + 手机版果多接口（pair/status/play/control/remote/detail 等），可被发现、投到 Mac、手机当遥控器；换集/换季（季末自动跳下一季）。配套插件 `lvguo-core` v1.5.1（GPL-3.0，Amor5207/lvguo-core 上游 dylib，按需下载）
 - **果多 P2**：浏览/搜索/详情/分季接口、清晰度+倍速控制、弹幕转 ASS 字幕、扫码账号登录窗口
