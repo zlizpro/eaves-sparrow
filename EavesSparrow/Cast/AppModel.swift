@@ -408,6 +408,7 @@ final class AppModel: ObservableObject {
         guard !didStart else { return }
         didStart = true
         CastService.reapStaleReceivers()   // 清掉上次崩溃/强杀留下的孤儿 cast-receiver
+        MPVProcessEngine.reapStaleOrphans() // 同上：孤儿 mpv（--idle=yes 会留下一个常驻置顶窗口）
         if !store.settings.autoStartCast {
             Log.shared.info("launch: autoStartCast=false → started idle (menu bar only); click 开始投屏 to receive")
             return

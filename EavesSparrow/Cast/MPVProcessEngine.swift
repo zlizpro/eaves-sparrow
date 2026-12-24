@@ -50,6 +50,27 @@ final class MPVProcessEngine: PlaybackEngine {
 
     // MARK: - path resolution
 
+    /// Kill mpv helpers orphaned by an earlier instance that died without cleanup (crash / SIGKILL):
+    /// they run with `--idle=yes`, so their window stays on screen on top of everything.
+    static func reapStaleOrphans() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        task.arguments = ["-P", "1", "-f", "macastnext-mpv-"]
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        do { try task.run() } catch { return }
+        task.waitUntilExit()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        guard let out = String(data: data, encoding: .utf8) else { return }
+        for line in out.split(whereSeparator: { $0.isNewline }) {
+            guard let pid = pid_t(line.trimmingCharacters(in: .whitespaces)), pid > 1 else { continue }
+            if kill(pid, SIGTERM) == 0 {
+                Log.shared.info("mpv: reaped stale orphan pid=\(pid)")
+            }
+        }
+    }
+
     static func resolveMPVPath(configured: String? = nil) -> String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         var candidates: [String] = []
@@ -155,23 +176,23 @@ final class MPVProcessEngine: PlaybackEngine {
             "--title=\(AppIdentity.name)",
         ]
         // Same boxes as the embedded window (640×360 / 960×540 / 1280×720, auto → 90%).
-        // mpv's --autofit pixel values behave as backing pixels here: on a 2x display the box
-        // must be passed as 1920×1080 to get a 960×540 pt window (verified: 1920×1280 photo →
-        // 810×540, identical to the embedded photo view).
-        let hdpi = NSScreen.main?.backingScaleFactor ?? 2
+        // mpv --autofit dims are in POINTS on macOS (mpv 0.42, verified: a 1080×1920 portrait
+        // clip with --autofit=1361x855 gets a 481×855 pt window). Do NOT multiply by
+        // backingScaleFactor — that made every external-mpv window 2× too big and portrait
+        // short-drama episodes (9:16) came out 1710 pt tall on a 982 pt screen, i.e. off screen.
+        // Clamp every box to 90% of the screen's visible frame so a window can never overflow.
+        let vf = NSScreen.main?.visibleFrame ?? NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let capW = Int((vf.width * 0.9).rounded())
+        let capH = Int((vf.height * 0.9).rounded())
         switch st.playerWindowSize {
-        case "small": args.append("--autofit=\(Int(640 * hdpi))x\(Int(360 * hdpi))")
-        case "large": args.append("--autofit=\(Int(1280 * hdpi))x\(Int(720 * hdpi))")
+        case "small": args.append("--autofit=\(min(640, capW))x\(min(360, capH))")
+        case "large": args.append("--autofit=\(min(1280, capW))x\(min(720, capH))")
         case "auto":
             // 自动 = fit the video into 90% of the screen's visible frame, keeping aspect ratio:
             // scales small videos UP and big videos DOWN (mpv --autofit always fills the box).
-            // (--autofit-larger only capped big videos, leaving e.g. a 480×270 clip at 240×135 pt.)
-            // mpv evaluates autofit dims in backing pixels: on a 2x display pass 90% of the
-            // visible frame × backingScaleFactor (2721×1708 → 1361×765 pt window on a 1512×982 screen).
-            let vf = NSScreen.main?.visibleFrame ?? NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-            args.append("--autofit=\(Int(vf.width * 0.9 * hdpi))x\(Int(vf.height * 0.9 * hdpi))")
+            args.append("--autofit=\(capW)x\(capH)")
         case "fullscreen": args.append("--fullscreen")
-        default: args.append("--autofit=\(Int(960 * hdpi))x\(Int(540 * hdpi))")
+        default: args.append("--autofit=\(min(960, capW))x\(min(540, capH))")
         }
         if hwdecEnabled { args.append("--hwdec=auto") }
         if st.forceDedicatedGPU { args.append("--macos-force-dedicated-gpu=yes") }
