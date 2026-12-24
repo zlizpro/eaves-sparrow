@@ -504,3 +504,11 @@
 ## 2026-12-22 移除 GitHub Actions 自动发版
 - 删除 `.github/workflows/release.yml`：macOS 托管 runner 排队太久（10~15 分钟，偶尔直接被判 not acquired 失败），发版统一走本机 `Scripts/release.sh`（已用自签证书签名）
 - 同时清掉 repo secrets：`SIGNING_CERT_P12_BASE64` / `SIGNING_CERT_PASSWORD` / `SIGNING_CERT_PEM` / `SPARKLE_PRIVATE_KEY`
+
+## 2026-12-24 v0.3.12
+- 新增验证码提取插件（MessAuto Swift 复刻）：信息 / Mail / 通知中心三源 → CodeParser → 悬浮窗 / 剪贴板 / 自动粘贴 / 自动回车；设置→工具→验证码（总开关、投递、监听、识别规则、自检）；需完全磁盘访问 + 辅助功能
+- 歌词对标 LyricsX：P1（菜单栏歌词+合并图标、歌词窗口、繁简转换、行过滤+标记错误、歌词快捷键+菜单偏移、暂停隐藏、拖放导入、点击穿透）与 P2（单行/竖排模式、进度色/描边色、精确搜索+优先双语、日文注音、酷我源+Gecimi/Syair 开关、跟随播放器启停、Touch Bar 歌词）
+- 搜索歌词独立窗口（歌曲/艺人 + 歌曲·艺人·来源结果表 + 封面，自动带入当前歌，双击应用）；菜单栏 歌词 ▸ 搜索歌词…
+- 歌词窗口改版：无标题栏圆角半透明浮窗（原版样式），当前行整行黄绿发光
+- 桌面逐行歌词：同步进度填充 + 整行光晕；修单行/竖排模式下 next 置 nil 导致进度几乎不涨；注音改为仅在开启时生成；KeyableBorderlessWindow 修无边框窗菜单交互；搜索歌词窗重开刷新
+- 版本 0.3.12 / build 48
