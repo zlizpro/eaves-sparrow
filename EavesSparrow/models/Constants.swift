@@ -173,6 +173,8 @@ extension Defaults.Keys {
     static let lyricsDesktopFontDesign = Key<String>("lyricsDesktopFontDesign", default: "default")
     static let lyricsDesktopColorHex = Key<String>("lyricsDesktopColorHex", default: "#FFFFFF")
     static let lyricsDesktopOutline = Key<Bool>("lyricsDesktopOutline", default: false)
+    /// 桌面歌词文字发光（原版 LyricsX 的 glow 效果）
+    static let lyricsDesktopGlow = Key<Bool>("lyricsDesktopGlow", default: true)
     static let lyricsDesktopOpacity = Key<Double>("lyricsDesktopOpacity", default: 1.0)
     static let lyricsDesktopBackground = Key<Bool>("lyricsDesktopBackground", default: true)
 

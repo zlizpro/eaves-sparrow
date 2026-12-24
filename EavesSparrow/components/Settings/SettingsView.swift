@@ -1120,6 +1120,9 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsDesktopOutline) {
                     Text("Text outline")
                 }
+                Defaults.Toggle(key: .lyricsDesktopGlow) {
+                    Text(L.t("文字发光", "Text glow"))
+                }
                 Slider(value: $opacity, in: 0.3...1.0) {
                     Text("Opacity: \(Int(opacity * 100))%")
                 }

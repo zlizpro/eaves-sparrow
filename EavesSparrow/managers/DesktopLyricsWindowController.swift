@@ -162,6 +162,7 @@ private struct DesktopLyricsHostView: View {
     @Default(.lyricsDesktopFurigana) private var furiganaEnabled
     @Default(.lyricsDesktopProgressColorHex) private var progressColorHex
     @Default(.lyricsDesktopShadowColorHex) private var shadowColorHex
+    @Default(.lyricsDesktopGlow) private var glowEnabled
     @State private var hovering = false
 
     private var size: CGFloat { CGFloat(fontSize) }
@@ -278,7 +279,8 @@ private struct DesktopLyricsHostView: View {
                                 .frame(width: g.size.width * progress, height: g.size.height, alignment: .leading)
                         }
                     }
-            }
+            },
+            glow: progressColor
         )
         .font(font(size, bold: true))
         .lineLimit(1)
@@ -303,7 +305,8 @@ private struct DesktopLyricsHostView: View {
                                 .frame(height: g.size.height * progress, alignment: .top)
                         }
                     }
-            }
+            },
+            glow: progressColor
         )
         .font(font(vsize, bold: true))
         .multilineTextAlignment(.center)
@@ -327,14 +330,27 @@ private struct DesktopLyricsHostView: View {
     private var mainColor: Color { Color(hexString: colorHex) ?? .white }
 
     @ViewBuilder
-    private func outlined<V: View>(_ view: V) -> some View {
+    private func outlined<V: View>(_ view: V, glow: Color? = nil) -> some View {
         if outline {
             let sc = Color(hexString: shadowColorHex) ?? .black
-            view
+            glowing(view
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: 1, y: 1)
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: 1)
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: 1, y: -1)
-                .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: -1)
+                .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: -1), glow: glow)
+        } else {
+            glowing(view, glow: glow)
+        }
+    }
+
+    /// 文字发光（两圈同色 shadow：近处亮、远处柔和）
+    @ViewBuilder
+    private func glowing<V: View>(_ view: V, glow: Color?) -> some View {
+        if glowEnabled {
+            let gc = glow ?? mainColor
+            view
+                .shadow(color: gc.opacity(0.85), radius: max(3, size * 0.35))
+                .shadow(color: gc.opacity(0.45), radius: max(8, size * 0.9))
         } else {
             view
         }
