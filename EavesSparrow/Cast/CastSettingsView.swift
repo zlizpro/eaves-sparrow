@@ -16,8 +16,6 @@ struct CastSettings: View {
     @ObservedObject private var installer = PluginInstaller.shared
     @State private var nameDraft: String = ""
     @State private var portDraft: String = ""
-    @State private var liveText: String = ""
-    @State private var liveLoaded = false
     @State private var mpvPathDraft: String = ""
     @State private var blockedDraft: String = ""
     @State private var additionalDraft: String = ""
@@ -96,10 +94,13 @@ struct CastSettings: View {
                         }
                     }
                 }
+                pluginRow(.live, sizeText: L.t("约 0.3 MB", "~0.3 MB"),
+                          openLabel: L.t("直播管理", "Manage"),
+                          openAction: { LiveWindowController.shared.show() })
             } header: {
                 Text("Protocols")
             } footer: {
-                Text("Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it), Bilibili NVA, and GuoDuo TV (the 果多 phone app discovers this Mac and hands episodes over; it uses the lvguo-core plugin, downloaded on first enable, ~4 MB). AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
+                Text("Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it), Bilibili NVA, GuoDuo TV (the 果多 phone app discovers this Mac and hands episodes over; it uses the lvguo-core plugin, ~4 MB), and Live TV (the live plugin discovers and verifies public IPTV sources automatically, ~0.3 MB). AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
                     .foregroundStyle(.secondary)
             }
 
@@ -175,37 +176,6 @@ struct CastSettings: View {
             }
 
             Section {
-                if model.liveChannels.isEmpty {
-                    Text("No channels yet. Add #EXTINF lines below.")
-                        .foregroundStyle(.secondary).font(.caption)
-                } else {
-                    ForEach(model.liveChannels) { ch in
-                        Button {
-                            model.playLive(ch)
-                        } label: {
-                            Label(ch.title, systemImage: "play.circle")
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                TextEditor(text: $liveText)
-                    .font(.system(.caption, design: .monospaced))
-                    .frame(minHeight: 90)
-                    .disabled(!liveLoaded)
-                HStack {
-                    Button("Save live playlist") {
-                        model.saveLivePlaylist(liveText)
-                    }
-                    Spacer()
-                }
-            } header: {
-                Text("Live channels (M3U8)")
-            } footer: {
-                Text("Each channel: a #EXTINF:-1,Name line followed by its stream URL.")
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
                 HStack {
                     Text("HTTP port")
                     TextField("Auto", text: $portDraft)
@@ -261,12 +231,9 @@ struct CastSettings: View {
         .onAppear {
             nameDraft = model.friendlyName
             portDraft = model.settings.port == 0 ? "" : String(model.settings.port)
-            liveText = (try? String(contentsOf: LivePlaylist.fileURL, encoding: .utf8)) ?? ""
-            liveLoaded = true
             mpvPathDraft = model.settings.mpvPath
             blockedDraft = model.settings.blockedInterfaces.joined(separator: ", ")
             additionalDraft = model.settings.additionalInterfaces.joined(separator: ", ")
-            model.reloadLive()
             Task { await installer.checkForUpdates() }
         }
         .onChange(of: model.friendlyName) { _, new in
@@ -322,7 +289,8 @@ struct CastSettings: View {
     }
 
     @ViewBuilder
-    private func pluginRow(_ kind: PluginKind, sizeText: String) -> some View {
+    private func pluginRow(_ kind: PluginKind, sizeText: String,
+                           openLabel: String? = nil, openAction: (() -> Void)? = nil) -> some View {
         if let v = installer.installed[kind] {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
@@ -337,6 +305,10 @@ struct CastSettings: View {
                 Spacer()
                 if installer.outdated[kind] != nil {
                     Button(L.t("更新", "Update")) { startInstall(kind) }
+                        .controlSize(.small)
+                }
+                if let openLabel, let openAction {
+                    Button(openLabel) { openAction() }
                         .controlSize(.small)
                 }
                 Button(L.t("移除", "Remove")) { installer.uninstall(kind) }
@@ -401,6 +373,8 @@ struct CastSettings: View {
                 model.setCast(true)
             case .lvguoCore:
                 model.setGuoduo(true)
+            case .live:
+                LiveWindowController.shared.show()
             }
         }
     }

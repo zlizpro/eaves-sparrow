@@ -150,7 +150,7 @@ enum WebAdmin {
       <li><b>怎么用？</b> 打开 檐雀，菜单栏出现图标；手机/电视上的投屏按钮选择本机设备即可（DLNA、云视听小电视、Google Cast）。</li>
       <li><b>找不到设备？</b> 确认手机与电脑在同一 Wi-Fi；路由器关闭 AP 隔离；检查 macOS 防火墙是否拦截；有线+无线混用时可在 <code>blockedInterfaces</code> 里屏蔽多余网卡（如 <code>["en1"]</code>，<code>ifconfig</code> 可查网卡名）。</li>
       <li><b>改完配置没生效？</b> 这个页面保存后会自动重启服务；修改 <code>port</code> 若端口被占用会自动换一个空闲端口并写回。</li>
-      <li><b>配置文件在哪？</b> <code>~/Library/Application Support/EavesSparrow/Cast/settings.json</code>；直播列表 <code>live.m3u8</code> 同目录；日志 <code>~/Library/Logs/EavesSparrowCast.log</code>。</li>
+      <li><b>配置文件在哪？</b> <code>~/Library/Application Support/EavesSparrow/Cast/settings.json</code>；<b>电视直播</b>（live 插件）的直播源/频道在 <code>~/Library/Application Support/EavesSparrow/Live/</code>；日志 <code>~/Library/Logs/EavesSparrowCast.log</code>。</li>
       <li><b>网卡过滤：</b> <code>blockedInterfaces</code> 排除（如 VPN 的 utun、桥接接口），<code>additionalInterfaces</code> 额外加入。</li>
     </ul>
     <script>

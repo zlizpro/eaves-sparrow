@@ -177,7 +177,6 @@
 		FA7000000000000000002013 /* GENAEventPump.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001013 /* GENAEventPump.swift */; };
 		FA7000000000000000002014 /* HTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001014 /* HTTPServer.swift */; };
 		FA7000000000000000002015 /* LibMPVEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001015 /* LibMPVEngine.swift */; };
-		FA7000000000000000002016 /* LivePlaylist.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001016 /* LivePlaylist.swift */; };
 		FA7000000000000000002017 /* LocalSendService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001017 /* LocalSendService.swift */; };
 		FA7000000000000000002018 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001018 /* Localization.swift */; };
 		FA7000000000000000002019 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001019 /* Log.swift */; };
@@ -203,6 +202,8 @@
 		FA7000000000000000002052 /* LvguoCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001052 /* LvguoCore.swift */; };
 		FA7000000000000000002053 /* GuoDuoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001053 /* GuoDuoService.swift */; };
 		FA7000000000000000002054 /* GuoDuoLoginWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001054 /* GuoDuoLoginWindow.swift */; };
+		FA7000000000000000002055 /* LiveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001055 /* LiveService.swift */; };
+		FA7000000000000000002056 /* LiveWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001056 /* LiveWindow.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -404,7 +405,6 @@
 		FA7000000000000000001013 /* GENAEventPump.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GENAEventPump.swift; sourceTree = "<group>"; };
 		FA7000000000000000001014 /* HTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPServer.swift; sourceTree = "<group>"; };
 		FA7000000000000000001015 /* LibMPVEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibMPVEngine.swift; sourceTree = "<group>"; };
-		FA7000000000000000001016 /* LivePlaylist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePlaylist.swift; sourceTree = "<group>"; };
 		FA7000000000000000001017 /* LocalSendService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSendService.swift; sourceTree = "<group>"; };
 		FA7000000000000000001018 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		FA7000000000000000001019 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
@@ -430,6 +430,8 @@
 		FA7000000000000000001052 /* LvguoCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LvguoCore.swift; sourceTree = "<group>"; };
 		FA7000000000000000001053 /* GuoDuoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuoDuoService.swift; sourceTree = "<group>"; };
 		FA7000000000000000001054 /* GuoDuoLoginWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuoDuoLoginWindow.swift; sourceTree = "<group>"; };
+		FA7000000000000000001055 /* LiveService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveService.swift; sourceTree = "<group>"; };
+		FA7000000000000000001056 /* LiveWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWindow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -910,7 +912,6 @@
 				FA7000000000000000001013 /* GENAEventPump.swift */,
 				FA7000000000000000001014 /* HTTPServer.swift */,
 				FA7000000000000000001015 /* LibMPVEngine.swift */,
-				FA7000000000000000001016 /* LivePlaylist.swift */,
 				FA7000000000000000001017 /* LocalSendService.swift */,
 				FA7000000000000000001018 /* Localization.swift */,
 				FA7000000000000000001019 /* Log.swift */,
@@ -936,6 +937,8 @@
 				FA7000000000000000001052 /* LvguoCore.swift */,
 				FA7000000000000000001053 /* GuoDuoService.swift */,
 				FA7000000000000000001054 /* GuoDuoLoginWindow.swift */,
+				FA7000000000000000001055 /* LiveService.swift */,
+				FA7000000000000000001056 /* LiveWindow.swift */,
 			);
 			path = Cast;
 			sourceTree = "<group>";
@@ -1174,7 +1177,6 @@
 				FA7000000000000000002013 /* GENAEventPump.swift in Sources */,
 				FA7000000000000000002014 /* HTTPServer.swift in Sources */,
 				FA7000000000000000002015 /* LibMPVEngine.swift in Sources */,
-				FA7000000000000000002016 /* LivePlaylist.swift in Sources */,
 				FA7000000000000000002017 /* LocalSendService.swift in Sources */,
 				FA7000000000000000002018 /* Localization.swift in Sources */,
 				FA7000000000000000002019 /* Log.swift in Sources */,
@@ -1200,6 +1202,8 @@
 				FA7000000000000000002052 /* LvguoCore.swift in Sources */,
 				FA7000000000000000002053 /* GuoDuoService.swift in Sources */,
 				FA7000000000000000002054 /* GuoDuoLoginWindow.swift in Sources */,
+				FA7000000000000000002055 /* LiveService.swift in Sources */,
+				FA7000000000000000002056 /* LiveWindow.swift in Sources */,
 				B1B112932C6A577E00093D8F /* MouseTracker.swift in Sources */,
 				B1C448962C9712C4001F0858 /* ActionBar.swift in Sources */,
 				118EBE312E9717DB00D54B5A /* URL+SecurityScoped.swift in Sources */,

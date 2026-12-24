@@ -15,12 +15,14 @@ enum PluginKind: String, CaseIterable {
     case libmpv = "libmpv"
     case castReceiver = "cast-receiver"
     case lvguoCore = "lvguo-core"
+    case live = "live"
 
     var title: String {
         switch self {
         case .libmpv: return L.t("内嵌播放器 (libmpv)", "Embedded player (libmpv)")
         case .castReceiver: return L.t("Google Cast 接收器", "Google Cast receiver")
         case .lvguoCore: return L.t("果多取流核心 (lvguo-core)", "GuoDuo core (lvguo-core)")
+        case .live: return L.t("电视直播 (live)", "Live TV")
         }
     }
     var dirName: String { rawValue }
@@ -69,7 +71,21 @@ enum PluginInstallError: Error, LocalizedError {
 
 final class PluginStore {
     static let shared = PluginStore()
-    static let catalogURL = URL(string: "https://zlizpro.github.io/eaves-sparrow/plugins.json")!
+    /// 插件目录：默认 GitHub Pages；本地测试可用环境变量 EAVES_PLUGIN_CATALOG_URL
+    /// 或 Plugins/catalog-override.txt（一行 URL）临时指向本地服务器。
+    static var catalogURL: URL {
+        if let s = ProcessInfo.processInfo.environment["EAVES_PLUGIN_CATALOG_URL"], let u = URL(string: s) {
+            return u
+        }
+        let override = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/EavesSparrow/Plugins/catalog-override.txt")
+        if let s = try? String(contentsOf: override, encoding: .utf8)
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !s.isEmpty, let u = URL(string: s) {
+            return u
+        }
+        return URL(string: "https://zlizpro.github.io/eaves-sparrow/plugins.json")!
+    }
 
     private let fm = FileManager.default
 
@@ -86,6 +102,7 @@ final class PluginStore {
     var libmpvDylibURL: URL { dir(for: .libmpv).appendingPathComponent("libmpv.2.dylib") }
     var castReceiverBinaryURL: URL { dir(for: .castReceiver).appendingPathComponent("cast-receiver") }
     var lvguoCoreDylibURL: URL { dir(for: .lvguoCore).appendingPathComponent(LvguoCoreStore.dylibName) }
+    var liveBinaryURL: URL { dir(for: .live).appendingPathComponent("eaves-live") }
 
     func installedVersion(_ kind: PluginKind) -> String? {
         let m = manifestURL(for: kind)
@@ -99,6 +116,7 @@ final class PluginStore {
         case .libmpv: return fm.fileExists(atPath: libmpvDylibURL.path)
         case .castReceiver: return fm.isExecutableFile(atPath: castReceiverBinaryURL.path)
         case .lvguoCore: return fm.fileExists(atPath: lvguoCoreDylibURL.path)
+        case .live: return fm.isExecutableFile(atPath: liveBinaryURL.path)
         }
     }
 
@@ -318,6 +336,9 @@ final class PluginInstaller: ObservableObject {
         if kind == .castReceiver {
             let bin = PluginStore.shared.castReceiverBinaryURL.path
             try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin)
+        } else if kind == .live {
+            let bin = PluginStore.shared.liveBinaryURL.path
+            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin)
         }
     }
 
@@ -365,6 +386,8 @@ final class PluginInstaller: ObservableObject {
             if AppModel.shared.settings.castEnabled { AppModel.shared.setCast(false) }
         case .lvguoCore:
             if AppModel.shared.settings.guoduoEnabled { AppModel.shared.setGuoduo(false) }
+        case .live:
+            LiveService.shared.pluginUninstalled()
         }
         refresh()
         states[kind] = .idle

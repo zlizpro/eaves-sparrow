@@ -17,7 +17,8 @@
 - 📋 **剪贴板历史（Maccy 风格）**：文本（保 HTML/RTF 富文本）/ 图片（Vision OCR 可搜）/ 文件捕获；来源 App 图标、复制次数；精确/模糊/正则/混合搜索 + 命中高亮；全键盘操作（↑↓ · ↩ · ⌥↩ 自动粘贴 · ⌥⇧↩ 无格式粘贴 · ⌥⌫ · ⌥P 置顶 · ⌥1‑9 置顶直选）；忽略 App/白名单/正则/通用剪贴板；查看详情预览；历史上限可调
 - ☑️ **待办 & 记事**：待办写进系统提醒事项（EventKit，小浮窗带提醒时间选项）；记事本地保存并同步到系统备忘录；快捷键 ⌘⇧T / ⌘⇧N（可自定义）
 - 🔢 **验证码提取（可选开关，默认关）**：监听「信息」/「邮件」/ 系统通知里的验证码 → 光标旁悬浮窗（复制 / 粘贴 / 回车 / 点击验证码直输）或自动粘贴；关键词 + 正则可调；设置 → 工具 → 验证码（需完全磁盘访问 + 辅助功能）
-- 📡 **投屏接收**：DLNA / UPnP、Google Cast、NVA（B 站弹幕）、果多 TV（GuoDuo 协议：果多手机版发现、投到电视、手机遥控）、照片轮播、音频投屏、直播 M3U8、网页管理；投屏状态在刘海主页与投屏面板查看。内嵌播放器（libmpv）、Google Cast 接收器与果多取流核心（lvguo-core）为**按需下载插件**（设置 → 投屏 点「下载并启用」即可，自动校验安装）
+- 📡 **投屏接收**：DLNA / UPnP、Google Cast、NVA（B 站弹幕）、果多 TV（GuoDuo 协议：果多手机版发现、投到电视、手机遥控）、照片轮播、音频投屏、电视直播、网页管理；投屏状态在刘海主页与投屏面板查看。内嵌播放器（libmpv）、Google Cast 接收器、果多取流核心（lvguo-core）与**电视直播（live）** 为**按需下载插件**（设置 → 投屏 点「下载并启用」即可，自动校验安装）
+- 📺 **电视直播（live 插件）**：自动发现公开 IPTV 直播源（内置 iptv-org 中国/香港/台湾、YanG-1989、vbskycn、Kimentanm），合并去重、并发验证（m3u8 + 分片 + ffprobe 清晰度）后按「央视 / 卫视 / 地方 / 港澳台」分类；装好后在**刘海灵动岛**「电视直播」下拉里按分组选台播放，或打开「直播管理」窗口订阅/编辑源文件（`~/Library/Application Support/EavesSparrow/Live/sources.json`）、查看筛测结果；每 24 小时可自动更新
 - 🖥️ **系统 HUD 替换**（音量 / 亮度 / 媒体键）· 🔋 电量活动
 - ✋ **手势控制（Beta）**：展开时左右滑动切换标签页，收起时左右滑动切歌，上下滑动开/关刘海
 - 🔐 **权限中心**：7 项系统权限状态一页看全，一键开启/深链系统设置
@@ -63,7 +64,7 @@ Scripts/release.sh <版本> <build> --notes "本次更新摘要"     # 或 --not
 脚本做的事：Release 构建 → 校验版本 → 打 `EavesSparrow-<版本>.zip`（`~/dev/eavesparrow-release/`）→
 提交/推送 main + tag → 等 GitHub Pages 部署并校验 feed → `gh release create` 上传 zip 并校验资产。
 
-插件（可选二进制，独立于 App 发版）：`Scripts/build_plugin.sh [all|libmpv|cast-receiver] <版本>` 生成插件 zip 并更新 `updater/plugins.json`；插件 Release tag 为 `plugin-libmpv-<版本>` / `plugin-cast-receiver-<版本>`。
+插件（可选二进制，独立于 App 发版）：`Scripts/build_plugin.sh [all|libmpv|cast-receiver|lvguo-core|live] <版本>` 生成插件 zip 并更新 `updater/plugins.json`；插件 Release tag 为 `plugin-libmpv-<版本>` / `plugin-cast-receiver-<版本>` / `plugin-lvguo-core-<版本>` / `plugin-live-<版本>`。`live` 插件源码在 `LivePlugin/main.swift`（`eaves-live` CLI：update / list / verify / sources）。
 
 > 部署：GitHub Pages，`.github/workflows/static.yml` 在 main 推送时把 `updater/` 发布到 Pages（appcast.xml + plugins.json）。
 > EdDSA 公钥在 `eavesparrow/Info.plist` 的 `SUPublicEDKey`；签名私钥在登录钥匙串 + `~/.config/eavesparrow/sparkle_private_key`。

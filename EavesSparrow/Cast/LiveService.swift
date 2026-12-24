@@ -1,0 +1,294 @@
+//
+//  LiveService.swift
+//  eavesparrow
+//
+//  电视直播插件（live）：调 eaves-live CLI 自动发现/验证直播源，读取 channels.json 给
+//  LiveWindow 展示播放；管理 sources.json（内置源 + 用户自定义源）。
+//  数据目录：~/Library/Application Support/EavesSparrow/Live/
+//    sources.json  — {"sources":[{"name","url","enabled"}]}
+//    channels.json — 由 eaves-live update 写出（验证过的频道 + 多路备用源）
+//
+
+import Foundation
+import Combine
+
+struct LiveSourceConfig: Codable, Identifiable, Hashable, Sendable {
+    var name: String
+    var url: String
+    var enabled: Bool?
+    var id: String { url }
+    var isEnabled: Bool { enabled ?? true }
+}
+
+struct LiveChannelSource: Codable, Hashable, Sendable {
+    var url: String
+    var ok: Bool
+    var ms: Int?
+    var height: Int?
+    var codec: String?
+}
+
+struct LiveChannel: Identifiable, Codable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let group: String
+    let logo: String?
+    let sources: [LiveChannelSource]
+    var bestURL: String? { sources.first(where: { $0.ok })?.url ?? sources.first?.url }
+    var allURLs: [String] { sources.map(\.url) }
+}
+
+private struct LiveSourcesFile: Codable { var sources: [LiveSourceConfig] }
+private struct LiveChannelsFile: Codable {
+    var updatedAt: Int
+    var elapsedSec: Int?
+    var totalCandidates: Int?
+    var channels: [LiveChannel]
+}
+
+@MainActor
+final class LiveService: ObservableObject {
+    static let shared = LiveService()
+
+    @Published private(set) var channels: [LiveChannel] = []
+    @Published private(set) var updatedAt: Date?
+    @Published private(set) var updating = false
+    @Published private(set) var progressText = ""
+    @Published var sources: [LiveSourceConfig] = []
+
+    let dataDir: URL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/EavesSparrow/Live", isDirectory: true)
+    var sourcesURL: URL { dataDir.appendingPathComponent("sources.json") }
+    var channelsURL: URL { dataDir.appendingPathComponent("channels.json") }
+
+    private var updateProc: Process?
+    private var autoUpdateTried = false
+
+    static let defaultSources: [(String, String)] = [
+        ("iptv-org 中国", "https://iptv-org.github.io/iptv/countries/cn.m3u"),
+        ("iptv-org 香港", "https://iptv-org.github.io/iptv/countries/hk.m3u"),
+        ("iptv-org 台湾", "https://iptv-org.github.io/iptv/countries/tw.m3u"),
+        ("YanG-1989 Gather", "https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u"),
+        ("vbskycn iptv4", "https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"),
+        ("Kimentanm aptv", "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u"),
+    ]
+
+    private init() {
+        loadSources()
+        loadChannels()
+    }
+
+    // MARK: - data
+
+    private func ensureDir() {
+        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+    }
+
+    func loadSources() {
+        ensureDir()
+        if !FileManager.default.fileExists(atPath: sourcesURL.path) {
+            migrateLegacyIfNeeded()
+        }
+        if let d = try? Data(contentsOf: sourcesURL),
+           let f = try? JSONDecoder().decode(LiveSourcesFile.self, from: d) {
+            sources = f.sources
+        } else {
+            sources = Self.defaultSources.map { LiveSourceConfig(name: $0.0, url: $0.1, enabled: true) }
+            saveSources(sources)
+        }
+    }
+
+    /// 旧的 Cast/live.m3u8（用户手填的直播列表）→ 迁移成一个本地自定义源。
+    private func migrateLegacyIfNeeded() {
+        let legacy = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/EavesSparrow/Cast/live.m3u8")
+        guard let text = try? String(contentsOf: legacy, encoding: .utf8) else { return }
+        let hasChannels = text.components(separatedBy: .newlines).contains {
+            let t = $0.trimmingCharacters(in: .whitespaces)
+            return t.lowercased().hasPrefix("http")
+        }
+        guard hasChannels else { return }
+        let dst = dataDir.appendingPathComponent("legacy-live.m3u8")
+        guard (try? text.write(to: dst, atomically: true, encoding: .utf8)) != nil else { return }
+        var list = Self.defaultSources.map { LiveSourceConfig(name: $0.0, url: $0.1, enabled: true) }
+        list.append(LiveSourceConfig(name: "旧版自定义直播列表", url: dst.path, enabled: true))
+        saveSources(list)
+        Log.shared.info("live: migrated legacy live.m3u8 → \(dst.path)")
+    }
+
+    func saveSources(_ list: [LiveSourceConfig]) {
+        ensureDir()
+        sources = list
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+        if let d = try? enc.encode(LiveSourcesFile(sources: list)) {
+            try? d.write(to: sourcesURL, options: .atomic)
+        }
+    }
+
+    func addSource(name: String, url: String) {
+        let u = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !u.isEmpty, !sources.contains(where: { $0.url == u }) else { return }
+        var list = sources
+        let n = name.trimmingCharacters(in: .whitespaces)
+        list.append(LiveSourceConfig(name: n.isEmpty ? (URL(string: u)?.host ?? "自定义源") : n, url: u, enabled: true))
+        saveSources(list)
+    }
+
+    func removeSource(_ id: String) { saveSources(sources.filter { $0.url != id }) }
+
+    func toggleSource(_ id: String) {
+        saveSources(sources.map { s in
+            var s = s
+            if s.url == id { s.enabled = !(s.enabled ?? true) }
+            return s
+        })
+    }
+
+    func loadChannels() {
+        guard let d = try? Data(contentsOf: channelsURL) else {
+            channels = []
+            updatedAt = nil
+            return
+        }
+        do {
+            let f = try JSONDecoder().decode(LiveChannelsFile.self, from: d)
+            channels = f.channels
+            updatedAt = Date(timeIntervalSince1970: TimeInterval(f.updatedAt))
+        } catch {
+            Log.shared.error("live: channels.json decode failed: \(error.localizedDescription)")
+            channels = []
+            updatedAt = nil
+        }
+    }
+
+    var groupList: [String] {
+        let order = ["央视", "卫视", "地方", "港澳台", "其他"]
+        var seen = Set<String>()
+        var out: [String] = []
+        for g in channels.map(\.group) where !seen.contains(g) {
+            seen.insert(g)
+            out.append(g)
+        }
+        return out.sorted { (order.firstIndex(of: $0) ?? 99) < (order.firstIndex(of: $1) ?? 99) }
+    }
+
+    // MARK: - update (eaves-live CLI)
+
+    var cliAvailable: Bool { FileManager.default.isExecutableFile(atPath: PluginStore.shared.liveBinaryURL.path) }
+
+    /// 首次启动/打开窗口时：插件在、频道为空或超过 24 小时就后台更新一次。
+    func autoUpdateIfNeeded() {
+        guard !autoUpdateTried else { return }
+        autoUpdateTried = true
+        guard cliAvailable, AppModel.shared.settings.liveAutoUpdate else { return }
+        let stale: Bool
+        if let d = updatedAt {
+            stale = Date().timeIntervalSince(d) > 24 * 3600
+        } else {
+            stale = true
+        }
+        if channels.isEmpty || stale {
+            Log.shared.info("live: auto update (channels=\(channels.count) stale=\(stale) updatedAt=\(updatedAt.map { "\($0)" } ?? "nil"))")
+            runUpdate()
+        } else {
+            Log.shared.info("live: channels fresh (\(channels.count)) — skip auto update")
+        }
+    }
+
+    func runUpdate() {
+        guard !updating, cliAvailable else { return }
+        updating = true
+        progressText = L.t("正在拉取直播源…", "Fetching sources…")
+        let p = Process()
+        p.executableURL = PluginStore.shared.liveBinaryURL
+        p.arguments = ["update", "--concurrency", "96", "--timeout", "3.5"]
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        updateProc = p
+
+        final class Buffer: @unchecked Sendable {
+            let lock = NSLock()
+            var data = Data()
+        }
+        let buf = Buffer()
+        let handle = pipe.fileHandleForReading
+        handle.readabilityHandler = { [weak self] h in
+            let d = h.availableData
+            guard !d.isEmpty else { return }
+            buf.lock.lock()
+            buf.data.append(d)
+            var lines: [String] = []
+            while let nl = buf.data.firstIndex(of: 0x0A) {
+                let lineData = buf.data.subdata(in: 0..<nl)
+                buf.data.removeSubrange(0...nl)
+                if let s = String(data: lineData, encoding: .utf8) { lines.append(s) }
+            }
+            buf.lock.unlock()
+            guard !lines.isEmpty else { return }
+            Task { @MainActor in
+                for l in lines { self?.handleLine(l) }
+            }
+        }
+        p.terminationHandler = { [weak self] proc in
+            handle.readabilityHandler = nil
+            let status = proc.terminationStatus
+            Task { @MainActor in
+                guard let self else { return }
+                self.updating = false
+                self.progressText = ""
+                self.updateProc = nil
+                self.loadChannels()
+                Log.shared.info("live: update finished status=\(status) channels=\(self.channels.count)")
+                NotificationCenter.default.post(name: .liveChannelsUpdated, object: nil)
+            }
+        }
+        do {
+            try p.run()
+        } catch {
+            updating = false
+            progressText = ""
+            updateProc = nil
+            Log.shared.error("live: failed to launch eaves-live: \(error.localizedDescription)")
+        }
+    }
+
+    private func handleLine(_ line: String) {
+        if line.hasPrefix("FETCH ") {
+            // FETCH i/n name entries=.. added=.. channels=..
+            let rest = String(line.dropFirst(6))
+            progressText = L.t("拉取源 \(rest)", "Fetching \(rest)")
+        } else if line.hasPrefix("VALIDATING ") {
+            progressText = L.t("正在验证直播源…", "Verifying streams…")
+        } else if line.hasPrefix("PROGRESS ") {
+            let rest = String(line.dropFirst(9))   // "done/total ok=K"
+            let parts = rest.split(separator: " ")
+            if parts.count >= 2 {
+                progressText = L.t("验证直播源 \(parts[0]) \(parts[1])", "Verifying \(parts[0]) \(parts[1])")
+            } else {
+                progressText = L.t("正在验证直播源…", "Verifying streams…")
+            }
+        } else if line.hasPrefix("FFPROBE ") {
+            progressText = L.t("探测清晰度 \(String(line.dropFirst(8)))", "Probing quality \(String(line.dropFirst(8)))")
+        } else if line.hasPrefix("PROGRESS_FFPROBE ") {
+            progressText = L.t("探测清晰度 \(String(line.dropFirst(17)))", "Probing quality \(String(line.dropFirst(17)))")
+        } else if line.hasPrefix("DONE ") {
+            progressText = L.t("整理完成", "Finishing…")
+        } else if line.hasPrefix("SOURCES ") {
+            progressText = L.t("读取直播源…", "Loading sources…")
+        }
+    }
+
+    /// 插件被移除时调用：数据保留，界面状态清空。
+    func pluginUninstalled() {
+        if updating { updateProc?.terminate() }
+        updating = false
+        progressText = ""
+        LiveWindowController.shared.close()
+    }
+}
+
+extension Notification.Name {
+    static let liveChannelsUpdated = Notification.Name("LiveChannelsUpdated")
+}

@@ -19,5 +19,12 @@
     "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-lvguo-core-1.5.1/lvguo-core-plugin-1.5.1.zip",
     "sha256": "2621e62e91ba45d05dade8008b213ff102cee1364cc4b64f8ba244a79a752bbb",
     "size": 4485078
+  },
+  "live": {
+    "version": "1.0.0",
+    "minAppVersion": "0.3.13",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-live-1.0.0/live-plugin-1.0.0.zip",
+    "sha256": "6f439a8851b8a2bdc9d39b1b41969d0ca30d32c5975569a714dbc1ae4252d522",
+    "size": 77889
   }
 }

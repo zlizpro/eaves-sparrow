@@ -11,6 +11,8 @@ import SwiftUI
 
 struct CastPanelView: View {
     @ObservedObject private var model = AppModel.shared
+    @ObservedObject private var installer = PluginInstaller.shared
+    @ObservedObject private var live = LiveService.shared
     @State private var copied = false
 
     private let brandGreen = Color(red: 0.49, green: 0.88, blue: 0.60)
@@ -292,31 +294,8 @@ struct CastPanelView: View {
                     }
                 )
             }
-            if model.liveChannels.isEmpty {
-                HStack(spacing: 6) {
-                    Text(L.t("直播频道", "Live channel"))
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text(L.t("去设置→投屏添加", "Add in Settings → Cast"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .frame(height: 30)
-            } else {
-                settingRow(L.t("直播频道", "Live channel")) {
-                    panelSelect(
-                        options: [.init(id: "", title: L.t("选择频道…", "Pick a channel…"))]
-                            + model.liveChannels.map { .init(id: $0.url, title: $0.title) },
-                        selected: liveSelection.wrappedValue ?? "",
-                        onSelect: { id in
-                            if id.isEmpty { return }
-                            liveSelection.wrappedValue = id
-                        }
-                    )
-                }
+            if installer.installed[.live] != nil {
+                settingRow(L.t("电视直播", "Live TV")) { liveChannelMenu }
             }
         }
     }
@@ -338,6 +317,52 @@ struct CastPanelView: View {
     }
 
     /// 统一外观的下拉菜单（30pt 高 / 160 宽 / 白 8.5% 底 / 右对齐 chevron）
+    /// 灵动岛里的「电视直播」下拉：按分组（央视 / 卫视 / 地方 / 港澳台）二级菜单选台；
+    /// 底部有「更新直播源」「直播管理…」。只在 live 插件已安装时显示（见上方条件）。
+    private var liveChannelMenu: some View {
+        let groups = live.groupList
+        let byGroup = Dictionary(grouping: live.channels, by: { $0.group })
+        let title = model.nowPlaying?.title ?? L.t("选择频道", "Pick channel")
+        return Menu {
+            if groups.isEmpty {
+                Button(live.updating ? L.t("正在更新直播源…", "Updating sources…")
+                                     : L.t("还没有频道，点「更新直播源」", "No channels — Update sources")) {}
+                    .disabled(true)
+            } else {
+                ForEach(groups, id: \.self) { g in
+                    Menu("\(g) (\(byGroup[g]?.count ?? 0))") {
+                        ForEach(byGroup[g] ?? []) { ch in
+                            Button(ch.name) { model.playLive(ch) }
+                        }
+                    }
+                }
+                Divider()
+            }
+            Button(L.t("更新直播源", "Update sources")) { live.runUpdate() }
+                .disabled(live.updating)
+            Button(L.t("直播管理…", "Manage Live TV…")) { LiveWindowController.shared.show() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(title)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.45))
+            }
+            .font(.system(size: 13.5))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .frame(width: 160, height: 30)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.085)))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 9))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+
     private func panelSelect(options: [SelectOption], selected: String, onSelect: @escaping (String) -> Void) -> some View {
         let current = options.first(where: { $0.id == selected })?.title ?? options.first?.title ?? ""
         return Menu {
@@ -391,20 +416,6 @@ struct CastPanelView: View {
         )
     }
 
-    private var liveSelection: Binding<String?> {
-        Binding(
-            get: {
-                switch model.nowPlaying?.transport {
-                case .playing, .pausedPlayback: return model.nowPlaying?.url
-                default: return nil
-                }
-            },
-            set: { url in
-                guard let url = url, let ch = model.liveChannels.first(where: { $0.url == url }) else { return }
-                model.playLive(ch)
-            }
-        )
-    }
 }
 
 

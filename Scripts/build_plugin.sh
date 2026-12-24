@@ -1,7 +1,7 @@
 #!/bin/bash
-# 檐雀插件打包脚本（libmpv 内嵌播放器 / cast-receiver Google Cast 接收器）
+# 檐雀插件打包脚本（libmpv / cast-receiver / lvguo-core / live 电视直播）
 #
-# 用法: Scripts/build_plugin.sh [all|libmpv|cast-receiver] [plugin-version]
+# 用法: Scripts/build_plugin.sh [all|libmpv|cast-receiver|lvguo-core|live] [plugin-version]
 #   例: Scripts/build_plugin.sh all 1.0.0
 #
 # 产物:
@@ -93,9 +93,24 @@ build_lvguo() {
   echo "built $zip ($(stat -f%z "$zip") bytes)"
 }
 
+build_live() {
+  # 电视直播插件：LivePlugin/main.swift 编译成 CLI（来源发现/验证/频道列表）
+  local d="$TMP/live"
+  mkdir -p "$d"
+  swiftc -O "$ROOT/LivePlugin/main.swift" -o "$d/eaves-live"
+  chmod 755 "$d/eaves-live"
+  ensure_signed "$d/eaves-live"
+  write_manifest "$d" "live" "Live TV (电视直播)"
+  local zip="$OUT/live-plugin-$VER.zip"
+  rm -f "$zip"
+  (cd "$d" && zip -r -q -X "$zip" .)
+  echo "built $zip ($(stat -f%z "$zip") bytes)"
+}
+
 [ "$WHAT" = "all" -o "$WHAT" = "libmpv" ] && build_libmpv
 [ "$WHAT" = "all" -o "$WHAT" = "cast-receiver" ] && build_cast
 [ "$WHAT" = "all" -o "$WHAT" = "lvguo-core" ] && build_lvguo
+[ "$WHAT" = "all" -o "$WHAT" = "live" ] && build_live
 
 # update updater/plugins.json
 env -u PYTHONPATH /usr/bin/python3 - "$ROOT" "$OUT" "$VER" "$MIN_APP" "$REPO" "$WHAT" <<'PY'
@@ -120,6 +135,8 @@ if what in ('all', 'libmpv'):
     cat['libmpv'] = entry('libmpv', f'libmpv-plugin-{ver}.zip')
 if what in ('all', 'cast-receiver'):
     cat['cast-receiver'] = entry('cast-receiver', f'cast-receiver-plugin-{ver}.zip')
+if what in ('all', 'live'):
+    cat['live'] = entry('live', f'live-plugin-{ver}.zip')
 if what in ('all', 'lvguo-core'):
     # plugin version tracks the upstream lvguo-core version (1.5.1), not the generic plugin VER
     lver = os.environ.get('LVGUO_CORE_VERSION', '1.5.1')
