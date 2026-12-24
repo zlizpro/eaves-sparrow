@@ -416,17 +416,19 @@ struct LyricsListView: View {
         let isCurrent = idx == currentLineID
         let dist = isCurrent ? 0 : abs(idx - currentLineID)
         let tr = line.attachments.translation() ?? ""
-        let next: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
         return VStack(spacing: 2) {
             if isCurrent {
-                // 当前行：跟着进度逐字填充 + 发光（同原版）
-                TimelineView(.animation(minimumInterval: 0.1)) { timeline in
-                    let elapsed = LyricsDisplay.elapsed(now: timeline.date, musicManager: musicManager)
-                        + Double(offsetMs) / 1000.0
-                    let p = LyricsDisplay.progress(line, elapsed: elapsed, next: next,
-                                                   songDuration: musicManager.songDuration)
-                    karaokeText(LyricsDisplay.convert(line.content), progress: p)
+                // 正在唱的当前行：整行发光（不做卡拉OK进度填充）
+                ZStack {
+                    Text(LyricsDisplay.convert(line.content))
+                        .foregroundStyle(Color(red: 0.78, green: 0.89, blue: 0.48).opacity(0.75))
+                        .blur(radius: 10)
+                    Text(LyricsDisplay.convert(line.content))
+                        .foregroundStyle(Color(red: 0.78, green: 0.89, blue: 0.48))
                 }
+                .font(.system(size: 21, weight: .semibold))
+                .lineLimit(1)
+                .fixedSize()
             } else {
                 Text(LyricsDisplay.convert(line.content))
                     .font(.system(size: dist <= 1 ? 17 : 15, weight: .regular))
@@ -446,27 +448,6 @@ struct LyricsListView: View {
             let target = max(0, line.position - Double(offsetMs) / 1000.0)
             musicManager.seek(to: target)
         }
-    }
-
-    /// 当前行：整行发光 + 卡拉OK进度填充（未唱淡色，已唱高亮）
-    private func karaokeText(_ text: String, progress: Double) -> some View {
-        let lime = Color(red: 0.78, green: 0.89, blue: 0.48)
-        return ZStack(alignment: .leading) {
-            Text(text)
-                .foregroundStyle(lime.opacity(0.75))
-                .blur(radius: 10)
-            Text(text).foregroundStyle(lime.opacity(0.35))
-            Text(text)
-                .foregroundStyle(lime)
-                .mask(alignment: .leading) {
-                    GeometryReader { g in
-                        Rectangle().frame(width: max(0, g.size.width * progress), height: g.size.height, alignment: .leading)
-                    }
-                }
-        }
-        .font(.system(size: 21, weight: .semibold))
-        .lineLimit(1)
-        .fixedSize()
     }
 
     private func dimFor(_ dist: Int) -> Double {

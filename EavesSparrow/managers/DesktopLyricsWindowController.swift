@@ -252,7 +252,7 @@ private struct DesktopLyricsHostView: View {
             #endif
             VStack(spacing: size / 3.2) {
                 if vertical {
-                    verticalLine(line, elapsed: elapsed, next: nextLine)
+                    verticalLine(line, next: nextLine)
                 } else {
                     if furiganaEnabled, let f = LyricsDisplay.furiganaText(for: line) {
                         outlined(Text(LyricsDisplay.convert(f))
@@ -260,7 +260,7 @@ private struct DesktopLyricsHostView: View {
                             .foregroundStyle(mainColor.opacity(0.7))
                             .lineLimit(1))
                     }
-                    karaokeLine(line, elapsed: elapsed, next: nextLine)
+                    currentLine(line)
                 }
                 if !singleLine, !vertical, showTranslation, let tr = line.attachments.translation(),
                    !tr.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -284,36 +284,26 @@ private struct DesktopLyricsHostView: View {
     }
 
     @ViewBuilder
-    private func karaokeLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
-        let progress = lineProgress(line, elapsed: elapsed, next: next)
+    private func currentLine(_ line: LyricsLine) -> some View {
         let text = LyricsDisplay.convert(line.content)
         ZStack(alignment: .leading) {
-            // 当前整行发光（不随进度裁）
+            // 正在唱的当前行：整行发光（不做卡拉OK逐字填充）
             if glowEnabled {
                 Text(text)
                     .foregroundStyle(progressColor.opacity(0.75))
                     .blur(radius: max(4, size * 0.32))
             }
-            outlined(Text(text)
-                .foregroundStyle(mainColor.opacity(0.4)))
             outlined(Text(text).foregroundStyle(progressColor))
-                .mask(alignment: .leading) {
-                    GeometryReader { g in
-                        Rectangle()
-                            .frame(width: max(0, g.size.width * progress), height: g.size.height, alignment: .leading)
-                    }
-                }
         }
         .font(font(size, bold: true))
         .lineLimit(1)
     }
 
-    /// 竖排模式：一字一行自上而下，进度按高度填充
+    /// 竖排模式：一字一行自上而下，正在唱的当前行整行发光
     @ViewBuilder
-    private func verticalLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
+    private func verticalLine(_ line: LyricsLine, next: LyricsLine?) -> some View {
         let chars = Array(LyricsDisplay.convert(line.content))
         let col = chars.map(String.init).joined(separator: "\n")
-        let progress = lineProgress(line, elapsed: elapsed, next: next)
         let vsize = max(10, min(size, 132 / CGFloat(max(chars.count, 1))))
         ZStack(alignment: .top) {
             if glowEnabled {
@@ -321,15 +311,7 @@ private struct DesktopLyricsHostView: View {
                     .foregroundStyle(progressColor.opacity(0.75))
                     .blur(radius: max(4, vsize * 0.32))
             }
-            outlined(Text(col)
-                .foregroundStyle(mainColor.opacity(0.4)))
             outlined(Text(col).foregroundStyle(progressColor))
-                .mask(alignment: .top) {
-                    GeometryReader { g in
-                        Rectangle()
-                            .frame(width: g.size.width, height: max(0, g.size.height * progress), alignment: .top)
-                    }
-                }
         }
         .font(font(vsize, bold: true))
         .multilineTextAlignment(.center)
