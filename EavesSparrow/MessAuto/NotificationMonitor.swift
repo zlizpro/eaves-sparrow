@@ -146,8 +146,20 @@ final class NotificationMonitor {
         return parts.isEmpty ? nil : parts.joined(separator: "|")
     }
 
+    private var lastEstablishAttempt: Date?
+
     private func pollTick() {
-        guard watermarkReady else { return }
+        if !watermarkReady {
+            // 自愈：启动时没有完全磁盘访问 → 授权后不用重启，轮询会逐步补建水位（每 2s 试一次）
+            let now = Date()
+            if let t = lastEstablishAttempt, now.timeIntervalSince(t) < 2 { return }
+            lastEstablishAttempt = now
+            if _establishWatermark() {
+                onLog?("通知库水位补登 rec_id=\(lastRecID)")
+                lastDBStamp = dbStamp()
+            }
+            return
+        }
         let stamp = dbStamp()
         if stamp == lastDBStamp { return }
         lastDBStamp = stamp

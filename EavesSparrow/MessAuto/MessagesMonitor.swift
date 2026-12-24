@@ -30,6 +30,8 @@ final class MessagesMonitor {
     private var lastRowID: Int64 = 0
     private var watermarkReady = false
     private var watcher: FileEventWatcher?
+    private var pollTimer: DispatchSourceTimer?
+    private var lastDBStamp: String?
 
     /// 有新消息（已恢复正文的非空消息）时回调，在内部队列上调用。
     var onMessages: (([Message]) -> Void)?
@@ -42,7 +44,10 @@ final class MessagesMonitor {
         self.watchDir = watchDir
     }
 
-    deinit { watcher?.stop() }
+    deinit {
+        pollTimer?.cancel()
+        watcher?.stop()
+    }
 
     var isWatermarkReady: Bool { queue.sync { watermarkReady } }
     var watermark: Int64 { queue.sync { lastRowID } }
@@ -64,10 +69,11 @@ final class MessagesMonitor {
         }
         let w = FileEventWatcher(paths: [watchDir]) { [weak self] paths in
             guard let self else { return }
-            let hit = paths.contains { p in
-                let name = (p as NSString).lastPathComponent
-                return name == "chat.db" || name == "chat.db-wal" || name == "chat.db-shm"
+            let names = paths.map { ($0 as NSString).lastPathComponent }
+            if ProcessInfo.processInfo.environment["MESS_AUTO_DEBUG"] != nil {
+                self.onLog?("消息库 FSEvent raw: \(names.joined(separator: ","))")
             }
+            let hit = names.contains { $0 == "chat.db" || $0 == "chat.db-wal" || $0 == "chat.db-shm" }
             guard hit else { return }
             self.queue.async { [weak self] in
                 guard let self else { return }
@@ -76,12 +82,48 @@ final class MessagesMonitor {
             }
         }
         watcher = w
-        return w.start()
+        let ok = w.start()
+        if !ok { watcher = nil }
+        // 轮询兜底（1s）：真机短信测试发现 ~/Library/Messages 的 FSEvents 对 imagent 的
+        // chat.db-wal 写入收不到事件 → 用 chat.db/-wal/-shm 的 size+mtime 签名变化触发 _poll
+        //（空闲时只 stat 三个文件，不查库）。
+        pollTimer?.cancel()
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(150))
+        timer.setEventHandler { [weak self] in self?.pollTick() }
+        timer.resume()
+        pollTimer = timer
+        return ok
     }
 
     func stop() {
+        pollTimer?.cancel()
+        pollTimer = nil
         watcher?.stop()
         watcher = nil
+    }
+
+    // MARK: - 轮询兜底
+
+    /// chat.db / -wal / -shm 的 size+mtime 签名；变了才查库。
+    private func dbStamp() -> String? {
+        let fm = FileManager.default
+        var parts: [String] = []
+        for suffix in ["", "-wal", "-shm"] {
+            guard let attrs = try? fm.attributesOfItem(atPath: dbPath + suffix) else { continue }
+            let size = (attrs[.size] as? NSNumber)?.int64Value ?? 0
+            let mtime = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+            parts.append("\(suffix):\(size):\(mtime)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "|")
+    }
+
+    private func pollTick() {
+        let stamp = dbStamp()
+        if stamp == lastDBStamp { return }
+        lastDBStamp = stamp
+        let messages = _poll()
+        if !messages.isEmpty { onMessages?(messages) }
     }
 
     // MARK: - 水位
