@@ -1,0 +1,93 @@
+//
+//  MailMonitor.swift
+//  eavesparrow
+//
+//  系统「邮件」(Apple Mail) 源：
+//  - 动态探测 ~/Library/Mail/V* 最高版本目录（不写死 V10）
+//  - FSEvents 盯该目录，只处理 INBOX.mbox 里的 .emlx（含 .tmp / .partial.emlx 落定后的路径）
+//  - 读 .emlx → 手写 MIME 解析 → 纯文本正文 → onMailText 回调
+//  - 同一文件（路径+大小+mtime）只处理一次；解析失败跳过不崩
+//
+
+import Foundation
+
+final class MailMonitor {
+    static let defaultBaseDir = NSHomeDirectory() + "/Library/Mail"
+
+    let baseDir: String
+    private(set) var versionDir: String?
+
+    private let queue = DispatchQueue(label: "messauto.mail")
+    private var watcher: FileEventWatcher?
+    private var processedKeys: Set<String> = []
+
+    /// 纯文本正文回调（在内部队列上调用）
+    var onMailText: ((String) -> Void)?
+    var onLog: ((String) -> Void)?
+
+    init(baseDir: String = MailMonitor.defaultBaseDir) {
+        self.baseDir = baseDir
+    }
+
+    deinit { watcher?.stop() }
+
+    /// 探测 ~/Library/Mail 下的最高版本目录（V2→V10…）；找不到返回 nil。
+    static func latestVersionDirectory(in baseDir: String) -> String? {
+        guard let entries = try? FileManager.default.contentsOfDirectory(atPath: baseDir) else { return nil }
+        var best: (Int, String)?
+        for name in entries where name.hasPrefix("V") {
+            guard let num = Int(name.dropFirst()) else { continue }
+            if best == nil || num > best!.0 { best = (num, name) }
+        }
+        return best.map { (baseDir as NSString).appendingPathComponent($0.1) }
+    }
+
+    /// 开始监听。回调在内部串行队列上执行。
+    @discardableResult
+    func start() -> Bool {
+        let dir = Self.latestVersionDirectory(in: baseDir) ?? baseDir
+        versionDir = dir
+        onLog?("Mail 数据目录: \(dir)")
+        let w = FileEventWatcher(paths: [dir]) { [weak self] paths in
+            guard let self else { return }
+            self.queue.async { [weak self] in
+                guard let self else { return }
+                for raw in paths { self.consider(raw) }
+            }
+        }
+        watcher = w
+        return w.start()
+    }
+
+    func stop() {
+        watcher?.stop()
+        watcher = nil
+    }
+
+    /// 事件路径 → 规范化 → 过滤（只认 INBOX.mbox 里的 .emlx）→ 处理。
+    func consider(_ rawPath: String) {
+        var path = rawPath
+        if path.hasSuffix(".tmp") { path = String(path.dropLast(4)) }
+        if path.hasSuffix(".partial.emlx") { path = String(path.dropLast(".partial.emlx".count)) + ".emlx" }
+        guard path.hasSuffix(".emlx"), path.contains("INBOX.mbox") else { return }
+        process(path: path)
+    }
+
+    /// 读一封 .emlx → 纯文本 → 回调。同一文件（路径+大小+mtime）只处理一次。
+    @discardableResult
+    func process(path: String) -> String? {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: path)
+        let size = (attrs?[.size] as? NSNumber)?.int64Value ?? -1
+        let mtime = (attrs?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? -1
+        // FSEvents 给的是规范路径（/private/var/...），测试里直接传 /var/... —— 统一解析符号链接再当 key
+        let canonical = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        let key = "\(canonical)#\(size)#\(mtime)"
+        if processedKeys.contains(key) { return nil }
+        processedKeys.insert(key)
+
+        guard let text = EmlxParser.plainText(atPath: path),
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        onMailText?(text)
+        return text
+    }
+}
