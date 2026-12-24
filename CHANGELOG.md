@@ -2,6 +2,19 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## v0.3.14（2026-12-24 果多 TV 协议 + 电视直播插件 + lvguo-core 插件化）
+- **果多 TV（GuoDuo）协议接收端**：Bonjour `_guoduo._tcp` 发布 + 手机版果多接口（pair/status/play/control/remote/detail 等），可被发现、投到 Mac、手机当遥控器；换集/换季（季末自动跳下一季）。配套插件 `lvguo-core` v1.5.1（GPL-3.0，Amor5207/lvguo-core 上游 dylib，按需下载）
+- **果多 P2**：浏览/搜索/详情/分季接口、清晰度+倍速控制、弹幕转 ASS 字幕、扫码账号登录窗口
+- **电视直播插件（live）**：新 CLI `eaves-live` —— 自动发现 6 个公开 IPTV 源（iptv-org 中国/香港/台湾、YanG-1989、vbskycn、Kimentanm）+ 自定义源，频道名归一化合并多路，并发验证（m3u8+首分片+二进制判定+ffprobe 清晰度），按 央视/卫视/地方/港澳台 分组写 channels.json（约 750 候选 → 约 410 可用频道，约 40s）；每 24h 自动更新
+- **灵动岛「电视直播」下拉选台**：插件安装且启用后在投屏面板显示，按分组二级菜单选台播放；底部「更新直播源」「直播管理…」；未安装/未启用隐藏
+- **直播管理窗口**：更新进度、分组筛选+搜索+频道预览、顶栏「订阅管理…」（源开关/自定义源增删/自动更新开关）「源文件」「数据目录」；设置→投屏→协议加「电视直播（Live TV）」开关（开启未装自动下载安装），插件行「直播管理/移除」
+- 删除旧版设置页 Live channels M3U8 编辑区（LivePlaylist），旧 live.m3u8 自动迁移为自定义源
+- 插件目录扩充：`updater/plugins.json` 新增 `lvguo-core` 1.5.1（4.4 MB）与 `live` 1.0.0（78 KB），均已发 GitHub Release（plugin-lvguo-core-1.5.1 / plugin-live-1.0.0）
+- 修复外部 mpv 窗口超屏（--autofit 单位为点，clamp 90% 可见区）+ 启动清理孤儿 mpv
+- 投屏 / 电视直播播放期间自动隐藏「桌面逐行歌词」窗（停播后恢复）
+- 本地化补全：协议区说明、菜单栏「电视直播管理…」等
+- 版本 0.3.14 / build 50
+
 ## v0.3.13（2026-12-24 验证码插件真机修复：短信 / 邮件源 + 关键词扩充兜底）
 - 短信源：真机发现 `~/Library/Messages` 的 FSEvents 对 imagent 写 `chat.db-wal` 不派发 → `MessagesMonitor` 加 1s 轮询兜底（stat `chat.db/-wal/-shm` 签名变了才查库，空闲零 SQL；FSEvent 快路径保留）
 - 通知源：`NotificationMonitor.pollTick` 水位未就绪时每 2s 尝试补建（无 FDA 启动后授权不用重启）
