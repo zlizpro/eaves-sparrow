@@ -148,6 +148,11 @@ struct FloatingCodeView: View {
 
 // MARK: - NSPanel
 
+/// 非 key 面板里让第一下点击直接命中控件（AppKit 默认会把首击吞掉只用于「激活窗口」）。
+final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 final class FloatingCodePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -161,7 +166,7 @@ final class FloatingCodePanelController {
     static let lifetime: TimeInterval = 600
 
     private(set) var panel: FloatingCodePanel?
-    private var hosting: NSHostingView<FloatingCodeView>?
+    private var hosting: FirstMouseHostingView<FloatingCodeView>?
     private var closeTimer: Timer?
     private(set) var currentCode: String?
 
@@ -202,7 +207,7 @@ final class FloatingCodePanelController {
         if let hosting {
             hosting.rootView = view
         } else {
-            let h = NSHostingView(rootView: view)
+            let h = FirstMouseHostingView(rootView: view)
             h.frame = NSRect(origin: .zero, size: Self.panelSize)
             panel.contentView = h
             hosting = h
