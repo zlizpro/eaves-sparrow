@@ -114,6 +114,22 @@ final class NotificationMonitor {
         watcher = nil
     }
 
+    // MARK: - 自检探针
+
+    /// 通知库是否可读（= 完全磁盘访问是否生效）。
+    static func isReadable(dbPath: String = resolveDefaultDBPath()) -> Bool {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbPath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            if let db { sqlite3_close(db) }
+            return false
+        }
+        defer { sqlite3_close(db) }
+        var stmt: OpaquePointer?
+        let ok = sqlite3_prepare_v2(db, "SELECT 1 FROM record LIMIT 1;", -1, &stmt, nil) == SQLITE_OK
+        if stmt != nil { sqlite3_finalize(stmt) }
+        return ok
+    }
+
     // MARK: - 水位
 
     @discardableResult

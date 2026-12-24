@@ -509,6 +509,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             AppModel.shared.startIfNeeded()
         }
+        // 验证码插件（MessAuto 复刻）：按设置启停监听（默认关）
+        Task { @MainActor in
+            MessAutoManager.shared.applySettings()
+        }
         #if DEBUG
         if runTransferProbeIfRequested() { return }
         if runLyricsProbeIfRequested() { return }

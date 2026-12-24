@@ -42,6 +42,11 @@ final class MailMonitor {
         return best.map { (baseDir as NSString).appendingPathComponent($0.1) }
     }
 
+    /// 自检探针：Mail 版本目录是否可读（FDA 生效与否）。
+    static func isReadable(dir: String) -> Bool {
+        (try? FileManager.default.contentsOfDirectory(atPath: dir)) != nil
+    }
+
     /// 开始监听。回调在内部串行队列上执行。
     @discardableResult
     func start() -> Bool {

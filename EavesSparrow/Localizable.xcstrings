@@ -23766,6 +23766,16 @@
         }
       }
     },
+    "Two-finger swipe: left/right on the open notch switches tabs; left/right on the closed notch changes track. Vertical scrolling always stays with the content (notes, todo, shelves).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双指横向滑动：刘海展开时左右滑切换标签页，收起时左右滑切换歌曲。上下滚动始终留给内容本身（笔记、待办、文件架）。"
+          }
+        }
+      }
+    },
     "Two-finger swipe: up closes the notch, down opens it (when **Open notch on hover** is off); left/right on the open notch switches tabs; left/right on the closed notch changes track": {
       "localizations": {
         "zh-Hans": {
@@ -24517,6 +24527,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "UxPlay 组件"
+          }
+        }
+      }
+    },
+    "Verification Codes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification Codes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "验证码"
           }
         }
       }
@@ -26702,16 +26728,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "重启 檐雀"
-          }
-        }
-      }
-    },
-    "Two-finger swipe: left/right on the open notch switches tabs; left/right on the closed notch changes track. Vertical scrolling always stays with the content (notes, todo, shelves).": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "双指横向滑动：刘海展开时左右滑切换标签页，收起时左右滑切换歌曲。上下滚动始终留给内容本身（笔记、待办、文件架）。"
           }
         }
       }

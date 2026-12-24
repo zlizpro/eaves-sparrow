@@ -69,6 +69,9 @@ struct SettingsView: View {
                     NavigationLink(value: "Notes") {
                         Label("Notes", systemImage: "pencil.line")
                     }
+                    NavigationLink(value: "VerificationCodes") {
+                        Label("Verification Codes", systemImage: "number.square")
+                    }
                 }
                 Section("Connect") {
                     NavigationLink(value: "Transfer") {
@@ -121,6 +124,8 @@ struct SettingsView: View {
                     TodoSettings()
                 case "Notes":
                     NotesSettings()
+                case "VerificationCodes":
+                    MessAutoSettingsView(openPermissions: { selectedTab = "Permissions" })
                 case "Transfer":
                     TransferSettings()
                 case "Cast":

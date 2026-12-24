@@ -436,6 +436,7 @@
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		112FB72F2CCF12CC0015238C /* private */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = private; sourceTree = "<group>"; };
+		FA9900000000000000000001 /* MessAuto */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MessAuto; sourceTree = "<group>"; };
 		11F748502EC9AABA00F841DB /* EavesSparrowXPCHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (11F7485C2EC9AABA00F841DB /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = EavesSparrowXPCHelper; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -708,6 +709,7 @@
 				14CEF41E2C5CAED400855D72 /* eavesparrow.entitlements */,
 				14CEF41B2C5CAED400855D72 /* Preview Content */,
 				112FB72F2CCF12CC0015238C /* private */,
+				FA9900000000000000000001 /* MessAuto */,
 				11CC44A12CEE614100C7244B /* EavesSparrowViewCoordinator.swift */,
 			);
 			path = EavesSparrow;
@@ -969,6 +971,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				112FB72F2CCF12CC0015238C /* private */,
+				FA9900000000000000000001 /* MessAuto */,
 			);
 			name = eavesparrow;
 			packageProductDependencies = (

@@ -20,7 +20,7 @@ enum PT {
 }
 
 enum PermKind: String, CaseIterable, Identifiable {
-    case calendar, reminders, notifications, localNetwork, automation, accessibility
+    case calendar, reminders, notifications, localNetwork, automation, accessibility, fullDiskAccess
 
     var id: String { rawValue }
 
@@ -32,6 +32,7 @@ enum PermKind: String, CaseIterable, Identifiable {
         case .localNetwork: return "network"
         case .automation: return "applescript"
         case .accessibility: return "accessibility"
+        case .fullDiskAccess: return "internaldrive"
         }
     }
 
@@ -43,6 +44,7 @@ enum PermKind: String, CaseIterable, Identifiable {
         case .localNetwork: return PT.t("本地网络", "Local Network")
         case .automation: return PT.t("自动化（AppleEvents）", "Automation (AppleEvents)")
         case .accessibility: return PT.t("辅助功能", "Accessibility")
+        case .fullDiskAccess: return PT.t("完全磁盘访问", "Full Disk Access")
         }
     }
 
@@ -53,7 +55,8 @@ enum PermKind: String, CaseIterable, Identifiable {
         case .notifications: return PT.t("投屏 / 互传 / 服务状态通知", "Cast / transfer / service notifications")
         case .localNetwork: return PT.t("DLNA、Google Cast、LocalSend、网页上传", "DLNA, Google Cast, LocalSend, web upload")
         case .automation: return PT.t("控制音乐 App、写入系统备忘录", "Control Music and write notes into Notes")
-        case .accessibility: return PT.t("替换系统音量/亮度 HUD（媒体键拦截）", "Replace system volume / brightness HUD")
+        case .accessibility: return PT.t("替换系统音量/亮度 HUD；把验证码自动填入输入框", "Replace system volume / brightness HUD; fill verification codes")
+        case .fullDiskAccess: return PT.t("读取「信息」与「邮件」，用于提取验证码", "Read Messages and Mail to extract verification codes")
         }
     }
 
@@ -71,6 +74,7 @@ enum PermKind: String, CaseIterable, Identifiable {
         case .calendar: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
         case .reminders: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders"
         case .accessibility: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        case .fullDiskAccess: return "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
         case .localNetwork: return "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork"
         case .automation: return "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
         case .notifications: return "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
@@ -123,6 +127,9 @@ final class PermissionsCenterModel: ObservableObject {
         case .unknown: s[.automation] = .unknown
         }
 
+        // 完全磁盘访问：没有查询 API，用「能否打开 chat.db」探测
+        s[.fullDiskAccess] = MessagesMonitor.isReadable() ? .authorized : .notDetermined
+
         // 本地网络：系统没有查询 API（只能靠首次访问局域网时按需弹框）
         s[.localNetwork] = .unknown
 
@@ -144,6 +151,8 @@ final class PermissionsCenterModel: ObservableObject {
             LocalNetworkProbe.trigger()
         case .accessibility:
             XPCHelperClient.shared.requestAccessibilityAuthorization()
+        case .fullDiskAccess:
+            openSettings(.fullDiskAccess)
         }
         await refresh()
     }
