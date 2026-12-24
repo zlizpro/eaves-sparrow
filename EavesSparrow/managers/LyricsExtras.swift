@@ -91,6 +91,40 @@ enum LyricsDisplay {
         return min(max(progressed, 0), max(musicManager.songDuration, 0))
     }
 
+    /// 当前行唱歌进度 0…1：有逐字时间标签时逐字推进，否则整行线性填充（到下一行为止）
+    static func progress(_ line: LyricsLine, elapsed: Double, next: LyricsLine?, songDuration: Double) -> Double {
+        let rel = elapsed - line.position
+        let n = Double(max(line.content.count, 1))
+        if let timetag = line.attachments.timetag, !timetag.tags.isEmpty {
+            let tags = timetag.tags.sorted { $0.time < $1.time }
+            if rel <= tags[0].time { return 0 }
+            var frac = Double(tags[0].index) / n
+            for i in 0..<tags.count where tags[i].time <= rel {
+                let cur = tags[i]
+                let fracCur = Double(cur.index) / n
+                if i + 1 < tags.count {
+                    let nxt = tags[i + 1]
+                    let span = max(nxt.time - cur.time, 0.001)
+                    let t = min(max((rel - cur.time) / span, 0), 1)
+                    frac = fracCur + Double(nxt.index - cur.index) / n * t
+                } else {
+                    frac = fracCur
+                }
+            }
+            return min(max(frac, 0), 1)
+        }
+
+        let dur: Double
+        if let d = line.attachments.timetag?.duration, d > 0 {
+            dur = d
+        } else if let next, next.position > line.position {
+            dur = next.position - line.position
+        } else {
+            dur = max(2.0, songDuration - line.position)
+        }
+        return min(max(rel / dur, 0), 1)
+    }
+
     /// 菜单栏 / 合并标签用：当前行文本（已转换，截断到 maxLength）
     @MainActor
     static func currentLineText(maxLength: Int = 18) -> String? {
@@ -382,13 +416,22 @@ struct LyricsListView: View {
         let isCurrent = idx == currentLineID
         let dist = isCurrent ? 0 : abs(idx - currentLineID)
         let tr = line.attachments.translation() ?? ""
+        let next: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
         return VStack(spacing: 2) {
-            Text(LyricsDisplay.convert(line.content))
-                .font(.system(size: isCurrent ? 21 : (dist <= 1 ? 17 : 15),
-                              weight: isCurrent ? .semibold : .regular))
-                .foregroundStyle(isCurrent
-                                 ? Color(red: 0.78, green: 0.89, blue: 0.48)
-                                 : Color.white.opacity(dimFor(dist)))
+            if isCurrent {
+                // 当前行：跟着进度逐字填充 + 发光（同原版）
+                TimelineView(.animation(minimumInterval: 0.1)) { timeline in
+                    let elapsed = LyricsDisplay.elapsed(now: timeline.date, musicManager: musicManager)
+                        + Double(offsetMs) / 1000.0
+                    let p = LyricsDisplay.progress(line, elapsed: elapsed, next: next,
+                                                   songDuration: musicManager.songDuration)
+                    karaokeText(LyricsDisplay.convert(line.content), progress: p)
+                }
+            } else {
+                Text(LyricsDisplay.convert(line.content))
+                    .font(.system(size: dist <= 1 ? 17 : 15, weight: .regular))
+                    .foregroundStyle(Color.white.opacity(dimFor(dist)))
+            }
             if !tr.isEmpty {
                 Text(LyricsDisplay.convert(tr))
                     .font(.system(size: 11))
@@ -403,6 +446,30 @@ struct LyricsListView: View {
             let target = max(0, line.position - Double(offsetMs) / 1000.0)
             musicManager.seek(to: target)
         }
+    }
+
+    /// 当前行的卡拉OK填充：未唱部分淡色，已唱部分高亮 + 发光（mask 一起裁光晕）
+    private func karaokeText(_ text: String, progress: Double) -> some View {
+        let lime = Color(red: 0.78, green: 0.89, blue: 0.48)
+        return ZStack(alignment: .leading) {
+            Text(text).foregroundStyle(lime.opacity(0.35))
+            Text(text)
+                .foregroundStyle(lime)
+                .shadow(color: lime.opacity(0.85), radius: 7)
+                .shadow(color: lime.opacity(0.45), radius: 18)
+                .mask(alignment: .leading) {
+                    GeometryReader { g in
+                        HStack(spacing: 0) {
+                            Rectangle().frame(width: max(0, g.size.width * progress))
+                            Spacer(minLength: 0)
+                        }
+                        .padding(-18)
+                    }
+                }
+        }
+        .font(.system(size: 21, weight: .semibold))
+        .lineLimit(1)
+        .fixedSize()
     }
 
     private func dimFor(_ dist: Int) -> Double {

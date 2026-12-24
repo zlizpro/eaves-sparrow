@@ -359,36 +359,7 @@ private struct DesktopLyricsHostView: View {
 
     /// 当前行进度 0…1：有逐字时间标签时逐字推进，否则整行线性填充（到下一行为止）
     private func lineProgress(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> Double {
-        let rel = elapsed - line.position
-        let n = Double(max(line.content.count, 1))
-        if let timetag = line.attachments.timetag, !timetag.tags.isEmpty {
-            let tags = timetag.tags.sorted { $0.time < $1.time }
-            if rel <= tags[0].time { return 0 }
-            var frac = Double(tags[0].index) / n
-            for i in 0..<tags.count where tags[i].time <= rel {
-                let cur = tags[i]
-                let fracCur = Double(cur.index) / n
-                if i + 1 < tags.count {
-                    let nxt = tags[i + 1]
-                    let span = max(nxt.time - cur.time, 0.001)
-                    let t = min(max((rel - cur.time) / span, 0), 1)
-                    frac = fracCur + Double(nxt.index - cur.index) / n * t
-                } else {
-                    frac = fracCur
-                }
-            }
-            return min(max(frac, 0), 1)
-        }
-
-        let dur: Double
-        if let d = line.attachments.timetag?.duration, d > 0 {
-            dur = d
-        } else if let next, next.position > line.position {
-            dur = next.position - line.position
-        } else {
-            dur = max(2.0, musicManager.songDuration - line.position)
-        }
-        return min(max(rel / dur, 0), 1)
+        LyricsDisplay.progress(line, elapsed: elapsed, next: next, songDuration: musicManager.songDuration)
     }
 
     private var progressColor: Color {
