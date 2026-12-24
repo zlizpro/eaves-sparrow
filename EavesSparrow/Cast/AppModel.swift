@@ -1176,6 +1176,21 @@ final class AppModel: ObservableObject {
 
     // MARK: - Live TV (live plugin)
 
+    /// 电视直播（live 插件）。开启后灵动岛才显示「电视直播」下拉与菜单栏入口。
+    func setLive(_ on: Bool) {
+        guard on != store.settings.liveEnabled else { return }
+        store.update { $0.liveEnabled = on }
+        settings = store.settings
+        Log.shared.info("Live TV → \(on)")
+        if on {
+            let live = LiveService.shared
+            live.loadChannels()
+            if live.channels.isEmpty && live.cliAvailable && !live.updating {
+                live.runUpdate()
+            }
+        }
+    }
+
     func setLiveAutoUpdate(_ on: Bool) {
         guard on != store.settings.liveAutoUpdate else { return }
         store.update { $0.liveAutoUpdate = on }

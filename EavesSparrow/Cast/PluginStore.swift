@@ -116,7 +116,7 @@ final class PluginStore {
         case .libmpv: return fm.fileExists(atPath: libmpvDylibURL.path)
         case .castReceiver: return fm.isExecutableFile(atPath: castReceiverBinaryURL.path)
         case .lvguoCore: return fm.fileExists(atPath: lvguoCoreDylibURL.path)
-        case .live: return fm.isExecutableFile(atPath: liveBinaryURL.path)
+        case .live: return fm.isExecutableFile(atPath: liveBinaryURL.path) && fm.fileExists(atPath: dir(for: .live).appendingPathComponent("manifest.json").path)
         }
     }
 
@@ -388,6 +388,7 @@ final class PluginInstaller: ObservableObject {
             if AppModel.shared.settings.guoduoEnabled { AppModel.shared.setGuoduo(false) }
         case .live:
             LiveService.shared.pluginUninstalled()
+            if AppModel.shared.settings.liveEnabled { AppModel.shared.setLive(false) }
         }
         refresh()
         states[kind] = .idle

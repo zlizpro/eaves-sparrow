@@ -22,6 +22,9 @@ final class DesktopLyricsWindowController: NSObject {
     private var window: NSWindow?
     private var cancellables = Set<AnyCancellable>()
     private var followCancellable: AnyCancellable?
+    private var castCancellable: AnyCancellable?
+    /// 投屏 / 电视直播播放中：桌面逐行歌词不与媒体同步出现（暂停显示，结束后恢复）
+    private var castActive = false
 
     private override init() {
         super.init()
@@ -46,11 +49,24 @@ final class DesktopLyricsWindowController: NSObject {
         }.store(in: &cancellables)
         updateFollowPlayer(enabled: Defaults[.lyricsFollowPlayer])
 
+        // 投屏 / 直播播放时（AppModel.nowPlaying 非空）强制隐藏歌词窗
+        castCancellable = AppModel.shared.$nowPlaying
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] np in
+                let active = np != nil
+                guard let self else { return }
+                Task { @MainActor in
+                    guard self.castActive != active else { return }
+                    self.castActive = active
+                    self.syncVisibility(enabled: Defaults[.lyricsDesktopEnabled])
+                }
+            }
+
         syncVisibility(enabled: Defaults[.lyricsDesktopEnabled])
     }
 
     private func syncVisibility(enabled: Bool) {
-        if enabled {
+        if enabled && !castActive {
             let w = ensureWindow()
             if !w.isVisible { w.orderFrontRegardless() }
             #if DEBUG

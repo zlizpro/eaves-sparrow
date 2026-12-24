@@ -294,7 +294,7 @@ struct CastPanelView: View {
                     }
                 )
             }
-            if installer.installed[.live] != nil {
+            if installer.installed[.live] != nil && model.settings.liveEnabled {
                 settingRow(L.t("电视直播", "Live TV")) { liveChannelMenu }
             }
         }

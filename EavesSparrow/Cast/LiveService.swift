@@ -181,7 +181,8 @@ final class LiveService: ObservableObject {
     func autoUpdateIfNeeded() {
         guard !autoUpdateTried else { return }
         autoUpdateTried = true
-        guard cliAvailable, AppModel.shared.settings.liveAutoUpdate else { return }
+        guard cliAvailable, AppModel.shared.settings.liveEnabled,
+              AppModel.shared.settings.liveAutoUpdate else { return }
         let stale: Bool
         if let d = updatedAt {
             stale = Date().timeIntervalSince(d) > 24 * 3600

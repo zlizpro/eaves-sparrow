@@ -94,6 +94,17 @@ struct CastSettings: View {
                         }
                     }
                 }
+                Toggle(isOn: Binding(
+                    get: { model.settings.liveEnabled },
+                    set: { on in
+                        if on && !PluginStore.shared.isInstalled(.live) {
+                            startInstall(.live)
+                        } else {
+                            model.setLive(on)
+                        }
+                    })) {
+                    Text(L.t("电视直播（Live TV）", "Live TV"))
+                }
                 pluginRow(.live, sizeText: L.t("约 0.3 MB", "~0.3 MB"),
                           openLabel: L.t("直播管理", "Manage"),
                           openAction: { LiveWindowController.shared.show() })
@@ -374,7 +385,7 @@ struct CastSettings: View {
             case .lvguoCore:
                 model.setGuoduo(true)
             case .live:
-                LiveWindowController.shared.show()
+                model.setLive(true)
             }
         }
     }
