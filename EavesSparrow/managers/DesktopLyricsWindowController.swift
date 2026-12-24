@@ -13,6 +13,7 @@ import Defaults
 import Foundation
 import LyricsCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 final class DesktopLyricsWindowController: NSObject {
@@ -33,6 +34,10 @@ final class DesktopLyricsWindowController: NSObject {
 
         Defaults.publisher(.lyricsDesktopHideInScreenShot).sink { [weak self] change in
             Task { @MainActor in self?.applySharingType(hide: change.newValue) }
+        }.store(in: &cancellables)
+
+        Defaults.publisher(.lyricsDesktopClickThrough).sink { [weak self] change in
+            Task { @MainActor in self?.window?.ignoresMouseEvents = change.newValue }
         }.store(in: &cancellables)
 
         syncVisibility(enabled: Defaults[.lyricsDesktopEnabled])
@@ -76,6 +81,7 @@ final class DesktopLyricsWindowController: NSObject {
         w.isReleasedWhenClosed = false
         w.acceptsMouseMovedEvents = true
         applySharingType(hide: Defaults[.lyricsDesktopHideInScreenShot])
+        w.ignoresMouseEvents = Defaults[.lyricsDesktopClickThrough]
         window = w
         placeWindow(w)
 
@@ -127,7 +133,9 @@ private struct DesktopLyricsHostView: View {
     @Default(.lyricsDesktopColorHex) private var colorHex: String
     @Default(.lyricsDesktopOutline) private var outline: Bool
     @Default(.lyricsDesktopOpacity) private var opacity: Double
-    @Default(.lyricsDesktopBackground) private var showBackground: Bool
+    @Default(.lyricsDesktopBackground) private var showBackground
+    @Default(.lyricsDesktopHideOnPause) private var hideOnPause
+    @Default(.lyricsDesktopClickThrough) private var clickThrough
     @State private var hovering = false
 
     private var size: CGFloat { CGFloat(fontSize) }
@@ -159,6 +167,7 @@ private struct DesktopLyricsHostView: View {
         }
         .opacity(opacity)
         .opacity(mouseHide && hovering ? 0 : 1)
+        .opacity(hideOnPause && !musicManager.isPlaying ? 0 : 1)
         .animation(.easeInOut(duration: 0.15), value: hovering)
         .onHover { hovering = $0 }
         .contextMenu {
@@ -170,12 +179,28 @@ private struct DesktopLyricsHostView: View {
             Divider()
             Button("写入音乐文件（当前曲目）") { LyricsExporter.actionEmbedIntoMusicFile() }
                 .disabled(!hasLyrics)
+            Divider()
+            Button("歌词列表…") { LyricsListWindowController.shared.show() }
+            Button("标记为错误的歌词") { lyricsManager.markCurrentWrong() }
+                .disabled(!hasLyrics)
+            Button(clickThrough ? "解锁桌面歌词（取消点击穿透）" : "锁定桌面歌词（点击穿透）") {
+                Defaults[.lyricsDesktopClickThrough].toggle()
+            }
+        }
+        .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
+            guard let provider = providers.first else { return false }
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url else { return }
+                Task { @MainActor in _ = LyricsManager.shared.importLRC(from: url) }
+            }
+            return true
         }
     }
 
     @ViewBuilder
     private func content(elapsed: Double) -> some View {
-        if let lines = lyricsManager.lyrics?.lines, !lines.isEmpty {
+        let lines = lyricsManager.lyrics.map { LyricsDisplay.filteredLines($0) } ?? []
+        if !lines.isEmpty {
             let idx = currentIndex(lines, elapsed: elapsed)
             let line = lines[idx]
             let next: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
@@ -183,13 +208,13 @@ private struct DesktopLyricsHostView: View {
                 karaokeLine(line, elapsed: elapsed, next: next)
                 if showTranslation, let tr = line.attachments.translation(),
                    !tr.trimmingCharacters(in: .whitespaces).isEmpty {
-                    outlined(Text(tr)
+                    outlined(Text(LyricsDisplay.convert(tr))
                         .font(font(size * 0.55))
                         .foregroundStyle(mainColor.opacity(0.78))
                         .lineLimit(1))
                 }
                 if showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
-                    outlined(Text(next.content)
+                    outlined(Text(LyricsDisplay.convert(next.content))
                         .font(font(size * 0.62))
                         .foregroundStyle(mainColor.opacity(0.55))
                         .lineLimit(1))
@@ -207,9 +232,9 @@ private struct DesktopLyricsHostView: View {
         let progress = lineProgress(line, elapsed: elapsed, next: next)
         outlined(
             ZStack(alignment: .leading) {
-                Text(line.content)
+                Text(LyricsDisplay.convert(line.content))
                     .foregroundStyle(mainColor.opacity(0.4))
-                Text(line.content)
+                Text(LyricsDisplay.convert(line.content))
                     .foregroundStyle(progressColor)
                     .mask(alignment: .leading) {
                         GeometryReader { g in

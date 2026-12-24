@@ -22,6 +22,8 @@ struct DynamicNotchApp: App {
     @Default(.lyricsAutoSaveToLocalFolder) var lyricsAutoSaveToLocalFolder
     @Default(.lyricsAutoSaveBesideTrack) var lyricsAutoSaveBesideTrack
     @Default(.lyricsAutoEmbedTag) var lyricsAutoEmbedTag
+    @Default(.lyricsMenuBarEnabled) var lyricsMenuBarEnabled
+    @Default(.lyricsDesktopClickThrough) var lyricsDesktopClickThrough
     @Environment(\.openWindow) var openWindow
 
     let updaterController: SPUStandardUpdaterController
@@ -52,7 +54,7 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("EavesSparrow", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+        MenuBarExtra(isInserted: $showMenuBarIcon) {
             Button("Settings") {
                 DispatchQueue.main.async {
                     SettingsWindowController.shared.showWindow()
@@ -69,6 +71,15 @@ struct DynamicNotchApp: App {
                 Button("保存歌词为 .lrc…") { Task { @MainActor in LyricsExporter.actionSaveAs() } }
                 Button("保存到本地歌词文件夹") { Task { @MainActor in LyricsExporter.actionSaveToLocalFolder() } }
                 Button("写入音乐文件（当前曲目）") { Task { @MainActor in LyricsExporter.actionEmbedIntoMusicFile() } }
+                Divider()
+                Button("歌词列表…") { LyricsListWindowController.shared.show() }
+                Button("歌词偏移 +100 ms") { LyricsDisplay.adjustOffset(by: 100) }
+                Button("歌词偏移 −100 ms") { LyricsDisplay.adjustOffset(by: -100) }
+                Button("重置歌词偏移") { Defaults[.lyricsOffsetMs] = 0 }
+                Button("标记为错误的歌词") { LyricsManager.shared.markCurrentWrong() }
+                Divider()
+                Toggle("菜单栏歌词", isOn: $lyricsMenuBarEnabled)
+                Toggle("锁定桌面歌词（点击穿透）", isOn: $lyricsDesktopClickThrough)
             }
             Toggle("Cast receiver", isOn: Binding(
                 get: { AppModel.shared.isRunning },
@@ -81,6 +92,8 @@ struct DynamicNotchApp: App {
                 NSApplication.shared.terminate(self)
             }
             .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
+        } label: {
+            MenuBarIconLabel()
         }
     }
 }
@@ -106,6 +119,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
+    }
+
+    /// 歌词全局快捷键（名称见 ShortcutConstants；默认未绑，用户在 设置 → 快捷方式 里设）
+    @MainActor
+    private func registerLyricsShortcuts() {
+        KeyboardShortcuts.onKeyUp(for: .lyricsToggleDesktop) {
+            Task { @MainActor in Defaults[.lyricsDesktopEnabled].toggle() }
+        }
+        KeyboardShortcuts.onKeyUp(for: .lyricsOffsetIncrease) {
+            Task { @MainActor in LyricsDisplay.adjustOffset(by: 100) }
+        }
+        KeyboardShortcuts.onKeyUp(for: .lyricsOffsetDecrease) {
+            Task { @MainActor in LyricsDisplay.adjustOffset(by: -100) }
+        }
+        KeyboardShortcuts.onKeyUp(for: .lyricsSearch) {
+            Task { @MainActor in openLyricsSettings() }
+        }
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -495,6 +525,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         Task { @MainActor in
             DesktopLyricsWindowController.shared.start()
+            MenuBarLyricsController.shared.start()
+            registerLyricsShortcuts()
             ClipboardMonitor.shared.start()
             // self-test hooks: EAVESSPARROW_TODO_TEST="待办 明天 9:00" / EAVESSPARROW_NOTE_TEST="记事内容"
             if let t = ProcessInfo.processInfo.environment["EAVESSPARROW_TODO_TEST"], !t.isEmpty {

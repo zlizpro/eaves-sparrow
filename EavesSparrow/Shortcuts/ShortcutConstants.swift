@@ -18,4 +18,9 @@ extension KeyboardShortcuts.Name {
     static let quickNote = Self("quickNote", default: .init(.n, modifiers: [.command, .shift]))
     static let quickTodo = Self("quickTodo", default: .init(.t, modifiers: [.command, .shift]))
     static let clipboardHistory = Self("clipboardHistory", default: .init(.v, modifiers: [.command, .shift]))
+    // [eavesparrow] 歌词快捷键（默认不绑，用户在 设置 → 快捷方式 里设）
+    static let lyricsToggleDesktop = Self("lyricsToggleDesktop")
+    static let lyricsOffsetIncrease = Self("lyricsOffsetIncrease")
+    static let lyricsOffsetDecrease = Self("lyricsOffsetDecrease")
+    static let lyricsSearch = Self("lyricsSearch")
 }

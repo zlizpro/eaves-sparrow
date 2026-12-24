@@ -37,6 +37,9 @@ final class LyricsManager: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var generation = 0
     private var currentKey = ""
+    private var lastTitle = ""
+    private var lastArtist = ""
+    private var lastDuration: TimeInterval = 0
     private var cache: [String: Lyrics] = [:]
     private var cacheOrder: [String] = []
     private let cacheLimit = 100
@@ -65,6 +68,10 @@ final class LyricsManager: ObservableObject {
         let key = "\(t.lowercased())|\(a.lowercased())|\(Int(duration.rounded()))"
         if key == currentKey { return }
         currentKey = key
+        lastTitle = t
+        lastArtist = a
+        lastDuration = duration
+        let hasWrong = Self.hasWrongLyrics(key: key)
 
         // 内存缓存
         if let cached = cache[key] {
@@ -81,16 +88,18 @@ final class LyricsManager: ObservableObject {
         source = ""
         isLoading = true
 
-        // 本地 LRC 目录（优先）
-        if let local = Self.localLyrics(title: t) {
-            finish(local, source: "local", key: key)
-            return
-        }
+        // 本地 LRC 目录（优先）——该歌有被标错的来源时跳过本地/缓存，直接重搜在线
+        if !hasWrong {
+            if let local = Self.localLyrics(title: t) {
+                finish(local, source: "local", key: key)
+                return
+            }
 
-        // 磁盘缓存
-        if let disk = Self.diskCacheLyrics(key: key) {
-            finish(disk, source: "cache", key: key)
-            return
+            // 磁盘缓存
+            if let disk = Self.diskCacheLyrics(key: key) {
+                finish(disk, source: "cache", key: key)
+                return
+            }
         }
 
         // providers
@@ -108,6 +117,7 @@ final class LyricsManager: ObservableObject {
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] lrc in
                     guard let self, self.generation == gen else { return }
+                    guard !Self.isWrong(key: key, source: name) else { return }
                     candidates.append((lrc, name))
                 }
                 .store(in: &cancellables)
@@ -171,6 +181,54 @@ final class LyricsManager: ObservableObject {
             ? "manual|\(candidate.lyrics.idTags[.title] ?? "")|\(candidate.lyrics.idTags[.artist] ?? "")"
             : currentKey
         finish(candidate.lyrics, source: candidate.source, key: key)
+    }
+
+    // MARK: - 标记为错误的歌词 / 导入本地 LRC
+
+    nonisolated static func isWrong(key: String, source: String) -> Bool {
+        Defaults[.lyricsWrongLyricsKeys].contains("\(key)|\(source)")
+    }
+
+    nonisolated static func hasWrongLyrics(key: String) -> Bool {
+        let prefix = key + "|"
+        return Defaults[.lyricsWrongLyricsKeys].contains { $0.hasPrefix(prefix) }
+    }
+
+    /// 标记当前歌词为错误：记下 (歌|来源)，清缓存并强制重搜（跳过该来源）。
+    func markCurrentWrong() {
+        let key = currentKey
+        guard !key.isEmpty, !source.isEmpty else { return }
+        let sig = "\(key)|\(source)"
+        var list = Defaults[.lyricsWrongLyricsKeys]
+        if !list.contains(sig) {
+            list.append(sig)
+            Defaults[.lyricsWrongLyricsKeys] = list
+        }
+        cache.removeValue(forKey: key)
+        cacheOrder.removeAll { $0 == key }
+        try? FileManager.default.removeItem(at: Self.diskCacheURL(for: key))
+        let t = lastTitle, a = lastArtist, d = lastDuration
+        currentKey = ""
+        lyrics = nil
+        if !t.isEmpty { search(title: t, artist: a, duration: d) }
+    }
+
+    /// 导入外部 .lrc/.lrcx 文件并设为当前歌词（不写缓存）
+    @discardableResult
+    func importLRC(from url: URL) -> Bool {
+        let started = url.startAccessingSecurityScopedResource()
+        defer { if started { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return false }
+        let text = String(data: data, encoding: .utf8)
+            ?? String(data: data, encoding: .utf16)
+            ?? String(data: data, encoding: .init(rawValue: 0x80000632)) // GB18030
+        guard let text, let lrc = Lyrics(text) else { return false }
+        generation += 1
+        cancellables.removeAll()
+        lyrics = lrc
+        source = "file"
+        isLoading = false
+        return true
     }
 
     private static func sortedCandidates(_ list: [Candidate]) -> [Candidate] {
@@ -237,6 +295,7 @@ final class LyricsManager: ObservableObject {
     // MARK: - lrclib.net 兜底
 
     private func fetchLRCLIB(title: String, artist: String, duration: TimeInterval, gen: Int, key: String) {
+        guard !Self.isWrong(key: key, source: "lrclib") else { isLoading = false; return }
         Task { [weak self] in
             let lrc = await Self.lrclibLyrics(title: title, artist: artist, duration: duration)
             guard let self, self.generation == gen else { return }

@@ -14,6 +14,7 @@ import SwiftUI
 import SwiftUIIntrospect
 
 struct SettingsView: View {
+    static let switchTabNotification = Notification.Name("EavesSparrow.settings.switchTab")
     @State private var selectedTab = "General"
     @State private var accentColorUpdateTrigger = UUID()
 
@@ -182,6 +183,9 @@ struct SettingsView: View {
         .id(accentColorUpdateTrigger)
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AccentColorChanged"))) { _ in
             accentColorUpdateTrigger = UUID()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: SettingsView.switchTabNotification)) { note in
+            if let tab = note.object as? String { selectedTab = tab }
         }
     }
 }
@@ -830,6 +834,13 @@ struct LyricsSettings: View {
     @Default(.lyricsDesktopOutline) var outline
     @Default(.lyricsDesktopOpacity) var opacity
     @Default(.lyricsDesktopBackground) var showBackground
+    @Default(.lyricsDesktopHideOnPause) var hideOnPause
+    @Default(.lyricsDesktopClickThrough) var clickThrough
+    @Default(.lyricsMenuBarEnabled) var menuBarLyrics
+    @Default(.lyricsMenuBarMergeWithIcon) var menuBarMerge
+    @Default(.lyricsChineseConvert) var chineseConvert
+    @Default(.lyricsFilterEnabled) var filterEnabled
+    @Default(.lyricsFilterRules) var filterRules
     @State private var cacheCount = LyricsManager.diskCacheCount()
     @State private var manualTitle = ""
     @State private var manualArtist = ""
@@ -975,6 +986,12 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsDesktopHideInScreenShot) {
                     Text("Hide from screen recording")
                 }
+                Defaults.Toggle(key: .lyricsDesktopHideOnPause) {
+                    Text(L.t("暂停时隐藏", "Hide when paused"))
+                }
+                Defaults.Toggle(key: .lyricsDesktopClickThrough) {
+                    Text(L.t("锁定桌面歌词（点击穿透）", "Lock desktop lyrics (click-through)"))
+                }
                 Button("Reset position") {
                     DesktopLyricsWindowController.shared.resetPosition()
                 }
@@ -1021,6 +1038,48 @@ struct LyricsSettings: View {
                 }
             } header: {
                 Text("Lyrics cache")
+            }
+
+            Section {
+                Defaults.Toggle(key: .lyricsMenuBarEnabled) {
+                    Text(L.t("显示菜单栏歌词", "Show lyrics in menu bar"))
+                }
+                Defaults.Toggle(key: .lyricsMenuBarMergeWithIcon) {
+                    Text(L.t("合并到菜单栏图标", "Merge with menu bar icon"))
+                }
+                Button(L.t("歌词列表…", "Lyrics list…")) { LyricsListWindowController.shared.show() }
+                Button(L.t("标记当前歌词为错误", "Mark current lyrics as wrong")) {
+                    lyricsManager.markCurrentWrong()
+                }
+                .disabled(lyricsManager.lyrics == nil)
+            } header: {
+                Text(L.t("菜单栏与歌词列表", "Menu bar & list"))
+            } footer: {
+                Text(L.t("歌词列表：当前行高亮、双击某行跳转到该时间；菜单栏歌词可单独显示或合并进菜单栏图标。",
+                         "Lyrics list: current line highlighted, double-click a line to seek. Menu bar lyrics can sit on its own or merge into the menu bar icon."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Picker(L.t("中文转换", "Chinese conversion"), selection: $chineseConvert) {
+                    Text(L.t("不转换", "Off")).tag("none")
+                    Text(L.t("转为简体", "Simplified")).tag("simplified")
+                    Text(L.t("转为正体", "Traditional")).tag("traditional")
+                }
+                Defaults.Toggle(key: .lyricsFilterEnabled) {
+                    Text(L.t("启用歌词行过滤", "Filter lyric lines"))
+                }
+                if filterEnabled {
+                    TextField(L.t("每行一条规则；/ 开头为正则", "One rule per line; start with / for regex"),
+                              text: $filterRules, axis: .vertical)
+                        .lineLimit(2...5)
+                        .font(.system(size: 12, design: .monospaced))
+                }
+            } header: {
+                Text(L.t("文字处理", "Text processing"))
+            } footer: {
+                Text(L.t("匹配规则的歌词行会被隐藏（不删原文）。", "Lines matching a rule are hidden (original kept)."))
+                    .foregroundStyle(.secondary)
             }
         }
         .accentColor(.effectiveAccent)
@@ -1888,6 +1947,18 @@ struct Shortcuts: View {
                 Text("Quick capture")
             } footer: {
                 Text("Quick note and New to-do open a small floating window (Return saves, Esc cancels). Clipboard history jumps to the clipboard tab in the notch.")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
+            }
+            Section {
+                KeyboardShortcuts.Recorder(L.t("显示/隐藏桌面歌词:", "Show/hide desktop lyrics:"), name: .lyricsToggleDesktop)
+                KeyboardShortcuts.Recorder(L.t("歌词偏移 +100 ms:", "Lyrics offset +100 ms:"), name: .lyricsOffsetIncrease)
+                KeyboardShortcuts.Recorder(L.t("歌词偏移 −100 ms:", "Lyrics offset −100 ms:"), name: .lyricsOffsetDecrease)
+                KeyboardShortcuts.Recorder(L.t("搜索歌词:", "Search lyrics:"), name: .lyricsSearch)
+            } header: {
+                Text(L.t("歌词", "Lyrics"))
+            } footer: {
+                Text(L.t("「搜索歌词」会打开 设置 → 歌词 页（手动搜索区）。", "Search lyrics opens Settings → Lyrics (manual search)."))
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }

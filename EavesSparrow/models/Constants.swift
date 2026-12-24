@@ -175,6 +175,16 @@ extension Defaults.Keys {
     static let lyricsDesktopOutline = Key<Bool>("lyricsDesktopOutline", default: false)
     static let lyricsDesktopOpacity = Key<Double>("lyricsDesktopOpacity", default: 1.0)
     static let lyricsDesktopBackground = Key<Bool>("lyricsDesktopBackground", default: true)
+
+    // [eavesparrow] 歌词 P1 增补：菜单栏歌词 / 暂停隐藏 / 点击穿透 / 繁简 / 行过滤 / 错词
+    static let lyricsMenuBarEnabled = Key<Bool>("lyricsMenuBarEnabled", default: false)
+    static let lyricsMenuBarMergeWithIcon = Key<Bool>("lyricsMenuBarMergeWithIcon", default: false)
+    static let lyricsDesktopHideOnPause = Key<Bool>("lyricsDesktopHideOnPause", default: false)
+    static let lyricsDesktopClickThrough = Key<Bool>("lyricsDesktopClickThrough", default: false)
+    static let lyricsChineseConvert = Key<String>("lyricsChineseConvert", default: "none")
+    static let lyricsFilterEnabled = Key<Bool>("lyricsFilterEnabled", default: false)
+    static let lyricsFilterRules = Key<String>("lyricsFilterRules", default: "")
+    static let lyricsWrongLyricsKeys = Key<[String]>("lyricsWrongLyricsKeys", default: [])
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout
