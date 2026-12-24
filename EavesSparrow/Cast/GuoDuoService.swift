@@ -84,6 +84,8 @@ actor GuoDuoService {
     private var episodes: [Episode] = []
     private var currentIdx = -1
     private var episodeEnded = false
+    private var progressTask: Task<Void, Never>?
+    private var lastReportedPos = -1
     private var version = 0
     private var mediaURL = ""
     private var lastError = ""
@@ -117,6 +119,14 @@ actor GuoDuoService {
             guard let self else { return }
             Task { await self.handleMediaEOF() }
         }
+        progressTask?.cancel()
+        progressTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                guard let self else { return }
+                await self.reportProgress()
+            }
+        }
         let txt: [String: Data] = [
             "id": Data(tvID.utf8),
             "api": Data("1".utf8),
@@ -127,6 +137,8 @@ actor GuoDuoService {
     }
 
     func stop() async {
+        progressTask?.cancel()
+        progressTask = nil
         advertiser.stop()
         await dlna.setMediaEOFHandler(nil)
         core.shutdown()
@@ -265,6 +277,27 @@ actor GuoDuoService {
             let d = (g["definition"] as? String ?? "").lowercased()
             return ["id": d, "label": d.uppercased()]
         }
+    }
+
+    // MARK: - watch history / progress (手机端「继续观看」依赖它)
+
+    /// 把播放进度上报给 lvguo-core（`progress.report`：写本地历史 + 已登录时同步红果云端）。
+    /// 同源 Android TV 端也是每 ~10s 调一次；手机端「继续观看」读的正是这份历史。
+    private func reportProgress(force: Bool = false) async {
+        guard !seriesID.isEmpty, currentIdx >= 0, currentIdx < episodes.count, !currentVid.isEmpty else { return }
+        let st = await dlna.nvaStatus()
+        guard st.transport == .playing || st.transport == .pausedPlayback else { return }
+        let posMs = max(0, Int((st.position * 1000).rounded()))
+        if !force && abs(posMs - lastReportedPos) < 4500 { return }
+        lastReportedPos = posMs
+        let params: [String: Any] = [
+            "seriesId": seriesID, "vid": currentVid, "index": currentIdx,
+            "positionMs": posMs, "title": seriesTitle, "cover": seriesCover,
+            "episodeCount": episodes.count,
+        ]
+        let res = core.call("progress.report", params)
+        let localOnly = (res["localOnly"] as? Bool) ?? false
+        Log.shared.info("GuoDuo progress.report ep=\(currentIdx) pos=\(posMs)ms localOnly=\(localOnly)")
     }
 
     // MARK: - play / control
@@ -438,6 +471,7 @@ actor GuoDuoService {
         await dlna.nvaPlay(url: url, title: title, startSeconds: start, speed: speed, subtitleVisible: false)
         if speed != 1.0 { await dlna.nvaSetSpeed(speed) }
         Log.shared.info("GuoDuo play 第\(ep.number)集 vid=\(ep.vid) q=\(quality) url=\(url.prefix(90))")
+        Task { await self.reportProgress(force: true) }
         let sid = seriesID, vid = ep.vid, w = videoWidth, h = videoHeight
         Task { await self.attachDanmaku(seriesID: sid, vid: vid, width: w, height: h) }
         return true
@@ -452,6 +486,7 @@ actor GuoDuoService {
             return json(["error": "已切换剧集，请重新同步"], status: 409)
         }
         let st = await dlna.nvaStatus()
+        if action == "stop" { await reportProgress(force: true) }
         switch action {
         case "play":
             _ = await dlna.handle(service: "AVTransport", action: "Play", params: [:])
@@ -497,6 +532,9 @@ actor GuoDuoService {
             if let e = body["enabled"] as? Bool { autoplay = e }
         default:
             break   // menu / home / back / boost / episodes / comments: accepted as no-op
+        }
+        if ["pause", "toggle", "seek", "forward", "rewind", "next", "previous"].contains(action) {
+            Task { await self.reportProgress(force: true) }
         }
         var out: [String: Any] = ["ok": true]
         out["status"] = await statusBody()
