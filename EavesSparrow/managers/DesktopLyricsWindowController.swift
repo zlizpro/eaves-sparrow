@@ -267,21 +267,23 @@ private struct DesktopLyricsHostView: View {
     @ViewBuilder
     private func karaokeLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
         let progress = lineProgress(line, elapsed: elapsed, next: next)
-        outlined(
-            ZStack(alignment: .leading) {
-                Text(LyricsDisplay.convert(line.content))
-                    .foregroundStyle(mainColor.opacity(0.4))
-                Text(LyricsDisplay.convert(line.content))
-                    .foregroundStyle(progressColor)
-                    .mask(alignment: .leading) {
-                        GeometryReader { g in
-                            Rectangle()
-                                .frame(width: g.size.width * progress, height: g.size.height, alignment: .leading)
+        let text = LyricsDisplay.convert(line.content)
+        let halo = max(10, size * 0.9)
+        ZStack(alignment: .leading) {
+            outlined(Text(text)
+                .foregroundStyle(mainColor.opacity(0.4)))
+            // 已唱部分：发光 + 描边，跟着进度逐字露出（mask 连同光晕一起裁）
+            glowing(outlined(Text(text).foregroundStyle(progressColor)), glow: progressColor)
+                .mask(alignment: .leading) {
+                    GeometryReader { g in
+                        HStack(spacing: 0) {
+                            Rectangle().frame(width: max(0, g.size.width * progress))
+                            Spacer(minLength: 0)
                         }
+                        .padding(-halo)
                     }
-            },
-            glow: progressColor
-        )
+                }
+        }
         .font(font(size, bold: true))
         .lineLimit(1)
     }
@@ -293,21 +295,21 @@ private struct DesktopLyricsHostView: View {
         let col = chars.map(String.init).joined(separator: "\n")
         let progress = lineProgress(line, elapsed: elapsed, next: nil)
         let vsize = max(10, min(size, 132 / CGFloat(max(chars.count, 1))))
-        outlined(
-            ZStack(alignment: .top) {
-                Text(col)
-                    .foregroundStyle(mainColor.opacity(0.4))
-                Text(col)
-                    .foregroundStyle(progressColor)
-                    .mask(alignment: .top) {
-                        GeometryReader { g in
-                            Rectangle()
-                                .frame(height: g.size.height * progress, alignment: .top)
+        let halo = max(10, size * 0.9)
+        ZStack(alignment: .top) {
+            outlined(Text(col)
+                .foregroundStyle(mainColor.opacity(0.4)))
+            glowing(outlined(Text(col).foregroundStyle(progressColor)), glow: progressColor)
+                .mask(alignment: .top) {
+                    GeometryReader { g in
+                        VStack(spacing: 0) {
+                            Rectangle().frame(height: max(0, g.size.height * progress))
+                            Spacer(minLength: 0)
                         }
+                        .padding(-halo)
                     }
-            },
-            glow: progressColor
-        )
+                }
+        }
         .font(font(vsize, bold: true))
         .multilineTextAlignment(.center)
         .lineLimit(chars.count)
@@ -330,27 +332,26 @@ private struct DesktopLyricsHostView: View {
     private var mainColor: Color { Color(hexString: colorHex) ?? .white }
 
     @ViewBuilder
-    private func outlined<V: View>(_ view: V, glow: Color? = nil) -> some View {
+    private func outlined<V: View>(_ view: V) -> some View {
         if outline {
             let sc = Color(hexString: shadowColorHex) ?? .black
-            glowing(view
+            view
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: 1, y: 1)
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: 1)
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: 1, y: -1)
-                .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: -1), glow: glow)
+                .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: -1)
         } else {
-            glowing(view, glow: glow)
+            view
         }
     }
 
     /// 文字发光（两圈同色 shadow：近处亮、远处柔和）
     @ViewBuilder
-    private func glowing<V: View>(_ view: V, glow: Color?) -> some View {
+    private func glowing<V: View>(_ view: V, glow: Color) -> some View {
         if glowEnabled {
-            let gc = glow ?? mainColor
             view
-                .shadow(color: gc.opacity(0.85), radius: max(3, size * 0.35))
-                .shadow(color: gc.opacity(0.45), radius: max(8, size * 0.9))
+                .shadow(color: glow.opacity(0.85), radius: max(3, size * 0.35))
+                .shadow(color: glow.opacity(0.45), radius: max(8, size * 0.9))
         } else {
             view
         }
