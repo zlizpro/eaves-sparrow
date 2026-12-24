@@ -235,6 +235,10 @@ struct MessAutoSettingsView: View {
     private func runTest() {
         let code = CodeParser.extract(from: testInput, keywords: keywords, regex: regex)
         testResult = code.map { "→ \($0)" } ?? L.t("未提取到验证码", "No code extracted")
+        // 提出来就直接弹一次悬浮窗预览（开了「悬浮窗」开关时）
+        if let code, floatingWindow {
+            FloatingCodePanelController.shared.show(code: code, source: L.t("测试", "Test"), autoEnter: false)
+        }
     }
 
     private static func relativeText(_ date: Date) -> String {
