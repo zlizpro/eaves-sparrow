@@ -19,6 +19,8 @@ final class AppModel: ObservableObject {
     @Published var playerKind: PlayerKind
     @Published var liveChannels: [LiveChannel] = []
     @Published var castPort: UInt16 = 0
+    /// GuoDuo (果多) account nickname when signed in via QR; empty when logged out.
+    @Published var guoduoAccountName = ""
     @Published var localSendRunning = false
     @Published var localSendPort: UInt16 = 0
     @Published var messages: [ReceivedMessage] = []
@@ -552,6 +554,7 @@ final class AppModel: ObservableObject {
         if let g = guoduoSvc {
             let port = http.port
             Task { await g.start(httpPort: port) }
+            refreshGuoduoAccount()
         }
         isRunning = true
 
@@ -978,6 +981,35 @@ final class AppModel: ObservableObject {
         settings = store.settings
         Log.shared.info("GuoDuo protocol → \(on)")
         if isRunning { stop(); start() }
+        if !on { guoduoAccountName = "" }
+    }
+
+    // MARK: - GuoDuo account (QR sign-in from the 果多 phone app)
+
+    func refreshGuoduoAccount() {
+        Task { [weak self] in
+            guard let self, let svc = self.guoduoSvc else { await MainActor.run { self?.guoduoAccountName = "" }; return }
+            let info = await svc.accountInfo()
+            await MainActor.run {
+                self.guoduoAccountName = info.loggedIn ? (info.name.isEmpty ? L.t("已登录", "Signed in") : info.name) : ""
+            }
+        }
+    }
+
+    func guoduoLoginQRStart() async -> GuoDuoService.LoginQR? {
+        await guoduoSvc?.loginQRStart()
+    }
+
+    func guoduoLoginQRPoll(token: String) async -> (state: String, accountId: String) {
+        if let svc = guoduoSvc {
+            return await svc.loginQRPoll(token: token)
+        }
+        return ("canceled", "")
+    }
+
+    func guoduoLogout() async {
+        await guoduoSvc?.logoutAccount()
+        await MainActor.run { self.guoduoAccountName = "" }
     }
 
     // MARK: - settings mutations

@@ -326,6 +326,11 @@ actor DLNACore {
     /// playing item is still the one it handed over).
     func playbackURI() -> String { state.currentURI }
 
+    /// Attach an external subtitle file (e.g. GuoDuo danmaku rendered as ASS) to the current playback.
+    func setDanmakuSubtitle(_ path: String) {
+        engine?.setSubtitleFile(path)
+    }
+
     private var subVisible = true
     private var onTransportEvent: (@Sendable (String) -> Void)?
     private var onProgressEvent: (@Sendable (Double, Double) -> Void)?

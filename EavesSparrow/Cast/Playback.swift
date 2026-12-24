@@ -13,6 +13,14 @@ protocol PlaybackEngine: AnyObject {
     func seek(to target: String)
     func setVolume(_ v: Int)
     func setMute(_ m: Bool)
+    // Declared as requirements so concrete engines get dynamic dispatch through
+    // `PlaybackEngine` existentials (methods only in an extension are dispatched statically
+    // to the no-op default — that silently swallowed sub-add for danmaku subtitles).
+    func setSpeed(_ speed: Double)
+    func setSubtitleFile(_ path: String)
+    func setSubtitleVisibility(_ visible: Bool)
+    func showText(_ text: String, durationMs: Int)
+    func setTitle(_ title: String)
 }
 
 /// Optional engine capabilities (NVA / danmaku); engines that cannot support them keep the no-op.

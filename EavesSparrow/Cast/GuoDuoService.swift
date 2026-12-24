@@ -3,9 +3,11 @@
 //  eavesparrow
 //
 //  GuoDuo TV 协议接收端（果多）：在局域网广播 Bonjour `_guoduo._tcp`，并在现有投屏 HTTP
-//  端口上提供 GuoDuo TV 的手机遥控接口（/api/pair/info、/api/pair/bind、/api/status、
-//  /api/play、/api/control、/api/remote/*、/api/detail）。果多手机版就能把檐雀当成自己的
-//  「果多电视」：发现、绑定、投到电视（同集同秒接着播）、手机当遥控器。
+//  端口上提供 GuoDuo TV 的手机遥控接口（/api/pair/* /api/status /api/play /api/control
+//  /api/remote/* /api/detail /api/home /api/browse /api/search /api/hot /api/suggest
+//  /api/seasons /api/remote/volume /api/remote/state /api/profile）。
+//  果多手机版就能把檐雀当成自己的「果多电视」：发现、绑定、投到电视、手机当遥控器、
+//  网页遥控选剧/搜索、清晰度/倍速切换、弹幕、扫码登录红果账号。
 //  取流靠 lvguo-core（LvguoCore.swift），播放/控制复用 DLNACore 的引擎。
 //
 
@@ -51,7 +53,9 @@ actor GuoDuoService {
     static func claims(_ path: String) -> Bool {
         switch path {
         case "/api/pair/info", "/api/pair/bind", "/api/status", "/api/play",
-             "/api/control", "/api/remote/key", "/api/detail":
+             "/api/control", "/api/remote/key", "/api/remote/volume", "/api/remote/state",
+             "/api/detail", "/api/home", "/api/browse", "/api/search", "/api/hot",
+             "/api/suggest", "/api/seasons", "/api/profile":
             return true
         default:
             return false
@@ -82,7 +86,14 @@ actor GuoDuoService {
     private var version = 0
     private var mediaURL = ""
     private var lastError = ""
-    private let quality = "1080p"
+    private var quality = "1080p"
+    private var gears: [[String: Any]] = []
+    private var speed: Double = 1.0
+    private var speedLocked = true
+    private var autoplay = true
+    private var currentVid = ""
+    private var videoWidth = 1080
+    private var videoHeight = 1920
 
     init(tvID: String, tvName: String, dlna: DLNACore) {
         self.tvID = tvID
@@ -138,8 +149,24 @@ actor GuoDuoService {
             return await control(req)
         case "/api/remote/key":
             return await remoteKey(req)
+        case "/api/remote/volume":
+            return json(await volumeState())
+        case "/api/remote/state":
+            return json(["on": true, "needPassword": false, "authorized": true, "rest": false])
         case "/api/detail":
             return detail(req)
+        case "/api/home", "/api/browse":
+            return home(req)
+        case "/api/search":
+            return search(req)
+        case "/api/hot":
+            return hot(req)
+        case "/api/suggest":
+            return suggest(req)
+        case "/api/seasons":
+            return seasons(req)
+        case "/api/profile":
+            return profile(req)
         default:
             return json(["error": "not found"], status: 404)
         }
@@ -184,21 +211,36 @@ actor GuoDuoService {
         let posMs = ours ? Int((st.position * 1000).rounded()) : 0
         let loading = ours && !ended && durMs <= 0 && lastError.isEmpty
         let epNumber = (currentIdx >= 0 && currentIdx < episodes.count) ? episodes[currentIdx].number : 0
-        var obj: [String: Any] = [
+        let obj: [String: Any] = [
             "id": ours ? seriesID : "",
             "title": ours ? seriesTitle : "",
             "cover": ours ? seriesCover : "",
             "episode": epNumber,
             "position": posMs,
             "duration": durMs,
+            "buffered": 0,
             "paused": paused,
             "playing": playing,
             "loading": loading,
             "ended": ended,
+            "speed": st.speed > 0 ? st.speed : speed,
+            "quality": quality.uppercased(),
+            "qualityKey": quality,
+            "qualities": qualityList(),
+            "speedLocked": speedLocked,
+            "autoplay": autoplay,
             "version": version,
+            "error": lastError,
+            "errorMessage": lastError,
         ]
-        if !lastError.isEmpty { obj["error"] = lastError }
         return obj
+    }
+
+    private func qualityList() -> [[String: Any]] {
+        gears.map { g in
+            let d = (g["definition"] as? String ?? "").lowercased()
+            return ["id": d, "label": d.uppercased()]
+        }
     }
 
     // MARK: - play / control
@@ -313,6 +355,15 @@ actor GuoDuoService {
         var index = body["index"] as? Int ?? 0
         if index < 0 { index = 0 }
         let cover = body["cover"] as? String ?? ""
+        let resume = body["resume"] as? Bool ?? false
+        if resume && id == seriesID && !mediaURL.isEmpty {
+            // 续播：同一部剧已经在电视上（或刚看过）→ 不切集，直接继续
+            let st = await dlna.nvaStatus()
+            if st.transport == .pausedPlayback || st.transport == .playing {
+                _ = await dlna.handle(service: "AVTransport", action: "Play", params: [:])
+                return json(["ok": true])
+            }
+        }
         if id != seriesID || episodes.isEmpty {
             seriesID = id
             seriesTitle = ""
@@ -350,12 +401,20 @@ actor GuoDuoService {
             return false
         }
         lastError = ""
+        if let gs = data["gears"] as? [[String: Any]], !gs.isEmpty { gears = gs }
+        if let def = data["definition"] as? String, !def.isEmpty { quality = def.lowercased() }
+        if let w = data["width"] as? Int, w > 0 { videoWidth = w }
+        if let h = data["height"] as? Int, h > 0 { videoHeight = h }
+        currentVid = ep.vid
         currentIdx = idx
         mediaURL = url
         version += 1
         let title = seriesTitle.isEmpty ? tvName : "\(seriesTitle) · 第 \(ep.number) 集"
-        await dlna.nvaPlay(url: url, title: title, startSeconds: start, speed: 1.0, subtitleVisible: false)
-        Log.shared.info("GuoDuo play 第\(ep.number)集 vid=\(ep.vid) url=\(url.prefix(90))")
+        await dlna.nvaPlay(url: url, title: title, startSeconds: start, speed: speed, subtitleVisible: false)
+        if speed != 1.0 { await dlna.nvaSetSpeed(speed) }
+        Log.shared.info("GuoDuo play 第\(ep.number)集 vid=\(ep.vid) q=\(quality) url=\(url.prefix(90))")
+        let sid = seriesID, vid = ep.vid, w = videoWidth, h = videoHeight
+        Task { await self.attachDanmaku(seriesID: sid, vid: vid, width: w, height: h) }
         return true
     }
 
@@ -395,8 +454,24 @@ actor GuoDuoService {
                 Log.shared.info("GuoDuo control previous failed: \(err)")
                 return json(["error": err], status: 409)
             }
+        case "quality":
+            let q = (body["quality"] as? String ?? "").lowercased()
+            if ["1080p", "720p", "540p", "480p", "360p"].contains(q), q != quality {
+                quality = q
+                if currentIdx >= 0, currentIdx < episodes.count {
+                    await startEpisode(currentIdx, start: st.position)
+                }
+            }
+        case "speed":
+            let sp = (body["speed"] as? NSNumber)?.doubleValue ?? speed
+            speed = min(3.0, max(0.5, sp))
+            await dlna.nvaSetSpeed(speed)
+        case "speedlock":   // action was lowercased; clients send "speedLock"
+            if let e = body["enabled"] as? Bool { speedLocked = e }
+        case "autoplay":
+            if let e = body["enabled"] as? Bool { autoplay = e }
         default:
-            break   // menu / home / boost / speed / quality: accepted as no-op
+            break   // menu / home / back / boost / episodes / comments: accepted as no-op
         }
         var out: [String: Any] = ["ok": true]
         out["status"] = await statusBody()
@@ -431,47 +506,338 @@ actor GuoDuoService {
         case "vol_up":
             _ = await dlna.handle(service: "RenderingControl", action: "SetVolume",
                                   params: ["DesiredVolume": String(min(100, st.volume + 5))])
+            return json(await volumeState())
         case "vol_down":
             _ = await dlna.handle(service: "RenderingControl", action: "SetVolume",
                                   params: ["DesiredVolume": String(max(0, st.volume - 5))])
+            return json(await volumeState())
         case "mute":
             _ = await dlna.handle(service: "RenderingControl", action: "SetMute",
                                   params: ["DesiredMute": st.mute ? "0" : "1"])
+            return json(await volumeState())
         default:
             break   // menu
         }
         return json(["ok": true])
     }
 
+    private func volumeState() async -> [String: Any] {
+        let st = await dlna.nvaStatus()
+        return ["ok": true, "volume": st.volume, "max": 100, "muted": st.mute]
+    }
+
+    // MARK: - browse (home / search / detail / seasons ...)
+
+    private static func strval(_ v: Any?) -> String {
+        if let s = v as? String { return s }
+        if let n = v as? NSNumber { return n.stringValue }
+        return ""
+    }
+
+    private static func heatText(_ plays: Int) -> String {
+        if plays >= 100_000_000 {
+            let x = Double(plays) / 100_000_000.0
+            return String(format: x >= 100 ? "%.0f亿" : "%.1f亿", x)
+        }
+        if plays >= 10_000 {
+            let x = Double(plays) / 10_000.0
+            return String(format: x >= 100 ? "%.0f万" : "%.1f万", x)
+        }
+        return String(plays)
+    }
+
+    private func seriesItem(_ o: [String: Any]) -> [String: Any] {
+        let id = Self.strval(o["id"])
+        var item: [String: Any] = [
+            "id": id,
+            "title": o["title"] as? String ?? "",
+            "cover": o["cover"] as? String ?? "",
+            "count": o["episodes"] as? Int ?? 0,
+            "heat": Self.heatText(o["plays"] as? Int ?? 0),
+            "watched": false,
+            "lastEpisode": 0,
+            "lastIndex": 0,
+            "position": 0,
+            "duration": 0,
+            "favorite": false,
+        ]
+        if id == seriesID, currentIdx >= 0, currentIdx < episodes.count {
+            item["watched"] = true
+            item["lastEpisode"] = episodes[currentIdx].number
+            item["lastIndex"] = currentIdx
+        }
+        return item
+    }
+
+    private func home(_ req: HTTPRequest) -> HTTPResponse {
+        let boardIn = WebAdmin.queryValue(req.query, "board")
+        let board = boardIn.isEmpty ? "ranklist_hot_sc" : boardIn
+        let boards = ["ranklist_hot_sc", "ranklist_hot_play_sc", "ranklist_new_rank_sc"]
+        guard boards.contains(board) else {
+            return json(["error": "榜单不存在"], status: 400)
+        }
+        let offset = max(0, Int(WebAdmin.queryValue(req.query, "offset")) ?? 0)
+        let session = WebAdmin.queryValue(req.query, "session")
+        var params: [String: Any] = ["board": board, "offset": offset]
+        if !session.isEmpty { params["session"] = session }
+        let res = core.call("rank", params)
+        guard (res["ok"] as? Bool) == true, let data = res["data"] as? [String: Any] else {
+            return json(["error": res["error"] as? String ?? "获取失败"], status: 502)
+        }
+        let items = (data["items"] as? [[String: Any]] ?? []).map { seriesItem($0) }
+        var out: [String: Any] = [
+            "items": items,
+            "offset": data["next"] as? Int ?? 0,
+            "more": data["more"] as? Bool ?? false,
+            "session": data["session"] as? String ?? "",
+        ]
+        if req.path == "/api/browse" { out["groups"] = [] }
+        return json(out)
+    }
+
+    private func search(_ req: HTTPRequest) -> HTTPResponse {
+        let q = WebAdmin.queryValue(req.query, "q").trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty, q.count <= 100 else {
+            return json(["error": "请输入剧名，最多100字"], status: 400)
+        }
+        let page = max(1, Int(WebAdmin.queryValue(req.query, "page")) ?? 1)
+        let res = core.call("search", ["q": q, "page": page])
+        guard (res["ok"] as? Bool) == true, let data = res["data"] as? [String: Any] else {
+            return json(["error": res["error"] as? String ?? "搜索失败"], status: 502)
+        }
+        let items = (data["items"] as? [[String: Any]] ?? []).map { seriesItem($0) }
+        return json([
+            "items": items,
+            "total": data["total"] as? Int ?? items.count,
+            "offset": page,
+            "more": data["more"] as? Bool ?? false,
+            "source": "official",
+        ])
+    }
+
+    private func hot(_ req: HTTPRequest) -> HTTPResponse {
+        let res = core.call("rank", ["board": "ranklist_hot_search_sc", "offset": 0])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any] else {
+            return json(["error": res["error"] as? String ?? "获取失败"], status: 502)
+        }
+        let items = (data["items"] as? [[String: Any]] ?? []).map { seriesItem($0) }
+        return json(["items": items])
+    }
+
+    private func suggest(_ req: HTTPRequest) -> HTTPResponse {
+        let q = WebAdmin.queryValue(req.query, "q").trimmingCharacters(in: .whitespaces)
+        let res = core.call("suggest", ["q": q])
+        let data = res["data"] as? [String: Any] ?? [:]
+        let words = data["items"] as? [String] ?? []
+        let series = (data["series"] as? [[String: Any]] ?? []).map { seriesItem($0) }
+        return json(["words": words, "series": series])
+    }
+
+    private func seasons(_ req: HTTPRequest) -> HTTPResponse {
+        let id = WebAdmin.queryValue(req.query, "id")
+        guard !id.isEmpty else { return json(["error": "缺少剧集编号"], status: 400) }
+        let res = core.call("seasons", ["id": id])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any],
+              let items = data["items"] as? [[String: Any]] else {
+            return json(["error": res["error"] as? String ?? "获取失败"], status: 502)
+        }
+        let out: [[String: Any]] = items.map { o in
+            [
+                "id": Self.strval(o["id"]),
+                "title": o["title"] as? String ?? "",
+                "cover": o["cover"] as? String ?? "",
+                "number": o["number"] as? Int ?? 0,
+                "count": o["episodes"] as? Int ?? 0,
+            ]
+        }
+        return json(["items": out])
+    }
+
     private func detail(_ req: HTTPRequest) -> HTTPResponse {
         let id = WebAdmin.queryValue(req.query, "id")
         guard !id.isEmpty else { return json(["error": "缺少剧集编号"], status: 400) }
-        if id == seriesID, !episodes.isEmpty {
-            return json([
-                "id": seriesID,
-                "title": seriesTitle,
-                "episodes": episodes.map { ["index": $0.number, "number": $0.number] },
-            ])
-        }
         let res = core.call("detail", ["id": id])
         guard (res["ok"] as? Bool) == true,
               let data = res["data"] as? [String: Any],
               let detail = data["detail"] as? [String: Any] else {
             return json(["error": res["error"] as? String ?? "获取剧集失败"], status: 502)
         }
-        let eps: [[String: Any]] = (detail["episodes"] as? [[String: Any]] ?? []).compactMap { e in
-            guard let n = e["index"] as? Int else { return nil }
-            return ["index": n, "number": n]
+        let rawEps = detail["episodes"] as? [[String: Any]] ?? []
+        // GuoDuo TV shape: index is 0-based, number is the 1-based episode number.
+        let eps: [[String: Any]] = rawEps.enumerated().map { (n, e) in
+            ["index": n, "number": e["index"] as? Int ?? (n + 1)]
         }
-        return json(["id": id, "title": detail["title"] as? String ?? "", "episodes": eps])
+        var actors: [String] = []
+        if let arr = detail["actors"] as? [String] {
+            actors = arr
+        } else if let arr = detail["actors"] as? [[String: Any]] {
+            actors = arr.compactMap { $0["name"] as? String }
+        }
+        var out: [String: Any] = [
+            "id": id,
+            "title": detail["title"] as? String ?? "",
+            "intro": detail["intro"] as? String ?? "",
+            "cover": detail["cover"] as? String ?? "",
+            "episodes": eps,
+            "multiSeason": detail["multiSeason"] as? Bool ?? false,
+            "season": detail["seasonIndex"] as? Int ?? 0,
+            "rating": "",
+            "heat": detail["heat"] as? String ?? "",
+            "hotTag": detail["tag"] as? String ?? "",
+            "free": true,
+            "category": "",
+            "actors": Array(actors.prefix(3)),
+            "watched": false,
+            "lastEpisode": 0,
+            "lastIndex": 0,
+            "position": 0,
+            "duration": 0,
+            "favorite": false,
+        ]
+        if id == seriesID, currentIdx >= 0, currentIdx < episodes.count {
+            out["watched"] = true
+            out["lastEpisode"] = episodes[currentIdx].number
+            out["lastIndex"] = currentIdx
+        }
+        return json(out)
+    }
+
+    private func profile(_ req: HTTPRequest) -> HTTPResponse {
+        let info = accountInfo()
+        return json([
+            "loggedIn": info.loggedIn,
+            "name": info.name,
+            "avatar": info.avatar,
+            "signature": "",
+            "vip": false,
+            "watchHours": 0,
+            "activeDays": 0,
+            "history": 0,
+            "favorites": 0,
+        ])
+    }
+
+    // MARK: - account (扫码登录红果账号，供手机果多「扫一扫」确认登录电视)
+
+    struct LoginQR: Sendable {
+        let qr: String      // data:image/png;base64,...
+        let token: String
+    }
+
+    func loginQRStart() -> LoginQR? {
+        let res = core.call("login.qr.start", [:])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any],
+              let qr = data["qr"] as? String, let token = data["token"] as? String,
+              !qr.isEmpty, !token.isEmpty else {
+            Log.shared.error("GuoDuo login.qr.start failed: \(res["error"] as? String ?? "?")")
+            return nil
+        }
+        return LoginQR(qr: qr, token: token)
+    }
+
+    /// Returns (state, accountId); state ⊆ waiting / scanned / confirmed / expired / canceled.
+    func loginQRPoll(token t: String) -> (state: String, accountId: String) {
+        let res = core.call("login.qr.poll", ["token": t])
+        guard (res["ok"] as? Bool) == true, let data = res["data"] as? [String: Any] else {
+            return ("waiting", "")
+        }
+        return (data["state"] as? String ?? "waiting", data["accountId"] as? String ?? "")
+    }
+
+    func accountInfo() -> (loggedIn: Bool, name: String, avatar: String) {
+        let res = core.call("me", [:])
+        let data = res["data"] as? [String: Any] ?? [:]
+        let loggedIn = data["loggedIn"] as? Bool ?? false
+        let p = data["profile"] as? [String: Any] ?? [:]
+        var name = ""
+        for k in ["name", "nickname", "user_name", "nickName"] {
+            if let s = p[k] as? String, !s.isEmpty { name = s; break }
+        }
+        let avatar = (p["avatar"] as? String) ?? (p["avatar_url"] as? String) ?? ""
+        return (loggedIn, name, avatar)
+    }
+
+    func logoutAccount() {
+        _ = core.call("logout", [:])
+        Log.shared.info("GuoDuo account logged out")
+    }
+
+    // MARK: - danmaku → ASS subtitle
+
+    private static func sanitizeDanmaku(_ s: String) -> String {
+        var t = s.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+        t = t.replacingOccurrences(of: "{", with: "｛").replacingOccurrences(of: "}", with: "｝")
+        return t
+    }
+
+    private static func assTime(_ t: Double) -> String {
+        let cs = max(0, Int((t * 100).rounded()))
+        let h = cs / 360000
+        let m = (cs % 360000) / 6000
+        let s = (cs % 6000) / 100
+        let c = cs % 100
+        return String(format: "%d:%02d:%02d.%02d", h, m, s, c)
+    }
+
+    private static func assColor(_ hex: String) -> String {
+        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard h.count >= 6, let v = UInt32(h.prefix(6), radix: 16) else { return "&HFFFFFF&" }
+        let r = (v >> 16) & 0xFF, g = (v >> 8) & 0xFF, b = v & 0xFF
+        return String(format: "&H%02X%02X%02X&", b, g, r)
+    }
+
+    private func attachDanmaku(seriesID sid: String, vid: String, width: Int, height: Int) async {
+        guard started else { return }
+        let res = core.call("danmaku", ["id": sid, "vid": vid, "startMs": 0, "durationMs": 0, "all": true])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any],
+              let items = data["items"] as? [[String: Any]], !items.isEmpty else { return }
+        guard vid == currentVid else { return }   // episode changed while fetching
+        let w = max(360, width), h = max(360, height)
+        let fontSize = max(26, Int(Double(w) * 0.05))
+        let lanes = 10
+        let sorted = items.compactMap { o -> (Double, String, String)? in
+            guard let ms = o["offsetMs"] as? Int, let text = o["text"] as? String, !text.isEmpty else { return nil }
+            return (Double(ms) / 1000.0, Self.sanitizeDanmaku(text), o["color"] as? String ?? "#FFFFFF")
+        }.sorted { $0.0 < $1.0 }
+        guard !sorted.isEmpty else { return }
+        var lines: [String] = []
+        for (i, item) in sorted.prefix(600).enumerated() {
+            let (t, text, colorHex) = item
+            let lane = i % lanes
+            let y = Int(Double(fontSize) * 0.6) + lane * (fontSize + 6)
+            let widthEst = Double(text.count) * Double(fontSize) * 0.95
+            let x1 = w + 20
+            let x2 = -Int(widthEst) - 20
+            let dur = max(4.5, 6.0 + widthEst / 260.0)
+            lines.append("Dialogue: 0,\(Self.assTime(t)),\(Self.assTime(t + dur)),DM,,0,0,0,,{\\an7\\move(\(x1),\(y),\(x2),\(y))\\fs\(fontSize)\\c\(Self.assColor(colorHex))\\bord2} \(text)")
+        }
+        let ass = """
+        [Script Info]
+        ScriptType: v4.00+
+        PlayResX: \(w)
+        PlayResY: \(h)
+        WrapStyle: 2
+        ScaledBorderAndShadow: yes
+
+        [V4+ Styles]
+        Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+        Style: DM,PingFang SC,\(fontSize),&H00FFFFFF,&H00FFFFFF,&H80000000,&H80000000,0,0,0,0,100,100,0,0,1,2,0,7,0,0,0,1
+
+        [Events]
+        Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+        \(lines.joined(separator: "\n"))
+        """
+        let path = NSTemporaryDirectory() + "guoduo-danmaku-\(vid).ass"
+        guard (try? ass.write(toFile: path, atomically: true, encoding: .utf8)) != nil else { return }
+        await dlna.setDanmakuSubtitle(path)
+        Log.shared.info("GuoDuo danmaku \(sorted.count) lines → \(path)")
     }
 
     // MARK: - helpers
-
-    private var tokenFileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/EavesSparrow/Cast/guoduo-token")
-    }
 
     private static func loadToken() -> String {
         let url = FileManager.default.homeDirectoryForCurrentUser

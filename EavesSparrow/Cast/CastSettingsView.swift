@@ -75,6 +75,20 @@ struct CastSettings: View {
                     set: { model.setGuoduo($0) })) {
                     Text(L.t("果多 TV（GuoDuo）", "GuoDuo TV"))
                 }
+                if model.settings.guoduoEnabled {
+                    HStack {
+                        Text(L.t("果多账号", "GuoDuo account"))
+                        Spacer()
+                        if model.guoduoAccountName.isEmpty {
+                            Button(L.t("扫码登录…", "Sign in…")) { GuoDuoLoginController.shared.show() }
+                        } else {
+                            Text(model.guoduoAccountName).foregroundStyle(.secondary)
+                            Button(L.t("退出登录", "Sign out")) {
+                                Task { await model.guoduoLogout() }
+                            }
+                        }
+                    }
+                }
             } header: {
                 Text("Protocols")
             } footer: {
