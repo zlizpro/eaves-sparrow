@@ -2,11 +2,11 @@
 //  FloatingCodePanel.swift
 //  eavesparrow
 //
-//  验证码悬浮窗：180×112 无边框 NSPanel 单例（不抢焦点、level 高于刘海窗 27）。
+//  验证码悬浮窗：172×104 无边框 NSPanel 单例（不抢焦点、level 高于刘海窗 27）。
 //  - 出现在鼠标光标附近（自动贴边不出屏）
-//  - 内容：来源徽标 / 验证码大字（点击 = 逐字直输）/ 提示行 / 复制·粘贴·回车 三按钮 / 左上红点关闭
+//  - 内容：来源徽标 / 验证码大字（点击 = 逐字直输）/ 提示行 / 复制按钮 / 左上红点关闭
 //  - 新验证码到来：原地替换内容 + 重新定位 + 重置 10 分钟自动关闭计时
-//  - 「自动回车」开启时：直输 / 粘贴后自动按 Return
+//  - 「自动回车」开启时：直输后自动按 Return
 //
 
 import AppKit
@@ -14,13 +14,16 @@ import SwiftUI
 
 // MARK: - SwiftUI 内容
 
+private enum FloatL10n {
+    static var isZH: Bool { (Locale.preferredLanguages.first ?? "en").hasPrefix("zh") }
+    static func t(_ zh: String, _ en: String) -> String { isZH ? zh : en }
+}
+
 struct FloatingCodeView: View {
     let code: String
     let source: String
     let onClose: () -> Void
     let onCopy: () -> Void
-    let onPaste: () -> Void
-    let onEnter: () -> Void
     let onDirectType: () -> Void
 
     private var pillText: String {
@@ -63,22 +66,20 @@ struct FloatingCodeView: View {
                         .minimumScaleFactor(0.6)
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 19)
+                .padding(.top, 18)
 
-                Text("点击下方按钮填入当前输入框")
+                Text(FloatL10n.t("点验证码直接输入，或复制后粘贴", "Tap the code to type, or Copy"))
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .padding(.top, 2)
 
                 Spacer(minLength: 0)
 
-                HStack(spacing: 4) {
-                    actionButton("复制", systemImage: "doc.on.doc", action: onCopy)
-                    actionButton("粘贴", systemImage: nil, action: onPaste, primary: true)
-                    actionButton("回车 ⏎", systemImage: nil, action: onEnter)
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
+                actionButton(FloatL10n.t("复制", "Copy"), systemImage: "doc.on.doc", action: onCopy, primary: true)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 8)
             }
 
             // 来源徽标（右上）
@@ -107,7 +108,7 @@ struct FloatingCodeView: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .help("关闭")
+                    .help(FloatL10n.t("关闭", "Close"))
                     Spacer()
                 }
                 Spacer()
@@ -115,7 +116,7 @@ struct FloatingCodeView: View {
             .padding(.top, 9)
             .padding(.leading, 9)
         }
-        .frame(width: 180, height: 112)
+        .frame(width: 172, height: 104)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
@@ -130,7 +131,7 @@ struct FloatingCodeView: View {
                 Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 24)
+            .frame(height: 26)
         }
         .buttonStyle(.plain)
         .background(
@@ -156,7 +157,7 @@ final class FloatingCodePanel: NSPanel {
 
 final class FloatingCodePanelController {
     static let shared = FloatingCodePanelController()
-    static let panelSize = NSSize(width: 180, height: 112)
+    static let panelSize = NSSize(width: 172, height: 104)
     static let lifetime: TimeInterval = 600
 
     private(set) var panel: FloatingCodePanel?
@@ -185,22 +186,6 @@ final class FloatingCodePanelController {
             onClose: { [weak self] in self?.close() },
             onCopy: { [weak self] in
                 MessAutoDelivery.copyToClipboard(code)
-                self?.close()
-            },
-            onPaste: { [weak self] in
-                MessAutoDelivery.copyToClipboard(code)
-                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                    usleep(40_000)
-                    MessAutoDelivery.pasteWithCommandV()
-                    if autoEnter {
-                        usleep(60_000)
-                        MessAutoDelivery.pressReturn()
-                    }
-                    self?.close()
-                }
-            },
-            onEnter: { [weak self] in
-                MessAutoDelivery.pressReturn()
                 self?.close()
             },
             onDirectType: { [weak self] in
