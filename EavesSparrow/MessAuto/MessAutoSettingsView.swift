@@ -78,7 +78,8 @@ struct MessAutoSettingsView: View {
             } header: {
                 Text(L.t("监听", "Sources"))
             } footer: {
-                Text(L.t("文件源和通知源都需要「完全磁盘访问」。", "File and notification sources both need Full Disk Access."))
+                Text(L.t("邮件类来源读本地缓存、通知源读系统通知中心库（同样需完全磁盘访问）；信息 / 邮件自己的通知自动跳过，避免重复。",
+                         "Mail sources read local caches, the notification source reads the system Notification Center store (also needs Full Disk Access); Messages/Mail's own notifications are skipped to avoid duplicates."))
                     .foregroundStyle(.secondary)
             }
 
@@ -87,8 +88,7 @@ struct MessAutoSettingsView: View {
                     Text(L.t("关键词（触发词）", "Keywords (trigger words)"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 6, alignment: .leading)],
-                              alignment: .leading, spacing: 6) {
+                    MessAutoFlowLayout(spacing: 6) {
                         ForEach(keywords, id: \.self) { kw in
                             HStack(spacing: 4) {
                                 Text(kw).font(.system(size: 12)).lineLimit(1)
@@ -244,5 +244,34 @@ struct MessAutoSettingsView: View {
         if minutes < 60 { return L.t("\(minutes) 分钟前", "\(minutes)m ago") }
         let hours = minutes / 60
         return L.t("\(hours) 小时前", "\(hours)h ago")
+    }
+}
+
+
+/// 关键词 chips 的流式布局：按内容固有宽度排、排不下就换行（不截断长词）。
+struct MessAutoFlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .greatestFiniteMagnitude
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
+        for sv in subviews {
+            let s = sv.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > maxWidth { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            x += s.width + spacing
+            rowHeight = max(rowHeight, s.height)
+        }
+        return CGSize(width: proposal.width ?? max(x - spacing, 0), height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
+        for sv in subviews {
+            let s = sv.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > bounds.width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            sv.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), anchor: .topLeading, proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            rowHeight = max(rowHeight, s.height)
+        }
     }
 }

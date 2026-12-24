@@ -15481,6 +15481,22 @@
         }
       }
     },
+    "New": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新"
+          }
+        }
+      }
+    },
     "New link": {
       "extractionState": "manual",
       "localizations": {

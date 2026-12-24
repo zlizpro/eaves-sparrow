@@ -70,7 +70,19 @@ struct SettingsView: View {
                         Label("Notes", systemImage: "pencil.line")
                     }
                     NavigationLink(value: "VerificationCodes") {
-                        Label("Verification Codes", systemImage: "number.square")
+                        Label {
+                            HStack(spacing: 5) {
+                                Text("Verification Codes")
+                                Text("New")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        } icon: {
+                            Image(systemName: "number.square")
+                        }
                     }
                 }
                 Section("Connect") {
