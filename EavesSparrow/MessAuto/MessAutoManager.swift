@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import AppKit
 import Combine
 import Defaults
 
@@ -37,7 +38,123 @@ final class MessAutoManager: ObservableObject {
     private var lastDelivered: [String: Date] = [:]
     private let dedupeWindow: TimeInterval = 5
 
-    private init() {}
+    private init() {
+        FloatingCodePanelController.shared.onAction = { s in Log.shared.info("messauto action: \(s)") }
+        #if DEBUG
+        // 调试钩子（仅 Debug 构建）：命令行发一条分布式通知即可在真机上弹悬浮窗，用于验证点击/直输链路。
+        //   DistributedNotificationCenter.default().postNotificationName(
+        //       Notification.Name("com.zliz.eavesparrow.messauto.debug"),
+        //       object: nil, userInfo: ["code": "123456", "source": "iMessage"], deliverImmediately: true)
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.zliz.eavesparrow.messauto.debug"),
+            object: nil, queue: .main
+        ) { [weak self] note in
+            let info = note.userInfo as? [String: String] ?? [:]
+            let code = info["code"] ?? "123456"
+            let source = info["source"] ?? "iMessage"
+            Task { @MainActor [weak self] in
+                self?.debugShow(code: code, source: source)
+            }
+        }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.zliz.eavesparrow.messauto.debugpoll"),
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.debugPoll() }
+        }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.zliz.eavesparrow.messauto.debugtype"),
+            object: nil, queue: .main
+        ) { note in
+            let info = note.userInfo as? [String: String] ?? [:]
+            let code = info["code"] ?? "135579"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "-"
+                Log.shared.info("messauto debugtype: firing front=\(front) appActive=\(NSApp.isActive) trusted=\(MessAutoDelivery.isAccessibilityTrusted)")
+                MessAutoDelivery.typeText(code)
+            }
+        }
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.zliz.eavesparrow.messauto.debugfstest"),
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.debugSelfTest() }
+        }
+        #endif
+    }
+
+    #if DEBUG
+    private var debugWatchers: [FileEventWatcher] = []
+
+    private func debugSelfTest() {
+        let tmpDir = NSTemporaryDirectory()
+        let w1 = FileEventWatcher(paths: [tmpDir]) { paths in
+            Log.shared.info("messauto debug FSEvent tmp: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
+        }
+        let ok1 = w1.start()
+        debugWatchers.append(w1)
+        try? "x".write(toFile: tmpDir + "messauto-fsevent-test.txt", atomically: true, encoding: .utf8)
+        Log.shared.info("messauto debug FSEvent tmp started=\(ok1) dir=\(tmpDir)")
+
+        let notesDir = (notificationMonitor.dbPath as NSString).deletingLastPathComponent
+        let w2 = FileEventWatcher(paths: [notesDir]) { paths in
+            Log.shared.info("messauto debug FSEvent notesdir: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
+        }
+        let ok2 = w2.start()
+        debugWatchers.append(w2)
+        Log.shared.info("messauto debug FSEvent notesdir started=\(ok2) dir=\(notesDir)")
+
+        let w3 = FileEventWatcher(paths: [notificationMonitor.dbPath]) { paths in
+            Log.shared.info("messauto debug FSEvent notefile: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
+        }
+        debugWatchers.append(w3)
+        Log.shared.info("messauto debug FSEvent notefile started=\(w3.start()) path=\(notificationMonitor.dbPath)")
+
+        let parent = (notesDir as NSString).deletingLastPathComponent
+        let w4 = FileEventWatcher(paths: [parent]) { paths in
+            Log.shared.info("messauto debug FSEvent notesparent: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
+        }
+        debugWatchers.append(w4)
+        Log.shared.info("messauto debug FSEvent notesparent started=\(w4.start()) dir=\(parent)")
+
+        let fm = FileManager.default
+        let msgDir = NSHomeDirectory() + "/Library/Messages"
+        let w5 = FileEventWatcher(paths: [msgDir]) { paths in
+            Log.shared.info("messauto debug FSEvent msgdir: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
+        }
+        debugWatchers.append(w5)
+        Log.shared.info("messauto debug FSEvent msgdir started=\(w5.start())")
+        let msgProbe = msgDir + "/messauto-fsevent-test.tmp"
+        let wroteMsg = fm.createFile(atPath: msgProbe, contents: Data("x".utf8))
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { try? fm.removeItem(atPath: msgProbe) }
+        Log.shared.info("messauto debug msgdir probe wrote=\(wroteMsg)")
+
+        let mailDir = NSHomeDirectory() + "/Library/Mail/V10"
+        let w6 = FileEventWatcher(paths: [mailDir]) { paths in
+            Log.shared.info("messauto debug FSEvent maildir: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
+        }
+        debugWatchers.append(w6)
+        Log.shared.info("messauto debug FSEvent maildir started=\(w6.start())")
+        let mailProbe = mailDir + "/messauto-fsevent-test.tmp"
+        let wroteMail = fm.createFile(atPath: mailProbe, contents: Data("x".utf8))
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { try? fm.removeItem(atPath: mailProbe) }
+        Log.shared.info("messauto debug maildir probe wrote=\(wroteMail)")
+    }
+
+    private func debugPoll() {
+        let n = notificationMonitor.poll()
+        Log.shared.info("messauto debug: notification poll → \(n.count) 条")
+        let m = messagesMonitor.poll()
+        Log.shared.info("messauto debug: messages poll → \(m.count) 条")
+        Log.shared.info("messauto debug: watchers msgs=\(messagesRunning) mail=\(mailRunning) notes=\(notificationsRunning)")
+        refreshDiagnostics()
+    }
+
+    private func debugShow(code: String, source: String) {
+        FloatingCodePanelController.shared.show(code: code, source: source,
+                                                autoEnter: Defaults[.messAutoAutoEnter])
+    }
+    #endif
 
     // MARK: - 设置同步
 

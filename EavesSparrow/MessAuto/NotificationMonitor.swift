@@ -10,6 +10,8 @@
 //  - 跳过 com.apple.Mail / com.apple.MobileSMS（文件源已覆盖）与檐雀自身通知
 //  - rec_id 水位 + 启动守卫（读不到就首轮只建水位，不回扫）
 //  - 直读只读失败（如 WAL 无 -shm 的只读打不开）时，退化为拷贝 db+wal+shm 快照只读
+//  - 兜底：FSEvents 在 usernoted 的 group container 下收不到事件（真机实测 2026-12-24），
+//    加 1s 定时轮询（比 size+mtime 签名，变了才查库）
 //
 
 import Foundation
@@ -44,6 +46,8 @@ final class NotificationMonitor {
     private var lastRecID: Int64 = 0
     private var watermarkReady = false
     private var watcher: FileEventWatcher?
+    private var pollTimer: DispatchSourceTimer?
+    private var lastDBStamp: String?
 
     /// 新通知回调（内部队列上调用）
     var onNotifications: (([Notification]) -> Void)?
@@ -95,6 +99,7 @@ final class NotificationMonitor {
         let baseName = (dbPath as NSString).lastPathComponent
         let w = FileEventWatcher(paths: [dir]) { [weak self] paths in
             guard let self else { return }
+            self.onLog?("通知库 FSEvent raw: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
             let hit = paths.contains { p in
                 let name = (p as NSString).lastPathComponent
                 return name == baseName || name == baseName + "-wal" || name == baseName + "-shm"
@@ -107,12 +112,45 @@ final class NotificationMonitor {
             }
         }
         watcher = w
-        return w.start()
+        let ok = w.start()
+        // 轮询兜底（1s）：FSEvents 对 usernoted 容器收不到事件
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(150))
+        timer.setEventHandler { [weak self] in self?.pollTick() }
+        timer.resume()
+        pollTimer = timer
+        return ok
     }
 
     func stop() {
+        pollTimer?.cancel()
+        pollTimer = nil
         watcher?.stop()
         watcher = nil
+    }
+
+    // MARK: - 轮询兜底
+
+    /// db + -wal + -shm 的 size+mtime 签名；变了才轮询。
+    private func dbStamp() -> String? {
+        let fm = FileManager.default
+        var parts: [String] = []
+        for suffix in ["", "-wal", "-shm"] {
+            guard let attrs = try? fm.attributesOfItem(atPath: dbPath + suffix) else { continue }
+            let size = (attrs[.size] as? NSNumber)?.int64Value ?? 0
+            let mtime = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+            parts.append("\(suffix):\(size):\(mtime)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "|")
+    }
+
+    private func pollTick() {
+        guard watermarkReady else { return }
+        let stamp = dbStamp()
+        if stamp == lastDBStamp { return }
+        lastDBStamp = stamp
+        let items = _poll()
+        if !items.isEmpty { onNotifications?(items) }
     }
 
     // MARK: - 自检探针
@@ -175,6 +213,9 @@ final class NotificationMonitor {
         if let db = openLive() {
             defer { sqlite3_close(db) }
             if let result = queryNew(from: db) { return result }
+            onLog?("通知库 queryNew(live) 失败")
+        } else {
+            onLog?("通知库 openLive 失败")
         }
         if let (db, tmp) = openSnapshot() {
             defer {
@@ -200,21 +241,32 @@ final class NotificationMonitor {
 
         var out: [Notification] = []
         var maxRecID = lastRecID
+        var rawCount = 0, skipped = 0, parseFail = 0
+        var appIDs: [String] = []
         while sqlite3_step(stmt) == SQLITE_ROW {
+            rawCount += 1
             let recID = sqlite3_column_int64(stmt, 0)
             if recID > maxRecID { maxRecID = recID }
             let appID = Self.columnText(stmt, 1) ?? ""
             let data = Self.columnData(stmt, 2)
             let delivered: Double? = sqlite3_column_type(stmt, 3) == SQLITE_NULL ? nil : sqlite3_column_double(stmt, 3)
 
-            guard !Self.skippedBundleIDs.contains(appID.lowercased()) else { continue }
-            guard let data, let fields = Self.parsePlist(data) else { continue }
+            guard !Self.skippedBundleIDs.contains(appID.lowercased()) else { skipped += 1; continue }
+            guard let data, let fields = Self.parsePlist(data) else {
+                parseFail += 1
+                appIDs.append("?\(appID)(data=\(data?.count ?? 0)B)")
+                continue
+            }
+            appIDs.append(appID)
             out.append(Notification(recID: recID,
                                     appIdentifier: appID,
                                     title: fields.title,
                                     subtitle: fields.subtitle,
                                     body: fields.body,
                                     deliveredDate: delivered.map { Date(timeIntervalSinceReferenceDate: $0) }))
+        }
+        if rawCount > 0 {
+            onLog?("通知库 新记录 \(rawCount) 条（有效 \(out.count) · 跳过 \(skipped) · 解析失败 \(parseFail)）app: \(appIDs.joined(separator: ", "))")
         }
         if maxRecID > lastRecID { lastRecID = maxRecID }
         return out

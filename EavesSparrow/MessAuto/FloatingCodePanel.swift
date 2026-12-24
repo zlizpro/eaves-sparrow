@@ -154,7 +154,9 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
 }
 
 final class FloatingCodePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    // 不能成为 key window：点击面板不能把檐雀变成前台（否则 CGEvent 直输会打到面板自己，
+    // 而不是用户点验证码之前正在输入的那个 App）。点击靠 FirstMouseHostingView.acceptsFirstMouse 生效。
+    override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
@@ -169,6 +171,8 @@ final class FloatingCodePanelController {
     private var hosting: FirstMouseHostingView<FloatingCodeView>?
     private var closeTimer: Timer?
     private(set) var currentCode: String?
+    /// 动作日志钩子（调试/诊断用；测试不设置）
+    var onAction: ((String) -> Void)?
 
     private init() {}
 
@@ -194,6 +198,10 @@ final class FloatingCodePanelController {
                 self?.close()
             },
             onDirectType: { [weak self] in
+                if let self {
+                    let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "-"
+                    self.onAction?("directType trusted=\(MessAutoDelivery.isAccessibilityTrusted) panelKey=\(self.panel?.isKeyWindow ?? false) appActive=\(NSApp.isActive) front=\(front)")
+                }
                 DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                     MessAutoDelivery.typeText(code)
                     if autoEnter {
@@ -229,6 +237,7 @@ final class FloatingCodePanelController {
     }
 
     private func closeOnMain() {
+        onAction?("close")
         closeTimer?.invalidate()
         closeTimer = nil
         panel?.orderOut(nil)
