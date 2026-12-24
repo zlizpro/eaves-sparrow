@@ -28,6 +28,16 @@ final class LyricsManager: ObservableObject {
     /// 手动搜索是否进行中（provider 窗口期内为 true）
     @Published private(set) var isSearchingCandidates = false
     private var candidatesSearchToken = 0
+    /// 注音补生成后自增（让 SwiftUI 重绘）
+    @Published private(set) var furiganaRevision = 0
+
+    /// 打开「日文注音」开关时给当前歌词补生成注音（只补缺的）
+    func ensureFurigana() {
+        guard let lrc = lyrics,
+              lrc.lines.contains(where: { $0.attachments.furigana == nil }) else { return }
+        lrc.generateFurigana()
+        furiganaRevision += 1
+    }
 
     struct Candidate: Identifiable {
         let id = UUID()
@@ -272,7 +282,11 @@ final class LyricsManager: ObservableObject {
         }
         Self.writeDiskCache(key: key, lyrics: lrc)
         Self.pruneDiskCache()
-        lrc.generateFurigana()
+        // 注音生成有成本（日文 57 行 ~77ms、中文 ~12ms，实测），默认只在开了「日文注音」时做；
+        // 之后打开开关由 DesktopLyricsHostView.onChange 调 ensureFurigana() 补生成。
+        if Defaults[.lyricsDesktopFurigana] {
+            lrc.generateFurigana()
+        }
         lyrics = lrc
         source = src
         isLoading = false

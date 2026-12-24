@@ -211,6 +211,9 @@ private struct DesktopLyricsHostView: View {
         .opacity(hideOnPause && !musicManager.isPlaying ? 0 : 1)
         .animation(.easeInOut(duration: 0.15), value: hovering)
         .onHover { hovering = $0 }
+        .onChange(of: furiganaEnabled) { _, on in
+            if on { LyricsManager.shared.ensureFurigana() }
+        }
         .contextMenu {
             let hasLyrics = lyricsManager.lyrics != nil
             Button("保存歌词为 .lrc…") { LyricsExporter.actionSaveAs() }

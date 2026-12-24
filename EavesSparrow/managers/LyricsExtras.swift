@@ -248,14 +248,20 @@ final class MenuBarLyricsController: NSObject, NSMenuDelegate {
 
 // MARK: - 歌词窗口（对标原版：圆角半透明浮窗 + 多行歌词上下滚动 + 当前行高亮）
 
+/// 无边框歌词窗口：要能成为 key window，否则窗口里的 SwiftUI 菜单弹层拿不到 key 状态
+final class KeyableBorderlessWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
 @MainActor
 final class LyricsListWindowController: NSWindowController, NSWindowDelegate {
     static let shared = LyricsListWindowController()
 
     private init() {
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400),
-                         styleMask: [.borderless, .resizable],
-                         backing: .buffered, defer: false)
+        let w = KeyableBorderlessWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400),
+                                        styleMask: [.borderless, .resizable],
+                                        backing: .buffered, defer: false)
         w.title = L.t("歌词", "Lyrics")
         w.isReleasedWhenClosed = false
         w.isOpaque = false
@@ -715,13 +721,19 @@ final class LyricsSearchWindowController: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func show() {
+        let wasVisible = window?.isVisible == true
         NSApp.activate(ignoringOtherApps: true)
-        if window?.isVisible != true { window?.center() }
+        if !wasVisible { window?.center() }
         window?.makeKeyAndOrderFront(nil)
+        if wasVisible {
+            NotificationCenter.default.post(name: LyricsSearchView.refreshNotification, object: nil)
+        }
     }
 }
 
 struct LyricsSearchView: View {
+    /// 窗口已开着又点了一次「搜索歌词」→ 用当前歌刷新查询
+    static let refreshNotification = Notification.Name("EavesSparrow.lyricsSearch.refresh")
     @ObservedObject private var musicManager = MusicManager.shared
     @ObservedObject private var lyricsManager = LyricsManager.shared
     @State private var queryTitle = ""
@@ -743,6 +755,9 @@ struct LyricsSearchView: View {
         }
         .frame(minWidth: 560, minHeight: 320)
         .onAppear { prefillAndSearch() }
+        .onReceive(NotificationCenter.default.publisher(for: LyricsSearchView.refreshNotification)) { _ in
+            prefillAndSearch(force: true)
+        }
     }
 
     private var searchBar: some View {
@@ -879,16 +894,18 @@ struct LyricsSearchView: View {
         }
     }
 
-    private func prefillAndSearch() {
-        guard !didAutoSearch else { return }
+    private func prefillAndSearch(force: Bool = false) {
+        guard force || !didAutoSearch else { return }
         didAutoSearch = true
         let mm = MusicManager.shared
         let t = mm.songTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if !t.isEmpty && t != "I'm Handsome" && t != "Not Playing" && t != "Song" {
             queryTitle = t
             queryArtist = mm.artistName.trimmingCharacters(in: .whitespacesAndNewlines)
+            runSearch()
+        } else if force {
+            runSearch()
         }
-        if !queryTitle.isEmpty { runSearch() }
     }
 
     private func runSearch() {
