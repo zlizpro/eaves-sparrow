@@ -84,7 +84,7 @@ struct DynamicNotchApp: App {
                 Toggle("锁定桌面歌词（点击穿透）", isOn: $lyricsDesktopClickThrough)
             }
             if PluginStore.shared.isInstalled(.live) && AppModel.shared.settings.liveEnabled {
-                Button("电视直播管理…") { LiveWindowController.shared.show() }
+                Button(L.t("电视直播管理…", "Live TV Manager…")) { LiveWindowController.shared.show() }
             }
             Toggle("Cast receiver", isOn: Binding(
                 get: { AppModel.shared.isRunning },

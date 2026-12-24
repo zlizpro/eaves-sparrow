@@ -111,7 +111,8 @@ struct CastSettings: View {
             } header: {
                 Text("Protocols")
             } footer: {
-                Text("Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it), Bilibili NVA, GuoDuo TV (the 果多 phone app discovers this Mac and hands episodes over; it uses the lvguo-core plugin, ~4 MB), and Live TV (the live plugin discovers and verifies public IPTV sources automatically, ~0.3 MB). AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
+                Text(L.t("可选协议：Google Cast（接收器为按需插件，开启时自动下载安装）、哔哩必连、果多 TV（果多手机版可发现本机并接着播，使用 lvguo-core 插件，约 4 MB）、电视直播（live 插件自动发现并验证公开 IPTV 源，约 0.3 MB；安装后在灵动岛选台，可点「直播管理」订阅/编辑源）。AirPlay 由系统 AirPlay 接收器提供（macOS 12+）。",
+                         "Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it), Bilibili NVA, GuoDuo TV (the 果多 phone app discovers this Mac and hands episodes over; it uses the lvguo-core plugin, ~4 MB), and Live TV (the live plugin discovers and verifies public IPTV sources automatically, ~0.3 MB; pick channels from the notch island after installing, and use Manage to edit subscriptions). AirPlay is provided by the system AirPlay Receiver (macOS 12+)."))
                     .foregroundStyle(.secondary)
             }
 

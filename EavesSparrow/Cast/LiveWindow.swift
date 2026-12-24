@@ -70,6 +70,8 @@ struct LiveWindowView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button(L.t("订阅管理…", "Subscriptions…")) { showSources = true }
+                    .help(L.t("直播源订阅：内置源开关、自定义源增删、自动更新", "Manage live source subscriptions"))
                 Button(L.t("源文件", "Sources file")) { NSWorkspace.shared.open(live.sourcesURL) }
                     .help(L.t("用文本编辑器打开 sources.json 编辑订阅源", "Open sources.json in a text editor"))
                 Button(L.t("数据目录", "Data folder")) {
@@ -90,8 +92,6 @@ struct LiveWindowView: View {
                 TextField(L.t("搜索频道", "Search channels"), text: $query)
                     .textFieldStyle(.roundedBorder)
                     .frame(minWidth: 220, maxWidth: .infinity)
-                    .layoutPriority(1)
-                Button(L.t("直播源…", "Sources…")) { showSources = true }
             }
             Divider()
             if filtered.isEmpty {
