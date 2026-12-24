@@ -75,6 +75,8 @@ actor GuoDuoService {
     private var seriesID = ""
     private var seriesTitle = ""
     private var seriesCover = ""
+    private var seasonNumber = 0
+    private var multiSeason = false
     private var episodes: [Episode] = []
     private var currentIdx = -1
     private var version = 0
@@ -201,6 +203,107 @@ actor GuoDuoService {
 
     // MARK: - play / control
 
+    /// Fetch a season's detail via the core and become that series. Returns false on failure.
+    private func loadDetail(id: String) -> Bool {
+        let res = core.call("detail", ["id": id])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any],
+              let detail = data["detail"] as? [String: Any] else {
+            lastError = res["error"] as? String ?? "获取剧集失败"
+            return false
+        }
+        seriesID = id
+        seriesTitle = detail["title"] as? String ?? ""
+        if let c = detail["cover"] as? String, !c.isEmpty { seriesCover = c }
+        seasonNumber = detail["seasonIndex"] as? Int ?? 0
+        multiSeason = detail["multiSeason"] as? Bool ?? false
+        episodes = (detail["episodes"] as? [[String: Any]] ?? []).compactMap { e in
+            guard let vid = e["vid"] as? String, !vid.isEmpty else { return nil }
+            return Episode(number: e["index"] as? Int ?? 0, vid: vid)
+        }
+        currentIdx = -1
+        Log.shared.info("GuoDuo detail id=\(id) title=\(seriesTitle) season=\(seasonNumber) multi=\(multiSeason) episodes=\(episodes.count)")
+        return true
+    }
+
+    private struct SeasonInfo {
+        let id: String
+        let title: String
+        let cover: String
+        let number: Int
+    }
+
+    /// The multi-season listing's next season after the current one, if any.
+    private func nextSeason() -> SeasonInfo? {
+        guard multiSeason, !seriesID.isEmpty else { return nil }
+        let res = core.call("seasons", ["id": seriesID])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any],
+              let items = data["items"] as? [[String: Any]] else { return nil }
+        let later: [SeasonInfo] = items.compactMap { o in
+            guard let id = o["id"] as? String, id != seriesID else { return nil }
+            let num = o["number"] as? Int ?? 0
+            let eps = o["episodes"] as? Int ?? 0
+            guard eps > 0, num > seasonNumber else { return nil }
+            return SeasonInfo(id: id, title: o["title"] as? String ?? "",
+                              cover: o["cover"] as? String ?? "", number: num)
+        }
+        return later.min { $0.number < $1.number }
+    }
+
+    /// Next episode; at the end of a season jump to the next season's first episode
+    /// (same behaviour as the GuoDuo TV app). Returns an error message, nil on success.
+    private func playNext() async -> String? {
+        if currentIdx + 1 < episodes.count {
+            return await startEpisode(currentIdx + 1, start: 0) ? nil : (lastError.isEmpty ? "取流失败" : lastError)
+        }
+        if let next = nextSeason() {
+            Log.shared.info("GuoDuo next → season \(next.number) id=\(next.id)")
+            if loadDetail(id: next.id) {
+                if !next.cover.isEmpty { seriesCover = next.cover }
+                return await startEpisode(0, start: 0) ? nil : (lastError.isEmpty ? "取流失败" : lastError)
+            }
+            return lastError.isEmpty ? "获取下一季失败" : lastError
+        }
+        return "已经是最后一集"
+    }
+
+    /// The multi-season listing's previous season before the current one, if any.
+    private func previousSeason() -> SeasonInfo? {
+        guard multiSeason, !seriesID.isEmpty else { return nil }
+        let res = core.call("seasons", ["id": seriesID])
+        guard (res["ok"] as? Bool) == true,
+              let data = res["data"] as? [String: Any],
+              let items = data["items"] as? [[String: Any]] else { return nil }
+        let earlier: [SeasonInfo] = items.compactMap { o in
+            guard let id = o["id"] as? String, id != seriesID else { return nil }
+            let num = o["number"] as? Int ?? 0
+            let eps = o["episodes"] as? Int ?? 0
+            guard eps > 0, num < seasonNumber else { return nil }
+            return SeasonInfo(id: id, title: o["title"] as? String ?? "",
+                              cover: o["cover"] as? String ?? "", number: num)
+        }
+        return earlier.max { $0.number < $1.number }
+    }
+
+    /// Previous episode; at the first episode of a season jump to the previous season's last episode.
+    private func playPrevious() async -> String? {
+        if currentIdx > 0 {
+            return await startEpisode(currentIdx - 1, start: 0) ? nil : (lastError.isEmpty ? "取流失败" : lastError)
+        }
+        if let prev = previousSeason() {
+            Log.shared.info("GuoDuo previous → season \(prev.number) id=\(prev.id)")
+            if loadDetail(id: prev.id) {
+                if !prev.cover.isEmpty { seriesCover = prev.cover }
+                let last = episodes.count - 1
+                guard last >= 0 else { return "上一季没有可播的剧集" }
+                return await startEpisode(last, start: 0) ? nil : (lastError.isEmpty ? "取流失败" : lastError)
+            }
+            return lastError.isEmpty ? "获取上一季失败" : lastError
+        }
+        return "已经是第一集"
+    }
+
     private func play(_ req: HTTPRequest) async -> HTTPResponse {
         guard req.method == "POST" else { return json(["error": "method"], status: 405) }
         let body = jsonBody(req)
@@ -212,28 +315,18 @@ actor GuoDuoService {
         let cover = body["cover"] as? String ?? ""
         if id != seriesID || episodes.isEmpty {
             seriesID = id
-            seriesCover = cover
             seriesTitle = ""
+            seriesCover = cover
             episodes = []
             currentIdx = -1
+            seasonNumber = 0
+            multiSeason = false
             lastError = ""
-            let res = core.call("detail", ["id": id])
-            guard (res["ok"] as? Bool) == true,
-                  let data = res["data"] as? [String: Any],
-                  let detail = data["detail"] as? [String: Any] else {
-                let msg = res["error"] as? String ?? "获取剧集失败"
-                lastError = msg
+            guard loadDetail(id: id) else {
+                let msg = lastError.isEmpty ? "获取剧集失败" : lastError
                 return json(["error": msg], status: 502)
             }
-            seriesTitle = detail["title"] as? String ?? ""
-            if seriesCover.isEmpty { seriesCover = detail["cover"] as? String ?? "" }
-            if let eps = detail["episodes"] as? [[String: Any]] {
-                episodes = eps.compactMap { e in
-                    guard let vid = e["vid"] as? String, !vid.isEmpty else { return nil }
-                    return Episode(number: e["index"] as? Int ?? 0, vid: vid)
-                }
-            }
-            Log.shared.info("GuoDuo detail id=\(id) title=\(seriesTitle) episodes=\(episodes.count)")
+            if !cover.isEmpty { seriesCover = cover }
         }
         guard index < episodes.count else {
             return json(["error": "集数超出范围"], status: 400)
@@ -270,6 +363,7 @@ actor GuoDuoService {
         guard req.method == "POST" else { return json(["error": "method"], status: 405) }
         let body = jsonBody(req)
         let action = (body["action"] as? String ?? "").lowercased()
+        Log.shared.info("GuoDuo control action=\(action) version=\(body["version"] as? Int ?? -1) cur=\(version)")
         if let v = body["version"] as? Int, v != version {
             return json(["error": "已切换剧集，请重新同步"], status: 409)
         }
@@ -292,9 +386,15 @@ actor GuoDuoService {
         case "rewind":
             await dlna.nvaSeek(seconds: max(0, st.position - 10))
         case "next":
-            await startEpisode(currentIdx + 1, start: 0)
+            if let err = await playNext() {
+                Log.shared.info("GuoDuo control next failed: \(err)")
+                return json(["error": err], status: 409)
+            }
         case "previous":
-            await startEpisode(currentIdx - 1, start: 0)
+            if let err = await playPrevious() {
+                Log.shared.info("GuoDuo control previous failed: \(err)")
+                return json(["error": err], status: 409)
+            }
         default:
             break   // menu / home / boost / speed / quality: accepted as no-op
         }
@@ -308,14 +408,15 @@ actor GuoDuoService {
         let body = jsonBody(req)
         let key = (body["key"] as? String ?? "").lowercased()
         let phase = (body["phase"] as? String ?? "tap").lowercased()
+        Log.shared.info("GuoDuo key=\(key) phase=\(phase)")
         // Hold / repeat phases don't trigger actions here (only tap or release).
         if phase == "down" || phase == "repeat" { return json(["ok": true]) }
         let st = await dlna.nvaStatus()
         switch key {
         case "up":
-            await startEpisode(currentIdx - 1, start: 0)
+            if let err = await playPrevious() { return json(["error": err], status: 409) }
         case "down":
-            await startEpisode(currentIdx + 1, start: 0)
+            if let err = await playNext() { return json(["error": err], status: 409) }
         case "left":
             await dlna.nvaSeek(seconds: max(0, st.position - 10))
         case "right":
