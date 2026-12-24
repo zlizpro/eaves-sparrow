@@ -2,9 +2,9 @@
 //  FloatingCodePanel.swift
 //  eavesparrow
 //
-//  验证码悬浮窗：200×134 无边框 NSPanel 单例（不抢焦点、level 高于刘海窗 27）。
+//  验证码悬浮窗：180×112 无边框 NSPanel 单例（不抢焦点、level 高于刘海窗 27）。
 //  - 出现在鼠标光标附近（自动贴边不出屏）
-//  - 内容：来源徽标 / 验证码大字（点击 = 逐字直输）/ 来自 … / 提示行 / 复制·粘贴·回车 三按钮 / 左上红点关闭
+//  - 内容：来源徽标 / 验证码大字（点击 = 逐字直输）/ 提示行 / 复制·粘贴·回车 三按钮 / 左上红点关闭
 //  - 新验证码到来：原地替换内容 + 重新定位 + 重置 10 分钟自动关闭计时
 //  - 「自动回车」开启时：直输 / 粘贴后自动按 Return
 //
@@ -56,7 +56,7 @@ struct FloatingCodeView: View {
             VStack(spacing: 0) {
                 Button(action: onDirectType) {
                     Text(code)
-                        .font(.system(size: 30, weight: .bold))
+                        .font(.system(size: 28, weight: .bold))
                         .monospacedDigit()
                         .foregroundColor(.primary)
                         .lineLimit(1)
@@ -65,25 +65,20 @@ struct FloatingCodeView: View {
                 .buttonStyle(.plain)
                 .padding(.top, 19)
 
-                Text("来自 \(source)")
-                    .font(.system(size: 10))
-                    .foregroundColor(.secondary)
-                    .padding(.top, 1)
-
                 Text("点击下方按钮填入当前输入框")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
-                    .padding(.top, 3)
+                    .padding(.top, 2)
 
                 Spacer(minLength: 0)
 
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     actionButton("复制", systemImage: "doc.on.doc", action: onCopy)
                     actionButton("粘贴", systemImage: nil, action: onPaste, primary: true)
                     actionButton("回车 ⏎", systemImage: nil, action: onEnter)
                 }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
             }
 
             // 来源徽标（右上）
@@ -99,8 +94,8 @@ struct FloatingCodeView: View {
                 }
                 Spacer()
             }
-            .padding(.top, 8)
-            .padding(.trailing, 10)
+            .padding(.top, 7)
+            .padding(.trailing, 9)
 
             // 关闭红点（左上）
             VStack {
@@ -117,10 +112,10 @@ struct FloatingCodeView: View {
                 }
                 Spacer()
             }
-            .padding(.top, 10)
-            .padding(.leading, 10)
+            .padding(.top, 9)
+            .padding(.leading, 9)
         }
-        .frame(width: 200, height: 134)
+        .frame(width: 180, height: 112)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
@@ -128,14 +123,14 @@ struct FloatingCodeView: View {
     private func actionButton(_ title: String, systemImage: String?,
                               action: @escaping () -> Void, primary: Bool = false) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 3) {
                 if let systemImage {
-                    Image(systemName: systemImage).font(.system(size: 11))
+                    Image(systemName: systemImage).font(.system(size: 10))
                 }
-                Text(title).font(.system(size: 11.5, weight: .medium))
+                Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 28)
+            .frame(height: 24)
         }
         .buttonStyle(.plain)
         .background(
@@ -161,7 +156,7 @@ final class FloatingCodePanel: NSPanel {
 
 final class FloatingCodePanelController {
     static let shared = FloatingCodePanelController()
-    static let panelSize = NSSize(width: 200, height: 134)
+    static let panelSize = NSSize(width: 180, height: 112)
     static let lifetime: TimeInterval = 600
 
     private(set) var panel: FloatingCodePanel?
