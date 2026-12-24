@@ -61,12 +61,11 @@ struct DynamicNotchApp: App {
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            Button("搜索歌词…") {
-                Task { @MainActor in openLyricsSettings() }
-            }
             CheckForUpdatesView(updater: updaterController.updater)
             Toggle("Desktop lyrics", isOn: $desktopLyricsEnabled)
             Menu("歌词") {
+                Button("搜索歌词…") { LyricsSearchWindowController.shared.show() }
+                Divider()
                 Toggle("Auto-save lyrics to local folder", isOn: $lyricsAutoSaveToLocalFolder)
                 Toggle("Auto-save .lrc beside track", isOn: $lyricsAutoSaveBesideTrack)
                 Toggle("Auto-write lyrics to audio tag", isOn: $lyricsAutoEmbedTag)
@@ -137,7 +136,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in LyricsDisplay.adjustOffset(by: -100) }
         }
         KeyboardShortcuts.onKeyUp(for: .lyricsSearch) {
-            Task { @MainActor in openLyricsSettings() }
+            Task { @MainActor in LyricsSearchWindowController.shared.show() }
         }
     }
 

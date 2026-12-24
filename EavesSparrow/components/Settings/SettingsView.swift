@@ -2070,7 +2070,8 @@ struct Shortcuts: View {
             } header: {
                 Text(L.t("歌词", "Lyrics"))
             } footer: {
-                Text(L.t("「搜索歌词」会打开 设置 → 歌词 页（手动搜索区）。", "Search lyrics opens Settings → Lyrics (manual search)."))
+                Text(L.t("「搜索歌词」打开搜索歌词窗口（歌曲/艺人 + 结果列表，双击应用）。",
+                         "Search lyrics opens the Search Lyrics window (title/artist + results list, double-click to apply)."))
                     .foregroundStyle(.secondary)
                     .font(.caption)
             }

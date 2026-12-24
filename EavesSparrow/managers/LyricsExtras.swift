@@ -208,7 +208,7 @@ final class MenuBarLyricsController: NSObject, NSMenuDelegate {
     @objc private func actOffsetDown() { LyricsDisplay.adjustOffset(by: -100) }
     @objc private func actOffsetReset() { Defaults[.lyricsOffsetMs] = 0 }
     @objc private func actMarkWrong() { LyricsManager.shared.markCurrentWrong() }
-    @objc private func actSearch() { openLyricsSettings() }
+    @objc private func actSearch() { LyricsSearchWindowController.shared.show() }
     @objc private func actCloseMenuBar() { Defaults[.lyricsMenuBarEnabled] = false }
 }
 
@@ -315,7 +315,7 @@ struct LyricsListView: View {
                     .lineLimit(1)
             }
             Spacer()
-            Button(L.t("搜索歌词…", "Search…")) { openLyricsSettings() }
+            Button(L.t("搜索歌词…", "Search…")) { LyricsSearchWindowController.shared.show() }
                 .controlSize(.small)
             Button(L.t("导入 .lrc…", "Import .lrc…")) { importPanel() }
                 .controlSize(.small)
@@ -596,4 +596,212 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
 
 extension NSTouchBarItem.Identifier {
     static let eavesSparrowLyricsLine = NSTouchBarItem.Identifier("com.zliz.eavesparrow.lyrics.line")
+}
+
+// MARK: - 搜索歌词窗口（对标原版：歌曲/艺人 + 结果表（歌曲·艺人·来源）+ 封面）
+
+@MainActor
+final class LyricsSearchWindowController: NSWindowController, NSWindowDelegate {
+    static let shared = LyricsSearchWindowController()
+
+    private init() {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 420),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                         backing: .buffered, defer: false)
+        w.title = L.t("搜索歌词", "Search Lyrics")
+        w.isReleasedWhenClosed = false
+        w.minSize = NSSize(width: 560, height: 320)
+        w.center()
+        super.init(window: w)
+        w.contentView = NSHostingView(rootView: LyricsSearchView())
+        w.delegate = self
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func show() {
+        NSApp.activate(ignoringOtherApps: true)
+        if window?.isVisible != true { window?.center() }
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+struct LyricsSearchView: View {
+    @ObservedObject private var musicManager = MusicManager.shared
+    @ObservedObject private var lyricsManager = LyricsManager.shared
+    @State private var queryTitle = ""
+    @State private var queryArtist = ""
+    @State private var selectedID: UUID?
+    @State private var didAutoSearch = false
+
+    private var results: [LyricsManager.Candidate] { lyricsManager.searchResults }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            searchBar
+            Divider()
+            HStack(spacing: 0) {
+                resultList
+                Divider()
+                artworkPanel
+            }
+        }
+        .frame(minWidth: 560, minHeight: 320)
+        .onAppear { prefillAndSearch() }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            Text(L.t("歌曲:", "Title:"))
+                .foregroundStyle(.secondary)
+            TextField(L.t("歌曲名", "Song title"), text: $queryTitle)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { runSearch() }
+            Text(L.t("艺人:", "Artist:"))
+                .foregroundStyle(.secondary)
+            TextField(L.t("歌手", "Artist"), text: $queryArtist)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { runSearch() }
+            Button(L.t("搜索", "Search")) { runSearch() }
+                .disabled(lyricsManager.isSearchingCandidates)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+    }
+
+    private var resultList: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Text(L.t("歌曲", "Title")).frame(maxWidth: .infinity, alignment: .leading)
+                Text(L.t("艺人", "Artist")).frame(width: 110, alignment: .leading)
+                Text(L.t("来源", "Source")).frame(width: 76, alignment: .leading)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            Divider()
+            if results.isEmpty {
+                Spacer()
+                if lyricsManager.isSearchingCandidates {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(L.t("搜索中…", "Searching…")).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(didAutoSearch && !queryTitle.isEmpty
+                         ? L.t("没有找到匹配的歌词", "No lyrics found")
+                         : L.t("输入歌曲名后点「搜索」", "Enter a title and press Search"))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(results) { c in
+                            row(c)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                Divider()
+                HStack {
+                    if lyricsManager.isSearchingCandidates {
+                        ProgressView().controlSize(.small)
+                        Text(L.t("搜索中…", "Searching…")).font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text(L.t("共 \(results.count) 条 · 双击一条应用到当前歌曲",
+                                 "\(results.count) results · double-click to apply"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func row(_ c: LyricsManager.Candidate) -> some View {
+        let isSel = selectedID == c.id
+        return HStack(spacing: 0) {
+            Text(c.lyrics.idTags[.title] ?? "—")
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(c.lyrics.idTags[.artist] ?? "—")
+                .lineLimit(1)
+                .frame(width: 110, alignment: .leading)
+            Text(LyricsSearchView.sourceName(c.source))
+                .lineLimit(1)
+                .foregroundStyle(isSel ? Color.white.opacity(0.85) : Color.secondary)
+                .frame(width: 76, alignment: .leading)
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(isSel ? Color.white : Color.primary)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 5)
+                .fill(isSel ? Color.accentColor : Color.clear)
+                .padding(.horizontal, 6)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { apply(c) }
+        .onTapGesture { selectedID = c.id }
+        .contextMenu {
+            Button(L.t("应用到当前歌曲", "Apply to current song")) { apply(c) }
+        }
+    }
+
+    private var artworkPanel: some View {
+        Image(nsImage: musicManager.albumArt)
+            .resizable()
+            .aspectRatio(contentMode: .fill)
+            .frame(width: 230)
+            .frame(maxHeight: .infinity)
+            .clipped()
+            .background(Color.secondary.opacity(0.06))
+    }
+
+    private func apply(_ c: LyricsManager.Candidate) {
+        selectedID = c.id
+        lyricsManager.apply(c)
+        LyricsSearchWindowController.shared.window?.close()
+    }
+
+    static func sourceName(_ s: String) -> String {
+        switch s {
+        case "netease": return "163"
+        case "qq": return "QQMusic"
+        case "kugou": return "Kugou"
+        case "kuwo": return "Kuwo"
+        case "gecimi": return "Gecimi"
+        case "syair": return "Syair"
+        case "lrclib": return "lrclib"
+        default: return s
+        }
+    }
+
+    private func prefillAndSearch() {
+        guard !didAutoSearch else { return }
+        didAutoSearch = true
+        let mm = MusicManager.shared
+        let t = mm.songTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !t.isEmpty && t != "I'm Handsome" && t != "Not Playing" && t != "Song" {
+            queryTitle = t
+            queryArtist = mm.artistName.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if !queryTitle.isEmpty { runSearch() }
+    }
+
+    private func runSearch() {
+        let t = queryTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let a = queryArtist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        selectedID = nil
+        let dur = MusicManager.shared.songDuration
+        lyricsManager.searchCandidates(title: t, artist: a, duration: dur > 0 ? dur : 180)
+    }
 }
