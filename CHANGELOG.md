@@ -2,6 +2,15 @@
 
 > GPLv3 衍生作品改动记录（相对 Boring Notch 基底）。
 
+## v0.3.13（2026-12-24 验证码插件真机修复：短信 / 邮件源 + 关键词扩充兜底）
+- 短信源：真机发现 `~/Library/Messages` 的 FSEvents 对 imagent 写 `chat.db-wal` 不派发 → `MessagesMonitor` 加 1s 轮询兜底（stat `chat.db/-wal/-shm` 签名变了才查库，空闲零 SQL；FSEvent 快路径保留）
+- 通知源：`NotificationMonitor.pollTick` 水位未就绪时每 2s 尝试补建（无 FDA 启动后授权不用重启）
+- 邮件源三连修：本地化邮箱名（`收件箱.mbox` 等）识别 + 排除垃圾箱/已删除/草稿/已发送；Subject RFC 2047 解码 + 主题正文合并；htmlToText 空白归一化
+- 关键词扩充到 24 个（校验码 / 验证代码 / 动态码 / 安全码 / 确认码 / 登录码 / 激活码 / verify code / confirmation code / one-time code / passcode / OTP…）；无关键词时时限短语兜底（分钟内有效、秒内有效、expires in、valid for 等，可关）
+- 4 位数字与字母数字混合验证码（正则本来支持，补测试）
+- 老用户关键词表一次性迁移（把新默认关键词并进已存 Defaults 列表）
+- 版本 0.3.13 / build 49
+
 ## 未发布 — 图标/资源清理
 - 审查全 App 图标引用：AppIcon/AppIcon.icns/welcome logo2/设置图标选择器 均为新图标 ✓
 - 删除未使用的旧品牌资源：`logo.imageset`（256-mac 1.png，旧 logo）、空 `defaultmusic.imageset`（`chrome.imageset` 仍被 DownloadView 的 `Image(.chrome)` 使用，保留）
