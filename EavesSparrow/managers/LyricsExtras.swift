@@ -212,22 +212,31 @@ final class MenuBarLyricsController: NSObject, NSMenuDelegate {
     @objc private func actCloseMenuBar() { Defaults[.lyricsMenuBarEnabled] = false }
 }
 
-// MARK: - 歌词列表窗口（多行滚动 + 当前行高亮 + 双击跳转）
+// MARK: - 歌词窗口（对标原版：圆角半透明浮窗 + 多行歌词上下滚动 + 当前行高亮）
 
 @MainActor
 final class LyricsListWindowController: NSWindowController, NSWindowDelegate {
     static let shared = LyricsListWindowController()
 
     private init() {
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 560),
-                         styleMask: [.titled, .closable, .resizable, .miniaturizable],
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400),
+                         styleMask: [.borderless, .resizable],
                          backing: .buffered, defer: false)
         w.title = L.t("歌词", "Lyrics")
         w.isReleasedWhenClosed = false
-        w.minSize = NSSize(width: 300, height: 360)
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = true
+        w.isMovableByWindowBackground = true
+        w.level = .floating
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        w.minSize = NSSize(width: 340, height: 260)
         w.center()
         super.init(window: w)
-        w.contentView = NSHostingView(rootView: LyricsListView())
+        let host = NSHostingView(rootView: LyricsListView())
+        host.layer?.cornerRadius = 18
+        host.layer?.masksToBounds = true
+        w.contentView = host
         w.delegate = self
     }
 
@@ -235,7 +244,7 @@ final class LyricsListWindowController: NSWindowController, NSWindowDelegate {
 
     func show() {
         NSApp.activate(ignoringOtherApps: true)
-        window?.center()
+        if window?.isVisible != true { window?.center() }
         window?.makeKeyAndOrderFront(nil)
     }
 }
@@ -256,43 +265,28 @@ struct LyricsListView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
+        ZStack(alignment: .top) {
+            Color(white: 0.32).opacity(0.94)
             if lines.isEmpty {
-                Spacer()
-                Text(lyricsManager.isLoading ? "…" : L.t("暂无歌词", "No lyrics"))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 4) {
-                            ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                                row(idx: idx, line: line).id(idx)
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .onReceive(timer) { now in
-                        let all = lines
-                        guard !all.isEmpty else { return }
-                        let elapsed = LyricsDisplay.elapsed(now: now, musicManager: musicManager)
-                            + Double(offsetMs) / 1000.0
-                        let idx = LyricsDisplay.currentIndex(all, elapsed: elapsed)
-                        if idx != currentLineID {
-                            currentLineID = idx
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                proxy.scrollTo(idx, anchor: .center)
-                            }
-                        }
-                    }
+                VStack(spacing: 10) {
+                    Text(lyricsManager.isLoading ? "…" : L.t("暂无歌词", "No lyrics"))
+                        .foregroundStyle(Color.white.opacity(0.6))
+                    Button(L.t("搜索歌词…", "Search lyrics…")) { LyricsSearchWindowController.shared.show() }
+                        .controlSize(.small)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                lyricsScroll
             }
+            topBar
         }
-        .frame(minWidth: 300, minHeight: 360)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+        )
+        .frame(minWidth: 340, minHeight: 260)
+        .contextMenu { menuItems }
         .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
@@ -303,25 +297,72 @@ struct LyricsListView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(musicManager.songTitle.isEmpty ? "—" : musicManager.songTitle)
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
-                Text(musicManager.artistName)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+    private var lyricsScroll: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVStack(spacing: 8) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
+                        row(idx: idx, line: line).id(idx)
+                    }
+                }
+                .padding(.vertical, 150)
+                .padding(.horizontal, 18)
+                .frame(maxWidth: .infinity)
             }
+            .onReceive(timer) { now in
+                let all = lines
+                guard !all.isEmpty else { return }
+                let elapsed = LyricsDisplay.elapsed(now: now, musicManager: musicManager)
+                    + Double(offsetMs) / 1000.0
+                let idx = LyricsDisplay.currentIndex(all, elapsed: elapsed)
+                if idx != currentLineID {
+                    currentLineID = idx
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        proxy.scrollTo(idx, anchor: .center)
+                    }
+                }
+            }
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button {
+                LyricsListWindowController.shared.window?.close()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.8))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(L.t("关闭", "Close"))
             Spacer()
-            Button(L.t("搜索歌词…", "Search…")) { LyricsSearchWindowController.shared.show() }
-                .controlSize(.small)
-            Button(L.t("导入 .lrc…", "Import .lrc…")) { importPanel() }
-                .controlSize(.small)
+            Menu { menuItems } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.white.opacity(0.8))
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(L.t("更多…", "More…"))
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.top, 10)
+    }
+
+    @ViewBuilder
+    private var menuItems: some View {
+        Button(L.t("搜索歌词…", "Search lyrics…")) { LyricsSearchWindowController.shared.show() }
+        Button(L.t("导入 .lrc…", "Import .lrc…")) { importPanel() }
+        Divider()
+        Button(L.t("标记当前歌词为错误", "Mark current lyrics wrong")) {
+            lyricsManager.markCurrentWrong()
+        }
+        .disabled(lyricsManager.lyrics == nil)
+        Button(L.t("歌词设置…", "Lyrics settings…")) { openLyricsSettings() }
     }
 
     private func importPanel() {
@@ -337,31 +378,40 @@ struct LyricsListView: View {
         }
     }
 
-    @ViewBuilder
     private func row(idx: Int, line: LyricsLine) -> some View {
         let isCurrent = idx == currentLineID
+        let dist = isCurrent ? 0 : abs(idx - currentLineID)
         let tr = line.attachments.translation() ?? ""
-        VStack(alignment: .leading, spacing: 1) {
+        return VStack(spacing: 2) {
             Text(LyricsDisplay.convert(line.content))
-                .font(.system(size: isCurrent ? 15 : 13, weight: isCurrent ? .semibold : .regular))
-                .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
+                .font(.system(size: isCurrent ? 21 : (dist <= 1 ? 17 : 15),
+                              weight: isCurrent ? .semibold : .regular))
+                .foregroundStyle(isCurrent
+                                 ? Color(red: 0.78, green: 0.89, blue: 0.48)
+                                 : Color.white.opacity(dimFor(dist)))
             if !tr.isEmpty {
                 Text(LyricsDisplay.convert(tr))
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.white.opacity(dimFor(dist) * 0.7))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
         .padding(.vertical, 3)
-        .padding(.horizontal, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isCurrent ? Color.accentColor.opacity(0.12) : Color.clear)
-        )
         .contentShape(Rectangle())
         .onTapGesture(count: 2) {
             let target = max(0, line.position - Double(offsetMs) / 1000.0)
             musicManager.seek(to: target)
+        }
+    }
+
+    private func dimFor(_ dist: Int) -> Double {
+        switch dist {
+        case 0: return 1
+        case 1: return 0.78
+        case 2: return 0.55
+        case 3: return 0.38
+        default: return 0.26
         }
     }
 }
