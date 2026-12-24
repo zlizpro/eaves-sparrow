@@ -448,22 +448,19 @@ struct LyricsListView: View {
         }
     }
 
-    /// 当前行的卡拉OK填充：未唱部分淡色，已唱部分高亮 + 发光（mask 一起裁光晕）
+    /// 当前行：整行发光 + 卡拉OK进度填充（未唱淡色，已唱高亮）
     private func karaokeText(_ text: String, progress: Double) -> some View {
         let lime = Color(red: 0.78, green: 0.89, blue: 0.48)
         return ZStack(alignment: .leading) {
+            Text(text)
+                .foregroundStyle(lime.opacity(0.75))
+                .blur(radius: 10)
             Text(text).foregroundStyle(lime.opacity(0.35))
             Text(text)
                 .foregroundStyle(lime)
-                .shadow(color: lime.opacity(0.85), radius: 7)
-                .shadow(color: lime.opacity(0.45), radius: 18)
                 .mask(alignment: .leading) {
                     GeometryReader { g in
-                        HStack(spacing: 0) {
-                            Rectangle().frame(width: max(0, g.size.width * progress))
-                            Spacer(minLength: 0)
-                        }
-                        .padding(-18)
+                        Rectangle().frame(width: max(0, g.size.width * progress), height: g.size.height, alignment: .leading)
                     }
                 }
         }

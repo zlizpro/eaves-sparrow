@@ -287,19 +287,20 @@ private struct DesktopLyricsHostView: View {
     private func karaokeLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
         let progress = lineProgress(line, elapsed: elapsed, next: next)
         let text = LyricsDisplay.convert(line.content)
-        let halo = max(10, size * 0.9)
         ZStack(alignment: .leading) {
+            // 当前整行发光（不随进度裁）
+            if glowEnabled {
+                Text(text)
+                    .foregroundStyle(progressColor.opacity(0.75))
+                    .blur(radius: max(4, size * 0.32))
+            }
             outlined(Text(text)
                 .foregroundStyle(mainColor.opacity(0.4)))
-            // 已唱部分：发光 + 描边，跟着进度逐字露出（mask 连同光晕一起裁）
-            glowing(outlined(Text(text).foregroundStyle(progressColor)), glow: progressColor)
+            outlined(Text(text).foregroundStyle(progressColor))
                 .mask(alignment: .leading) {
                     GeometryReader { g in
-                        HStack(spacing: 0) {
-                            Rectangle().frame(width: max(0, g.size.width * progress))
-                            Spacer(minLength: 0)
-                        }
-                        .padding(-halo)
+                        Rectangle()
+                            .frame(width: max(0, g.size.width * progress), height: g.size.height, alignment: .leading)
                     }
                 }
         }
@@ -314,18 +315,19 @@ private struct DesktopLyricsHostView: View {
         let col = chars.map(String.init).joined(separator: "\n")
         let progress = lineProgress(line, elapsed: elapsed, next: next)
         let vsize = max(10, min(size, 132 / CGFloat(max(chars.count, 1))))
-        let halo = max(10, size * 0.9)
         ZStack(alignment: .top) {
+            if glowEnabled {
+                Text(col)
+                    .foregroundStyle(progressColor.opacity(0.75))
+                    .blur(radius: max(4, vsize * 0.32))
+            }
             outlined(Text(col)
                 .foregroundStyle(mainColor.opacity(0.4)))
-            glowing(outlined(Text(col).foregroundStyle(progressColor)), glow: progressColor)
+            outlined(Text(col).foregroundStyle(progressColor))
                 .mask(alignment: .top) {
                     GeometryReader { g in
-                        VStack(spacing: 0) {
-                            Rectangle().frame(height: max(0, g.size.height * progress))
-                            Spacer(minLength: 0)
-                        }
-                        .padding(-halo)
+                        Rectangle()
+                            .frame(width: g.size.width, height: max(0, g.size.height * progress), alignment: .top)
                     }
                 }
         }
@@ -364,7 +366,7 @@ private struct DesktopLyricsHostView: View {
         }
     }
 
-    /// 文字发光（两圈同色 shadow：近处亮、远处柔和）
+    /// 文字发光（已改为整行模糊光晕层，见 karaokeLine；此函数保留给其它装饰用）
     @ViewBuilder
     private func glowing<V: View>(_ view: V, glow: Color) -> some View {
         if glowEnabled {
