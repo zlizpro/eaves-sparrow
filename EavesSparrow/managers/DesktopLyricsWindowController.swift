@@ -164,6 +164,20 @@ private struct DesktopLyricsHostView: View {
     @Default(.lyricsDesktopShadowColorHex) private var shadowColorHex
     @Default(.lyricsDesktopGlow) private var glowEnabled
     @State private var hovering = false
+    #if DEBUG
+    private static var dbgLast: TimeInterval = 0
+
+    private static func dbgLog(idx: Int, count: Int, elapsed: Double, line: LyricsLine, next: LyricsLine?) -> Void {
+        let now = Date().timeIntervalSince1970
+        guard now - dbgLast > 1.0 else { return }
+        dbgLast = now
+        let mm = MusicManager.shared
+        NSLog("[lyrics-dbg] idx=%d/%d elapsed=%.2f pos=%.2f isPlaying=%d eT=%.2f rate=%.2f dur=%.1f progress=%.2f timetag=%d text=%@",
+              idx, count, elapsed, line.position, mm.isPlaying ? 1 : 0, mm.elapsedTime, mm.playbackRate, mm.songDuration,
+              LyricsDisplay.progress(line, elapsed: elapsed, next: next, songDuration: mm.songDuration),
+              line.attachments.timetag != nil ? 1 : 0, line.content)
+    }
+    #endif
 
     private var size: CGFloat { CGFloat(fontSize) }
 
@@ -230,10 +244,15 @@ private struct DesktopLyricsHostView: View {
         if !lines.isEmpty {
             let idx = currentIndex(lines, elapsed: elapsed)
             let line = lines[idx]
-            let next: LyricsLine? = (singleLine || vertical) ? nil : (idx + 1 < lines.count ? lines[idx + 1] : nil)
+            // 真实下一行：用于算当前行进度/时长（不能被单行/竖排模式置 nil，否则进度会变成按整首歌时长算）
+            let nextLine: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
+            let next: LyricsLine? = (singleLine || vertical) ? nil : nextLine
+            #if DEBUG
+            let _ = Self.dbgLog(idx: idx, count: lines.count, elapsed: elapsed, line: line, next: nextLine)
+            #endif
             VStack(spacing: size / 3.2) {
                 if vertical {
-                    verticalLine(line, elapsed: elapsed)
+                    verticalLine(line, elapsed: elapsed, next: nextLine)
                 } else {
                     if furiganaEnabled, let f = LyricsDisplay.furiganaText(for: line) {
                         outlined(Text(LyricsDisplay.convert(f))
@@ -241,7 +260,7 @@ private struct DesktopLyricsHostView: View {
                             .foregroundStyle(mainColor.opacity(0.7))
                             .lineLimit(1))
                     }
-                    karaokeLine(line, elapsed: elapsed, next: next)
+                    karaokeLine(line, elapsed: elapsed, next: nextLine)
                 }
                 if !singleLine, !vertical, showTranslation, let tr = line.attachments.translation(),
                    !tr.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -290,10 +309,10 @@ private struct DesktopLyricsHostView: View {
 
     /// 竖排模式：一字一行自上而下，进度按高度填充
     @ViewBuilder
-    private func verticalLine(_ line: LyricsLine, elapsed: Double) -> some View {
+    private func verticalLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
         let chars = Array(LyricsDisplay.convert(line.content))
         let col = chars.map(String.init).joined(separator: "\n")
-        let progress = lineProgress(line, elapsed: elapsed, next: nil)
+        let progress = lineProgress(line, elapsed: elapsed, next: next)
         let vsize = max(10, min(size, 132 / CGFloat(max(chars.count, 1))))
         let halo = max(10, size * 0.9)
         ZStack(alignment: .top) {
