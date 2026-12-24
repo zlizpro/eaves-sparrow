@@ -38,7 +38,19 @@ final class MessAutoManager: ObservableObject {
     private var lastDelivered: [String: Date] = [:]
     private let dedupeWindow: TimeInterval = 5
 
+    /// 旧版默认关键词迁移：给已存的关键词列表补上新增的同义词（一次性）。
+    private static func migrateKeywordsIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "messAutoKeywordsMergedV2") else { return }
+        var merged = Defaults[.messAutoKeywords]
+        let before = merged
+        for kw in CodeParser.defaultKeywords where !merged.contains(kw) { merged.append(kw) }
+        if merged != before { Defaults[.messAutoKeywords] = merged }
+        defaults.set(true, forKey: "messAutoKeywordsMergedV2")
+    }
+
     private init() {
+        Self.migrateKeywordsIfNeeded()
         FloatingCodePanelController.shared.onAction = { s in Log.shared.info("messauto action: \(s)") }
         #if DEBUG
         // 调试钩子（仅 Debug 构建）：命令行发一条分布式通知即可在真机上弹悬浮窗，用于验证点击/直输链路。
