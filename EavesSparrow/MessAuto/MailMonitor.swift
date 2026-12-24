@@ -50,6 +50,7 @@ final class MailMonitor {
     /// 开始监听。回调在内部串行队列上执行。
     @discardableResult
     func start() -> Bool {
+        guard watcher == nil else { return true }
         let dir = Self.latestVersionDirectory(in: baseDir) ?? baseDir
         versionDir = dir
         onLog?("Mail 数据目录: \(dir)")
@@ -88,6 +89,7 @@ final class MailMonitor {
         let canonical = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
         let key = "\(canonical)#\(size)#\(mtime)"
         if processedKeys.contains(key) { return nil }
+        if processedKeys.count >= 500 { processedKeys.removeAll(keepingCapacity: true) }
         processedKeys.insert(key)
 
         guard let text = EmlxParser.plainText(atPath: path),

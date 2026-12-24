@@ -52,13 +52,14 @@ final class MessagesMonitor {
     /// 开始监听：先对齐水位，再挂 FSEvents（chat.db / chat.db-wal / chat.db-shm）。
     @discardableResult
     func start() -> Bool {
-        queue.sync {
-            if !watermarkReady {
-                if _establishWatermark() {
-                    onLog?("水位对齐 ROWID=\(lastRowID)")
-                } else {
-                    onLog?("消息库暂不可读（无完全磁盘访问？）——首轮只建水位，不回扫")
-                }
+        guard watcher == nil else { return true }
+        // 水位对齐放在自己的串行队列（不在调用方线程上读 SQLite，避免阻塞主线程）
+        queue.async { [weak self] in
+            guard let self, !self.watermarkReady else { return }
+            if self._establishWatermark() {
+                self.onLog?("水位对齐 ROWID=\(self.lastRowID)")
+            } else {
+                self.onLog?("消息库暂不可读（无完全磁盘访问？）——首轮只建水位，不回扫")
             }
         }
         let w = FileEventWatcher(paths: [watchDir]) { [weak self] paths in

@@ -194,25 +194,29 @@ final class FloatingCodePanelController {
             },
             onPaste: { [weak self] in
                 MessAutoDelivery.copyToClipboard(code)
-                usleep(40_000)
-                MessAutoDelivery.pasteWithCommandV()
-                if autoEnter {
-                    usleep(60_000)
-                    MessAutoDelivery.pressReturn()
+                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                    usleep(40_000)
+                    MessAutoDelivery.pasteWithCommandV()
+                    if autoEnter {
+                        usleep(60_000)
+                        MessAutoDelivery.pressReturn()
+                    }
+                    self?.close()
                 }
-                self?.close()
             },
             onEnter: { [weak self] in
                 MessAutoDelivery.pressReturn()
                 self?.close()
             },
             onDirectType: { [weak self] in
-                MessAutoDelivery.typeText(code)
-                if autoEnter {
-                    usleep(60_000)
-                    MessAutoDelivery.pressReturn()
+                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                    MessAutoDelivery.typeText(code)
+                    if autoEnter {
+                        usleep(60_000)
+                        MessAutoDelivery.pressReturn()
+                    }
+                    self?.close()
                 }
-                self?.close()
             }
         )
         if let hosting {

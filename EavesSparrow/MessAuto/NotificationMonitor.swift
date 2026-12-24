@@ -81,13 +81,14 @@ final class NotificationMonitor {
 
     @discardableResult
     func start() -> Bool {
-        queue.sync {
-            if !watermarkReady {
-                if _establishWatermark() {
-                    onLog?("通知库水位对齐 rec_id=\(lastRecID)")
-                } else {
-                    onLog?("通知库暂不可读（无完全磁盘访问？）——首轮只建水位，不回扫")
-                }
+        guard watcher == nil else { return true }
+        // 水位对齐放在自己的串行队列（不在调用方线程上读 SQLite，避免阻塞主线程）
+        queue.async { [weak self] in
+            guard let self, !self.watermarkReady else { return }
+            if self._establishWatermark() {
+                self.onLog?("通知库水位对齐 rec_id=\(self.lastRecID)")
+            } else {
+                self.onLog?("通知库暂不可读（无完全磁盘访问？）——首轮只建水位，不回扫")
             }
         }
         let dir = (dbPath as NSString).deletingLastPathComponent

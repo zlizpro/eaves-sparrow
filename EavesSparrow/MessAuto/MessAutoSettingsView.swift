@@ -150,44 +150,23 @@ struct MessAutoSettingsView: View {
             }
 
             Section {
-                if let lastRead = manager.diagnostics.lastReadAt {
-                    HStack(spacing: 6) {
-                        statusText(L.t("信息库", "Messages DB"), ok: manager.diagnostics.messagesDBReadable)
-                        Text("·").foregroundStyle(.secondary)
-                        statusText(manager.diagnostics.mailDirName.map { L.t("邮件目录 \($0)", "Mail \($0)") }
-                                      ?? L.t("邮件目录", "Mail dir"),
-                                   ok: manager.diagnostics.mailReadable)
-                        Text("·").foregroundStyle(.secondary)
-                        statusText(L.t("通知库", "Notification DB"), ok: manager.diagnostics.notificationsReadable)
-                        Spacer()
-                        Text(L.t("最近读取 ", "Last read ") + Self.relativeText(lastRead))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Button(L.t("刷新", "Refresh")) {
-                            manager.refreshDiagnostics()
-                            Task { await permModel.refresh() }
-                        }
-                        .controlSize(.small)
+                HStack(spacing: 6) {
+                    statusText(L.t("信息库", "Messages DB"), ok: manager.diagnostics.messagesDBReadable)
+                    Text("·").foregroundStyle(.secondary)
+                    statusText(manager.diagnostics.mailDirName.map { L.t("邮件目录 \($0)", "Mail \($0)") }
+                                  ?? L.t("邮件目录", "Mail dir"),
+                               ok: manager.diagnostics.mailReadable)
+                    Text("·").foregroundStyle(.secondary)
+                    statusText(L.t("通知库", "Notification DB"), ok: manager.diagnostics.notificationsReadable)
+                    Spacer()
+                    Text(lastReadText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button(L.t("刷新", "Refresh")) {
+                        manager.refreshDiagnostics()
+                        Task { await permModel.refresh() }
                     }
-                } else {
-                    HStack(spacing: 6) {
-                        statusText(L.t("信息库", "Messages DB"), ok: manager.diagnostics.messagesDBReadable)
-                        Text("·").foregroundStyle(.secondary)
-                        statusText(manager.diagnostics.mailDirName.map { L.t("邮件目录 \($0)", "Mail \($0)") }
-                                      ?? L.t("邮件目录", "Mail dir"),
-                                   ok: manager.diagnostics.mailReadable)
-                        Text("·").foregroundStyle(.secondary)
-                        statusText(L.t("通知库", "Notification DB"), ok: manager.diagnostics.notificationsReadable)
-                        Spacer()
-                        Text(L.t("最近读取 —", "Last read —"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Button(L.t("刷新", "Refresh")) {
-                            manager.refreshDiagnostics()
-                            Task { await permModel.refresh() }
-                        }
-                        .controlSize(.small)
-                    }
+                    .controlSize(.small)
                 }
 
                 HStack(spacing: 6) {
@@ -235,6 +214,11 @@ struct MessAutoSettingsView: View {
         Text("\(label) \(ok ? "✓" : "✗")")
             .font(.system(size: 12))
             .foregroundStyle(ok ? Color.green : Color.orange)
+    }
+
+    private var lastReadText: String {
+        guard let date = manager.diagnostics.lastReadAt else { return L.t("最近读取 —", "Last read —") }
+        return L.t("最近读取 ", "Last read ") + Self.relativeText(date)
     }
 
     private func addKeyword() {

@@ -146,6 +146,8 @@ final class MessAutoManager: ObservableObject {
     private func deliver(code: String, source: String) {
         let now = Date()
         if let last = lastDelivered[code], now.timeIntervalSince(last) < dedupeWindow { return }
+        // 去重表只保留窗口内的条目，避免长期运行无限增长
+        lastDelivered = lastDelivered.filter { now.timeIntervalSince($0.value) < dedupeWindow }
         lastDelivered[code] = now
 
         let autoEnter = Defaults[.messAutoAutoEnter]
@@ -156,20 +158,25 @@ final class MessAutoManager: ObservableObject {
             return
         }
         if Defaults[.messAutoDirectInput] {
-            MessAutoDelivery.typeText(code)
-            if autoEnter {
-                usleep(60_000)
-                MessAutoDelivery.pressReturn()
+            // 键入/回车的等待放后台队列，不阻塞主线程
+            DispatchQueue.global(qos: .userInitiated).async {
+                MessAutoDelivery.typeText(code)
+                if autoEnter {
+                    usleep(60_000)
+                    MessAutoDelivery.pressReturn()
+                }
             }
             return
         }
         MessAutoDelivery.copyToClipboard(code)
         if Defaults[.messAutoAutoPaste] {
-            usleep(40_000)
-            MessAutoDelivery.pasteWithCommandV()
-            if autoEnter {
-                usleep(60_000)
-                MessAutoDelivery.pressReturn()
+            DispatchQueue.global(qos: .userInitiated).async {
+                usleep(40_000)
+                MessAutoDelivery.pasteWithCommandV()
+                if autoEnter {
+                    usleep(60_000)
+                    MessAutoDelivery.pressReturn()
+                }
             }
         } else if autoEnter {
             MessAutoDelivery.pressReturn()
