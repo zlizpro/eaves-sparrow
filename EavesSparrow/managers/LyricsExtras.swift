@@ -114,8 +114,12 @@ enum LyricsDisplay {
 /// 打开 设置 → 歌词 页
 @MainActor
 func openLyricsSettings() {
+    SettingsView.pendingTab = "Lyrics"
     SettingsWindowController.shared.showWindow()
     NotificationCenter.default.post(name: SettingsView.switchTabNotification, object: "Lyrics")
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+        NotificationCenter.default.post(name: SettingsView.switchTabNotification, object: "Lyrics")
+    }
 }
 
 // MARK: - 菜单栏歌词（独立 status item；合并模式下不显示）

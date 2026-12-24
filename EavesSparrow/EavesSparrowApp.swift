@@ -61,6 +61,9 @@ struct DynamicNotchApp: App {
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
+            Button("搜索歌词…") {
+                Task { @MainActor in openLyricsSettings() }
+            }
             CheckForUpdatesView(updater: updaterController.updater)
             Toggle("Desktop lyrics", isOn: $desktopLyricsEnabled)
             Menu("歌词") {

@@ -25,6 +25,9 @@ final class LyricsManager: ObservableObject {
 
     /// 手动搜索候选（设置 → 歌词 → 手动搜索）
     @Published private(set) var searchResults: [Candidate] = []
+    /// 手动搜索是否进行中（provider 窗口期内为 true）
+    @Published private(set) var isSearchingCandidates = false
+    private var candidatesSearchToken = 0
 
     struct Candidate: Identifiable {
         let id = UUID()
@@ -161,6 +164,9 @@ final class LyricsManager: ObservableObject {
         candidatesCancellables.removeAll()
         searchResults = []
         guard !t.isEmpty else { return }
+        candidatesSearchToken += 1
+        let token = candidatesSearchToken
+        isSearchingCandidates = true
         let request = LyricsSearchRequest(searchTerm: .info(title: t, artist: a), duration: duration, limit: 10)
         var collected: [Candidate] = []
         var seen = Set<String>()
@@ -177,6 +183,10 @@ final class LyricsManager: ObservableObject {
                     }
                 }
                 .store(in: &candidatesCancellables)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + providerTimeout + 1.0) { [weak self] in
+            guard let self, self.candidatesSearchToken == token else { return }
+            self.isSearchingCandidates = false
         }
     }
 

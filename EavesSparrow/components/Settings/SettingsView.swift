@@ -15,6 +15,8 @@ import SwiftUIIntrospect
 
 struct SettingsView: View {
     static let switchTabNotification = Notification.Name("EavesSparrow.settings.switchTab")
+    /// 窗口还没建好时收到切页请求（如菜单栏「搜索歌词…」）→ onAppear 时消费
+    static var pendingTab: String?
     @State private var selectedTab = "General"
     @State private var accentColorUpdateTrigger = UUID()
 
@@ -185,7 +187,16 @@ struct SettingsView: View {
             accentColorUpdateTrigger = UUID()
         }
         .onReceive(NotificationCenter.default.publisher(for: SettingsView.switchTabNotification)) { note in
-            if let tab = note.object as? String { selectedTab = tab }
+            if let tab = note.object as? String {
+                selectedTab = tab
+                SettingsView.pendingTab = nil
+            }
+        }
+        .onAppear {
+            if let tab = SettingsView.pendingTab {
+                selectedTab = tab
+                SettingsView.pendingTab = nil
+            }
         }
     }
 }
@@ -856,7 +867,37 @@ struct LyricsSettings: View {
     @State private var cacheCount = LyricsManager.diskCacheCount()
     @State private var manualTitle = ""
     @State private var manualArtist = ""
+    @State private var manualHint: String?
     @ObservedObject private var lyricsManager = LyricsManager.shared
+
+    /// 用当前播放的歌曲填充手动搜索输入框
+    private func prefillManualFromCurrent(force: Bool) {
+        let mm = MusicManager.shared
+        let title = mm.songTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = mm.artistName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let placeholders: Set<String> = ["", "I'm Handsome", "Not Playing", "Song"]
+        guard !placeholders.contains(title) else { return }
+        if force || manualTitle.trimmingCharacters(in: .whitespaces).isEmpty { manualTitle = title }
+        if force || manualArtist.trimmingCharacters(in: .whitespaces).isEmpty { manualArtist = artist }
+    }
+
+    private func runManualSearch() {
+        var title = manualTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        var artist = manualArtist.trimmingCharacters(in: .whitespacesAndNewlines)
+        if title.isEmpty {
+            prefillManualFromCurrent(force: true)
+            title = manualTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            artist = manualArtist.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard !title.isEmpty else {
+            manualHint = L.t("先填歌曲名（留空会自动用当前播放的歌曲）",
+                             "Enter a song title (empty = use the current playing song)")
+            return
+        }
+        manualHint = nil
+        let dur = MusicManager.shared.songDuration
+        lyricsManager.searchCandidates(title: title, artist: artist, duration: dur > 0 ? dur : 180)
+    }
 
     var body: some View {
         Form {
@@ -958,12 +999,21 @@ struct LyricsSettings: View {
                 HStack(spacing: 8) {
                     TextField("Song title", text: $manualTitle)
                     TextField("Artist", text: $manualArtist)
-                    Button("Search") {
-                        let dur = MusicManager.shared.songDuration
-                        lyricsManager.searchCandidates(
-                            title: manualTitle, artist: manualArtist,
-                            duration: dur > 0 ? dur : 180)
+                    Button(L.t("搜索", "Search")) { runManualSearch() }
+                        .disabled(lyricsManager.isSearchingCandidates)
+                    Button(L.t("当前歌曲", "Current")) { prefillManualFromCurrent(force: true) }
+                }
+                if lyricsManager.isSearchingCandidates {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(L.t("搜索中…", "Searching…"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
+                } else if let manualHint {
+                    Text(manualHint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 ForEach(lyricsManager.searchResults) { c in
                     HStack {
@@ -986,6 +1036,16 @@ struct LyricsSettings: View {
             } footer: {
                 Text("Search lyrics online and pick one to apply to the current song.")
                     .foregroundStyle(.secondary)
+            }
+            .onAppear { prefillManualFromCurrent(force: false) }
+            .onChange(of: lyricsManager.isSearchingCandidates) { _, searching in
+                if !searching && lyricsManager.searchResults.isEmpty && !manualTitle.trimmingCharacters(in: .whitespaces).isEmpty {
+                    manualHint = L.t("没有找到匹配的歌词——可多勾选几个歌词来源，或换个关键词再搜。",
+                                     "No lyrics found — enable more sources or try another keyword.")
+                }
+            }
+            .onChange(of: lyricsManager.searchResults.count) { _, count in
+                if count > 0 { manualHint = nil }
             }
 
             Section {
