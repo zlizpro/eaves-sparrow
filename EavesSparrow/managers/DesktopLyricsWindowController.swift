@@ -21,6 +21,7 @@ final class DesktopLyricsWindowController: NSObject {
 
     private var window: NSWindow?
     private var cancellables = Set<AnyCancellable>()
+    private var followCancellable: AnyCancellable?
 
     private override init() {
         super.init()
@@ -40,6 +41,11 @@ final class DesktopLyricsWindowController: NSObject {
             Task { @MainActor in self?.window?.ignoresMouseEvents = change.newValue }
         }.store(in: &cancellables)
 
+        Defaults.publisher(.lyricsFollowPlayer).sink { [weak self] change in
+            Task { @MainActor in self?.updateFollowPlayer(enabled: change.newValue) }
+        }.store(in: &cancellables)
+        updateFollowPlayer(enabled: Defaults[.lyricsFollowPlayer])
+
         syncVisibility(enabled: Defaults[.lyricsDesktopEnabled])
     }
 
@@ -57,6 +63,21 @@ final class DesktopLyricsWindowController: NSObject {
 
     private func applySharingType(hide: Bool) {
         window?.sharingType = hide ? .none : .readOnly
+    }
+
+    /// 跟随播放器：有播放 → 自动开桌面歌词；停播 / 播放器退出（isPlayerIdle）→ 自动关
+    private func updateFollowPlayer(enabled: Bool) {
+        followCancellable = nil
+        guard enabled else { return }
+        followCancellable = MusicManager.shared.$isPlayerIdle
+            .receive(on: DispatchQueue.main)
+            .sink { idle in
+                if idle {
+                    if Defaults[.lyricsDesktopEnabled] { Defaults[.lyricsDesktopEnabled] = false }
+                } else if !Defaults[.lyricsDesktopEnabled] {
+                    Defaults[.lyricsDesktopEnabled] = true
+                }
+            }
     }
 
     private func ensureWindow() -> NSWindow {
@@ -136,6 +157,11 @@ private struct DesktopLyricsHostView: View {
     @Default(.lyricsDesktopBackground) private var showBackground
     @Default(.lyricsDesktopHideOnPause) private var hideOnPause
     @Default(.lyricsDesktopClickThrough) private var clickThrough
+    @Default(.lyricsDesktopSingleLine) private var singleLine
+    @Default(.lyricsDesktopVertical) private var vertical
+    @Default(.lyricsDesktopFurigana) private var furiganaEnabled
+    @Default(.lyricsDesktopProgressColorHex) private var progressColorHex
+    @Default(.lyricsDesktopShadowColorHex) private var shadowColorHex
     @State private var hovering = false
 
     private var size: CGFloat { CGFloat(fontSize) }
@@ -203,17 +229,27 @@ private struct DesktopLyricsHostView: View {
         if !lines.isEmpty {
             let idx = currentIndex(lines, elapsed: elapsed)
             let line = lines[idx]
-            let next: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
+            let next: LyricsLine? = (singleLine || vertical) ? nil : (idx + 1 < lines.count ? lines[idx + 1] : nil)
             VStack(spacing: size / 3.2) {
-                karaokeLine(line, elapsed: elapsed, next: next)
-                if showTranslation, let tr = line.attachments.translation(),
+                if vertical {
+                    verticalLine(line, elapsed: elapsed)
+                } else {
+                    if furiganaEnabled, let f = LyricsDisplay.furiganaText(for: line) {
+                        outlined(Text(LyricsDisplay.convert(f))
+                            .font(font(size * 0.42))
+                            .foregroundStyle(mainColor.opacity(0.7))
+                            .lineLimit(1))
+                    }
+                    karaokeLine(line, elapsed: elapsed, next: next)
+                }
+                if !singleLine, !vertical, showTranslation, let tr = line.attachments.translation(),
                    !tr.trimmingCharacters(in: .whitespaces).isEmpty {
                     outlined(Text(LyricsDisplay.convert(tr))
                         .font(font(size * 0.55))
                         .foregroundStyle(mainColor.opacity(0.78))
                         .lineLimit(1))
                 }
-                if showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
+                if !singleLine, !vertical, showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
                     outlined(Text(LyricsDisplay.convert(next.content))
                         .font(font(size * 0.62))
                         .foregroundStyle(mainColor.opacity(0.55))
@@ -248,6 +284,33 @@ private struct DesktopLyricsHostView: View {
         .lineLimit(1)
     }
 
+    /// 竖排模式：一字一行自上而下，进度按高度填充
+    @ViewBuilder
+    private func verticalLine(_ line: LyricsLine, elapsed: Double) -> some View {
+        let chars = Array(LyricsDisplay.convert(line.content))
+        let col = chars.map(String.init).joined(separator: "\n")
+        let progress = lineProgress(line, elapsed: elapsed, next: nil)
+        let vsize = max(10, min(size, 132 / CGFloat(max(chars.count, 1))))
+        outlined(
+            ZStack(alignment: .top) {
+                Text(col)
+                    .foregroundStyle(mainColor.opacity(0.4))
+                Text(col)
+                    .foregroundStyle(progressColor)
+                    .mask(alignment: .top) {
+                        GeometryReader { g in
+                            Rectangle()
+                                .frame(height: g.size.height * progress, alignment: .top)
+                        }
+                    }
+            }
+        )
+        .font(font(vsize, bold: true))
+        .multilineTextAlignment(.center)
+        .lineLimit(chars.count)
+        .fixedSize()
+    }
+
     // MARK: - 外观（[eavesparrow] 字体族 / 颜色 / 描边）
 
     private func font(_ s: CGFloat, bold: Bool = false) -> Font {
@@ -266,11 +329,12 @@ private struct DesktopLyricsHostView: View {
     @ViewBuilder
     private func outlined<V: View>(_ view: V) -> some View {
         if outline {
+            let sc = Color(hexString: shadowColorHex) ?? .black
             view
-                .shadow(color: .black.opacity(0.95), radius: 0.5, x: 1, y: 1)
-                .shadow(color: .black.opacity(0.95), radius: 0.5, x: -1, y: 1)
-                .shadow(color: .black.opacity(0.95), radius: 0.5, x: 1, y: -1)
-                .shadow(color: .black.opacity(0.95), radius: 0.5, x: -1, y: -1)
+                .shadow(color: sc.opacity(0.95), radius: 0.5, x: 1, y: 1)
+                .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: 1)
+                .shadow(color: sc.opacity(0.95), radius: 0.5, x: 1, y: -1)
+                .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: -1)
         } else {
             view
         }
@@ -311,6 +375,7 @@ private struct DesktopLyricsHostView: View {
     }
 
     private var progressColor: Color {
+        if !progressColorHex.isEmpty, let c = Color(hexString: progressColorHex) { return c }
         // 显式设置了文字颜色（非默认白）→ 优先用自定义色；否则跟随专辑取色开关
         if colorHex.uppercased() != "#FFFFFF" { return mainColor }
         guard Defaults[.playerColorTinting] else { return mainColor }

@@ -526,6 +526,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             DesktopLyricsWindowController.shared.start()
             MenuBarLyricsController.shared.start()
+            MenuBarLyricsModel.shared.start()
+            TouchBarLyricsController.shared.start()
             registerLyricsShortcuts()
             ClipboardMonitor.shared.start()
             // self-test hooks: EAVESSPARROW_TODO_TEST="待办 明天 9:00" / EAVESSPARROW_NOTE_TEST="记事内容"

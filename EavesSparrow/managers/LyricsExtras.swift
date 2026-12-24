@@ -10,6 +10,7 @@ import Combine
 import Defaults
 import Foundation
 import LyricsCore
+import LyricsService
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -363,20 +364,232 @@ struct LyricsListView: View {
 
 // MARK: - 菜单栏图标标签（合并模式下把当前歌词拼在图标旁）
 
+/// 合并模式下的歌词文本模型：Timer 只在行变化时 publish（避免 TimelineView 在 MenuBarExtra label 里造成布局风暴）
+@MainActor
+final class MenuBarLyricsModel: ObservableObject {
+    static let shared = MenuBarLyricsModel()
+    @Published var text: String = "♪"
+    private var timer: Timer?
+    private var started = false
+
+    private init() {}
+
+    func start() {
+        guard !started else { return }
+        started = true
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        refresh()
+    }
+
+    private func refresh() {
+        let merged = Defaults[.lyricsMenuBarEnabled] && Defaults[.lyricsMenuBarMergeWithIcon]
+        let new = merged ? (LyricsDisplay.currentLineText(maxLength: 16) ?? "♪") : ""
+        if new != text { text = new }
+    }
+}
+
 struct MenuBarIconLabel: View {
+    @ObservedObject private var model = MenuBarLyricsModel.shared
     @Default(.lyricsMenuBarEnabled) private var enabled
     @Default(.lyricsMenuBarMergeWithIcon) private var merge
 
     var body: some View {
         if enabled && merge {
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkle")
-                    Text(LyricsDisplay.currentLineText(maxLength: 16) ?? "♪")
-                }
+            HStack(spacing: 4) {
+                Image(systemName: "sparkle")
+                Text(model.text.isEmpty ? "♪" : model.text)
             }
         } else {
             Image(systemName: "sparkle")
         }
     }
+}
+
+// MARK: - 日文注音（inline 注音文本：漢字(かんじ)）
+
+extension LyricsDisplay {
+    /// 把 line.attachments.furigana 渲染成「漢字(かんじ)」形式；没有注音返回 nil
+    static func furiganaText(for line: LyricsLine) -> String? {
+        guard let attr = line.attachments.furigana, !attr.attributes.isEmpty else { return nil }
+        let chars = Array(line.content)
+        var out = ""
+        var pos = 0
+        for a in attr.attributes.sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
+            let lo = max(pos, min(a.range.lowerBound, chars.count))
+            let hi = max(lo, min(a.range.upperBound, chars.count))
+            if lo > pos { out += String(chars[pos..<lo]) }
+            if hi > lo { out += String(chars[lo..<hi]) }
+            out += "(\(a.content))"
+            pos = hi
+        }
+        if pos < chars.count { out += String(chars[pos...]) }
+        return out.isEmpty ? nil : out
+    }
+}
+
+// MARK: - 酷我歌词源（Kit 没有 provider，自己写：搜索 + songinfoandlrc）
+
+final class KuwoProvider: LyricsProvider {
+    private struct Item {
+        let id: String
+        let duration: Double?
+        let title: String
+        let artist: String
+    }
+
+    func lyricsPublisher(request: LyricsSearchRequest) -> AnyPublisher<Lyrics, Never> {
+        Future<Lyrics?, Never> { promise in
+            Task {
+                var searchTitle = ""
+                if case let .info(t, _) = request.searchTerm {
+                    searchTitle = t
+                }
+                let items = await Self.search(request.searchTerm.description, limit: max(request.limit, 8))
+                #if DEBUG
+                NSLog("[lyrics] kuwo: query=%@ items=%d", request.searchTerm.description, items.count)
+                #endif
+                let sorted = items.sorted {
+                    abs(($0.duration ?? 999) - request.duration) < abs(($1.duration ?? 999) - request.duration)
+                }
+                // 歌名包含搜索词的优先（避开伴奏/串烧），再按时长接近度
+                let titleHits = sorted.filter {
+                    !searchTitle.isEmpty && $0.title.localizedCaseInsensitiveContains(searchTitle)
+                }
+                let ordered = titleHits + sorted.filter { it in !titleHits.contains { $0.id == it.id } }
+                var found: Lyrics?
+                for item in ordered.prefix(4) {
+                    if let lrc = await Self.fetchLRC(id: item.id) {
+                        lrc.idTags[.title] = item.title
+                        lrc.idTags[.artist] = item.artist
+                        lrc.metadata.request = request
+                        found = lrc
+                        #if DEBUG
+                        NSLog("[lyrics] kuwo: fetched id=%@ lines=%d", item.id, lrc.lines.count)
+                        #endif
+                        break
+                    }
+                }
+                #if DEBUG
+                if found == nil { NSLog("[lyrics] kuwo: no lyrics found (tried %d)", min(ordered.count, 4)) }
+                #endif
+                promise(.success(found))
+            }
+        }
+        .compactMap { $0 }
+        .eraseToAnyPublisher()
+    }
+
+    private static func search(_ query: String, limit: Int) async -> [Item] {
+        guard let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "https://search.kuwo.cn/r.s?all=\(q)&ft=music&itemset=web_2013&client=kt&pn=0&rn=\(limit)&rformat=json&encoding=utf8") else { return [] }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return [] }
+        let text = String(data: data, encoding: .utf8) ?? ""
+        // 酷我返回的是单引号 JSON
+        let json = text.replacingOccurrences(of: "'", with: "\"")
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let list = obj["abslist"] as? [[String: Any]] else { return [] }
+        return list.compactMap { item in
+            guard let rid = item["MUSICRID"] as? String else { return nil }
+            let id = rid.replacingOccurrences(of: "MUSIC_", with: "")
+            var dur: Double?
+            if let d = item["DURATION"] as? String { dur = Double(d) }
+            else if let d = item["DURATION"] as? NSNumber { dur = d.doubleValue }
+            func clean(_ s: Any?) -> String {
+                ((s as? String) ?? "").replacingOccurrences(of: "&nbsp;", with: " ")
+            }
+            return Item(id: id, duration: dur,
+                        title: clean(item["SONGNAME"]), artist: clean(item["ARTIST"]))
+        }
+    }
+
+    private static func fetchLRC(id: String) async -> Lyrics? {
+        guard let url = URL(string: "http://m.kuwo.cn/newh5/singles/songinfoandlrc?musicId=\(id)") else { return nil }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let d = obj["data"] as? [String: Any],
+              let list = d["lrclist"] as? [[String: Any]], !list.isEmpty else { return nil }
+        var lines: [String] = []
+        for item in list {
+            guard let t = Double((item["time"] as? String) ?? ""),
+                  let s = item["lineLyric"] as? String else { continue }
+            let m = Int(t) / 60
+            let sec = t - Double(m * 60)
+            lines.append(String(format: "[%02d:%05.2f]%@", m, sec, s))
+        }
+        guard !lines.isEmpty, let lrc = Lyrics(lines.joined(separator: "\n")) else { return nil }
+        return lrc
+    }
+}
+
+// MARK: - Touch Bar 歌词
+
+@MainActor
+final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
+    static let shared = TouchBarLyricsController()
+
+    private var bar: NSTouchBar?
+    private var label: NSTextField?
+    private var timer: Timer?
+    private var cancellables = Set<AnyCancellable>()
+
+    private override init() { super.init() }
+
+    func start() {
+        Defaults.publisher(.lyricsTouchBarEnabled).sink { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }.store(in: &cancellables)
+        refresh()
+    }
+
+    private func refresh() {
+        if Defaults[.lyricsTouchBarEnabled] {
+            if bar == nil {
+                let b = NSTouchBar()
+                b.delegate = self
+                b.defaultItemIdentifiers = [.eavesSparrowLyricsLine]
+                NSApp.touchBar = b
+                bar = b
+            }
+            if timer == nil {
+                timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+                    Task { @MainActor in self?.tick() }
+                }
+            }
+            tick()
+        } else {
+            timer?.invalidate()
+            timer = nil
+            NSApp.touchBar = nil
+            bar = nil
+            label = nil
+        }
+    }
+
+    private func tick() {
+        label?.stringValue = LyricsDisplay.currentLineText(maxLength: 30) ?? "♪"
+    }
+
+    func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier identifier: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+        guard identifier == .eavesSparrowLyricsLine else { return nil }
+        let item = NSCustomTouchBarItem(identifier: identifier)
+        let l = NSTextField(labelWithString: "♪")
+        l.font = .systemFont(ofSize: 16)
+        l.lineBreakMode = .byTruncatingTail
+        l.widthAnchor.constraint(lessThanOrEqualToConstant: 420).isActive = true
+        item.view = l
+        label = l
+        return item
+    }
+}
+
+extension NSTouchBarItem.Identifier {
+    static let eavesSparrowLyricsLine = NSTouchBarItem.Identifier("com.zliz.eavesparrow.lyrics.line")
 }

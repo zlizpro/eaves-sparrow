@@ -104,6 +104,9 @@ final class LyricsManager: ObservableObject {
 
         // providers
         let providers = activeProviders()
+        #if DEBUG
+        NSLog("[lyrics] search q=%@ providers=%@ lrclib=%d", t, providers.map { $0.name }.joined(separator: ","), Defaults[.lyricsUseLRCLIB] ? 1 : 0)
+        #endif
         if providers.isEmpty && !Defaults[.lyricsUseLRCLIB] {
             isLoading = false
             return
@@ -125,6 +128,9 @@ final class LyricsManager: ObservableObject {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + providerTimeout) { [weak self] in
             guard let self, self.generation == gen else { return }
+            #if DEBUG
+            NSLog("[lyrics] timeout candidates=%d", candidates.count)
+            #endif
             if let best = Self.pickBest(candidates) {
                 self.finish(best.lyrics, source: best.source, key: key)
             } else if Defaults[.lyricsUseLRCLIB] {
@@ -163,6 +169,7 @@ final class LyricsManager: ObservableObject {
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] lrc in
                     guard let self else { return }
+                    if Defaults[.lyricsStrictSearch] && !lrc.isMatched() { return }
                     let ck = "\(lrc.idTags[.title] ?? "")|\(lrc.idTags[.artist] ?? "")|\(lrc.lines.count)"
                     if seen.insert(ck).inserted {
                         collected.append(Candidate(lyrics: lrc, source: name))
@@ -236,6 +243,11 @@ final class LyricsManager: ObservableObject {
             let am = a.lyrics.isMatched()
             let bm = b.lyrics.isMatched()
             if am != bm { return am }
+            if Defaults[.lyricsPreferBilingual] {
+                let at = a.lyrics.lines.contains { !($0.attachments.translation() ?? "").isEmpty }
+                let bt = b.lyrics.lines.contains { !($0.attachments.translation() ?? "").isEmpty }
+                if at != bt { return at }
+            }
             let aq = a.lyrics.quality.isNaN ? 0 : a.lyrics.quality
             let bq = b.lyrics.quality.isNaN ? 0 : b.lyrics.quality
             return aq > bq
@@ -250,6 +262,7 @@ final class LyricsManager: ObservableObject {
         }
         Self.writeDiskCache(key: key, lyrics: lrc)
         Self.pruneDiskCache()
+        lrc.generateFurigana()
         lyrics = lrc
         source = src
         isLoading = false
@@ -267,6 +280,11 @@ final class LyricsManager: ObservableObject {
         if Defaults[.lyricsUseNetease] { list.append(("netease", LyricsProviders.NetEase())) }
         if Defaults[.lyricsUseQQ] { list.append(("qq", LyricsProviders.QQMusic())) }
         if Defaults[.lyricsUseKugou] { list.append(("kugou", LyricsProviders.Kugou())) }
+        if Defaults[.lyricsUseGecimi] { list.append(("gecimi", LyricsProviders.Gecimi())) }
+        #if canImport(Darwin)
+        if Defaults[.lyricsUseSyair] { list.append(("syair", LyricsProviders.Syair())) }
+        #endif
+        if Defaults[.lyricsUseKuwo] { list.append(("kuwo", KuwoProvider())) }
         return list
     }
 
@@ -284,9 +302,27 @@ final class LyricsManager: ObservableObject {
         }
         groups.append(candidates)
 
+        let strict = Defaults[.lyricsStrictSearch]
+        let preferBilingual = Defaults[.lyricsPreferBilingual]
+        func hasTranslation(_ l: Lyrics) -> Bool {
+            l.lines.contains { !($0.attachments.translation() ?? "").isEmpty }
+        }
+
         for group in groups where !group.isEmpty {
             let matched = group.filter { $0.lyrics.isMatched() }
-            if let best = matched.max(by: { score($0) < score($1) }) { return best }
+            if !matched.isEmpty {
+                if preferBilingual,
+                   let best = matched.filter({ hasTranslation($0.lyrics) }).max(by: { score($0) < score($1) }) {
+                    return best
+                }
+                if let best = matched.max(by: { score($0) < score($1) }) { return best }
+            }
+            if strict { continue }
+            if preferBilingual,
+               let best = group.filter({ hasTranslation($0.lyrics) }).max(by: { score($0) < score($1) }),
+               score(best) >= 0.65 {
+                return best
+            }
             if let best = group.max(by: { score($0) < score($1) }), score(best) >= 0.65 { return best }
         }
         return nil

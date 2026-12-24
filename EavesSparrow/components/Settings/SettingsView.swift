@@ -841,6 +841,18 @@ struct LyricsSettings: View {
     @Default(.lyricsChineseConvert) var chineseConvert
     @Default(.lyricsFilterEnabled) var filterEnabled
     @Default(.lyricsFilterRules) var filterRules
+    @Default(.lyricsUseGecimi) var useGecimi
+    @Default(.lyricsUseSyair) var useSyair
+    @Default(.lyricsUseKuwo) var useKuwo
+    @Default(.lyricsStrictSearch) var strictSearch
+    @Default(.lyricsPreferBilingual) var preferBilingual
+    @Default(.lyricsDesktopSingleLine) var singleLine
+    @Default(.lyricsDesktopVertical) var vertical
+    @Default(.lyricsDesktopFurigana) var furigana
+    @Default(.lyricsDesktopProgressColorHex) var progressColorHex
+    @Default(.lyricsDesktopShadowColorHex) var shadowColorHex
+    @Default(.lyricsFollowPlayer) var followPlayer
+    @Default(.lyricsTouchBarEnabled) var touchBarEnabled
     @State private var cacheCount = LyricsManager.diskCacheCount()
     @State private var manualTitle = ""
     @State private var manualArtist = ""
@@ -872,11 +884,27 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsUseLRCLIB) {
                     Text("lrclib.net (fallback)")
                 }
+                Defaults.Toggle(key: .lyricsUseGecimi) {
+                    Text("Gecimi")
+                }
+                Defaults.Toggle(key: .lyricsUseSyair) {
+                    Text("Syair")
+                }
+                Defaults.Toggle(key: .lyricsUseKuwo) {
+                    Text("Kuwo Music")
+                }
                 Picker("Preferred source", selection: $lyricsPreferredProvider) {
                     Text("Auto").tag("auto")
                     Text("NetEase Cloud Music").tag("netease")
                     Text("QQ Music").tag("qq")
                     Text("Kugou Music").tag("kugou")
+                    Text("Kuwo Music").tag("kuwo")
+                }
+                Defaults.Toggle(key: .lyricsStrictSearch) {
+                    Text(L.t("精确搜索（只接受歌名+歌手匹配）", "Strict search (title+artist must match)"))
+                }
+                Defaults.Toggle(key: .lyricsPreferBilingual) {
+                    Text(L.t("优先双语歌词", "Prefer bilingual lyrics"))
                 }
             } header: {
                 Text("Lyrics sources")
@@ -992,6 +1020,21 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsDesktopClickThrough) {
                     Text(L.t("锁定桌面歌词（点击穿透）", "Lock desktop lyrics (click-through)"))
                 }
+                Defaults.Toggle(key: .lyricsDesktopSingleLine) {
+                    Text(L.t("单行模式", "Single-line mode"))
+                }
+                Defaults.Toggle(key: .lyricsDesktopVertical) {
+                    Text(L.t("竖排模式", "Vertical mode"))
+                }
+                Defaults.Toggle(key: .lyricsDesktopFurigana) {
+                    Text(L.t("日文注音", "Japanese furigana"))
+                }
+                Defaults.Toggle(key: .lyricsFollowPlayer) {
+                    Text(L.t("跟随播放器自动启停", "Follow player (auto on/off)"))
+                }
+                Defaults.Toggle(key: .lyricsTouchBarEnabled) {
+                    Text(L.t("Touch Bar 歌词", "Touch Bar lyrics"))
+                }
                 Button("Reset position") {
                     DesktopLyricsWindowController.shared.resetPosition()
                 }
@@ -1023,6 +1066,15 @@ struct LyricsSettings: View {
                 Defaults.Toggle(key: .lyricsDesktopBackground) {
                     Text("Background capsule")
                 }
+                ColorPicker(L.t("进度/高亮色", "Progress color"), selection: Binding(
+                    get: { Color(hexString: progressColorHex) ?? .white },
+                    set: { progressColorHex = $0.hexString ?? "#FFFFFF" }
+                ))
+                Button(L.t("恢复进度色自动", "Reset progress color")) { progressColorHex = "" }
+                ColorPicker(L.t("描边/阴影色", "Outline / shadow color"), selection: Binding(
+                    get: { Color(hexString: shadowColorHex) ?? .black },
+                    set: { shadowColorHex = $0.hexString ?? "#000000" }
+                ))
             } header: {
                 Text("Desktop lyrics appearance")
             }

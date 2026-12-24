@@ -185,6 +185,20 @@ extension Defaults.Keys {
     static let lyricsFilterEnabled = Key<Bool>("lyricsFilterEnabled", default: false)
     static let lyricsFilterRules = Key<String>("lyricsFilterRules", default: "")
     static let lyricsWrongLyricsKeys = Key<[String]>("lyricsWrongLyricsKeys", default: [])
+
+    // [eavesparrow] 歌词 P2 增补：单行/竖排/注音/进度色/阴影色/精确搜索/优先双语/更多源/跟随播放器/Touch Bar
+    static let lyricsDesktopSingleLine = Key<Bool>("lyricsDesktopSingleLine", default: false)
+    static let lyricsDesktopVertical = Key<Bool>("lyricsDesktopVertical", default: false)
+    static let lyricsDesktopFurigana = Key<Bool>("lyricsDesktopFurigana", default: false)
+    static let lyricsDesktopProgressColorHex = Key<String>("lyricsDesktopProgressColorHex", default: "")
+    static let lyricsDesktopShadowColorHex = Key<String>("lyricsDesktopShadowColorHex", default: "#000000")
+    static let lyricsStrictSearch = Key<Bool>("lyricsStrictSearch", default: false)
+    static let lyricsPreferBilingual = Key<Bool>("lyricsPreferBilingual", default: false)
+    static let lyricsUseGecimi = Key<Bool>("lyricsUseGecimi", default: false)
+    static let lyricsUseSyair = Key<Bool>("lyricsUseSyair", default: false)
+    static let lyricsUseKuwo = Key<Bool>("lyricsUseKuwo", default: true)
+    static let lyricsFollowPlayer = Key<Bool>("lyricsFollowPlayer", default: false)
+    static let lyricsTouchBarEnabled = Key<Bool>("lyricsTouchBarEnabled", default: false)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout
