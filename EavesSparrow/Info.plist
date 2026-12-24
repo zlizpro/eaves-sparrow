@@ -23,6 +23,10 @@
 		<string>tr</string>
 		<string>uk</string>
 	</array>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_guoduo._tcp</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

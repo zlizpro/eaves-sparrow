@@ -70,10 +70,15 @@ struct CastSettings: View {
                 Toggle("Bilibili NVA", isOn: Binding(
                     get: { model.settings.nvaEnabled },
                     set: { model.setNVA($0) }))
+                Toggle(isOn: Binding(
+                    get: { model.settings.guoduoEnabled },
+                    set: { model.setGuoduo($0) })) {
+                    Text(L.t("果多 TV（GuoDuo）", "GuoDuo TV"))
+                }
             } header: {
                 Text("Protocols")
             } footer: {
-                Text("Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it) and Bilibili NVA. AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
+                Text("Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it), Bilibili NVA, and GuoDuo TV (the 果多 phone app discovers this Mac and hands episodes over; it uses the lvguo-core plugin, downloaded on first enable, ~4 MB). AirPlay is provided by the system AirPlay Receiver (macOS 12+).")
                     .foregroundStyle(.secondary)
             }
 

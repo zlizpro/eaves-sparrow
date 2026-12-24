@@ -166,6 +166,7 @@ struct CastPanelView: View {
             pchip("DLNA")
             if model.settings.castEnabled { pchip("Google Cast") }
             if model.settings.nvaEnabled { pchip("NVA") }
+            if model.settings.guoduoEnabled { pchip(L.t("果多", "GuoDuo")) }
         }
     }
 

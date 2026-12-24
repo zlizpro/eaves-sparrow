@@ -51,6 +51,7 @@ final class AppModel: ObservableObject {
     private let castService = CastService()
     private var localSend: LocalSendService?
     private var nva: NVAManager?
+    private var guoduoSvc: GuoDuoService?
     private var didStart = false
 
     private init() {
@@ -429,6 +430,9 @@ final class AppModel: ObservableObject {
         let router = Router(core: core, gena: gena, friendlyName: s.friendlyName, uuid: s.uuid, serverHeader: serverHeader)
         router.nvaEnabled = s.nvaEnabled
         router.nva = s.nvaEnabled ? nvaManager : nil
+        let guoduoSvc: GuoDuoService? = s.guoduoEnabled
+            ? GuoDuoService(tvID: s.uuid, tvName: s.friendlyName, dlna: core) : nil
+        router.guoduo = guoduoSvc
         router.onCastForward = { [weak core] action, url, title in
             guard let core = core else { return }
             switch action {
@@ -543,6 +547,11 @@ final class AppModel: ObservableObject {
         self.core = core
         self.gena = gena
         self.nva = s.nvaEnabled ? nvaManager : nil
+        self.guoduoSvc = guoduoSvc
+        if let g = guoduoSvc {
+            let port = http.port
+            Task { await g.start(httpPort: port) }
+        }
         isRunning = true
 
         let ips = getIPv4Interfaces().map { $0.ip }
@@ -642,6 +651,8 @@ final class AppModel: ObservableObject {
         stopLocalSend()
         nva?.stop()
         nva = nil
+        if let g = guoduoSvc { Task { await g.stop() } }
+        guoduoSvc = nil
         engine?.onEvent = nil
         engine?.shutdown()
         http?.stop()
@@ -936,6 +947,35 @@ final class AppModel: ObservableObject {
         store.update { $0.nvaEnabled = on }
         settings = store.settings
         Log.shared.info("NVA → \(on)")
+        if isRunning { stop(); start() }
+    }
+
+    /// GuoDuo TV protocol (果多手机版「投到电视」/遥控)。取流核心 lvguo-core 未安装时先下载。
+    func setGuoduo(_ on: Bool) {
+        guard on != store.settings.guoduoEnabled else { return }
+        if on && !LvguoCoreStore.isInstalled() {
+            Log.shared.info("GuoDuo → \(on): downloading lvguo-core first")
+            Notifier.notify(title: AppIdentity.name,
+                            body: L.t("正在下载果多核心组件（约 4 MB）…", "Downloading the GuoDuo core (~4 MB)…"),
+                            target: .cast)
+            LvguoCoreStore.install { ok, err in
+                DispatchQueue.main.async {
+                    if ok {
+                        Notifier.notify(title: AppIdentity.name,
+                                        body: L.t("果多核心组件已就绪", "GuoDuo core ready"), target: .cast)
+                        AppModel.shared.setGuoduo(true)
+                    } else {
+                        Notifier.notify(title: AppIdentity.name,
+                                        body: L.t("果多核心组件下载失败：\(err ?? "")",
+                                                  "GuoDuo core download failed: \(err ?? "")"), target: .cast)
+                    }
+                }
+            }
+            return
+        }
+        store.update { $0.guoduoEnabled = on }
+        settings = store.settings
+        Log.shared.info("GuoDuo protocol → \(on)")
         if isRunning { stop(); start() }
     }
 

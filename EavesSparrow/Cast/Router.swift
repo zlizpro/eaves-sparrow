@@ -14,6 +14,8 @@ final class Router {
     /// NVA (哔哩必连) connection manager; nil when NVA is off.
     var nva: NVAManager?
     var nvaEnabled = false
+    /// GuoDuo TV protocol (果多) receiver; nil when disabled.
+    var guoduo: GuoDuoService?
     /// Web admin: replace settings from JSON text → (success, message).
     var onSaveSettings: (@Sendable (String) -> (Bool, String))?
     /// A file was received (web upload page): deliver the saved path.
@@ -46,6 +48,10 @@ final class Router {
     }
 
     private func route(_ req: HTTPRequest) -> HTTPResponse {
+        // GuoDuo TV phone-remote API (果多): only when the protocol is enabled.
+        if let gd = guoduo, GuoDuoService.claims(req.path) {
+            return waitSync { await gd.handle(req) }
+        }
         // NVA long-connection setup: SETUP (new), RESTORE / STARTRESTORE (re-attach after reconnect)
         if req.method == "SETUP" || req.method == "RESTORE" || req.method == "STARTRESTORE" {
             guard nvaEnabled, let manager = nva else {

@@ -427,7 +427,7 @@ final class NVAClient: @unchecked Sendable {
             sem.signal()
         }
         sem.wait()
-        return box.v ?? DLNACore.NVAStatus(position: 0, duration: 0, volume: 0,
+        return box.v ?? DLNACore.NVAStatus(position: 0, duration: 0, volume: 0, mute: false,
                                              transport: .noMediaPresent, speed: 1, subVisible: true)
     }
 
