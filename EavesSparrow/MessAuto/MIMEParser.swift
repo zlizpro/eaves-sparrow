@@ -248,7 +248,86 @@ enum MIMEParser {
         s = s.replacingOccurrences(of: "&gt;", with: ">")
         s = s.replacingOccurrences(of: "&quot;", with: "\"")
         s = s.replacingOccurrences(of: "&#39;", with: "'")
+        // 归一化空白：去标签后会留下大段空格/空行，把关键词与验证码的字节距离拉开（CodeParser 限 100 字节）
+        return s.components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    // MARK: - 头部文本（Subject）
+
+    /// 取邮件的 Subject（RFC 2047 encoded-word 解码：=?charset?B/Q?...?=）。
+    static func subject(from message: Data) -> String? {
+        guard let (head, _) = splitHeaderBody(latin1String(message)) else { return nil }
+        let headers = parseHeaders(head)
+        guard let raw = headers["subject"], !raw.isEmpty else { return nil }
+        let decoded = decodeHeaderValue(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        return decoded.isEmpty ? nil : decoded
+    }
+
+    /// 解码头部值：支持 =?charset?B/Q?text?= 编码词；普通片段按 UTF-8 尝试、失败回 latin1。
+    static func decodeHeaderValue(_ raw: String) -> String {
+        let pattern = "=\\?([^?]+)\\?([bBqQ])\\?([^?]*)\\?="
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return decodeRawSegment(raw) }
+        let ns = raw as NSString
+        let range = NSRange(location: 0, length: ns.length)
+        let matches = regex.matches(in: raw, range: range)
+        guard !matches.isEmpty else { return decodeRawSegment(raw) }
+        var out = ""
+        var last = 0
+        for m in matches {
+            if m.range.location > last {
+                let seg = ns.substring(with: NSRange(location: last, length: m.range.location - last))
+                if !seg.trimmingCharacters(in: .whitespaces).isEmpty {
+                    out += decodeRawSegment(seg)
+                }
+            }
+            let charset = ns.substring(with: m.range(at: 1))
+            let enc = ns.substring(with: m.range(at: 2)).lowercased()
+            let payload = ns.substring(with: m.range(at: 3))
+            if enc == "b" {
+                if let d = Data(base64Encoded: payload, options: [.ignoreUnknownCharacters]),
+                   let s = decodeCharset(d, charset: charset) { out += s }
+            } else if let s = decodeCharset(decodeQEncoding(payload), charset: charset) {
+                out += s
+            }
+            last = m.range.location + m.range.length
+        }
+        if last < ns.length {
+            let seg = ns.substring(with: NSRange(location: last, length: ns.length - last))
+            if !seg.trimmingCharacters(in: .whitespaces).isEmpty {
+                out += decodeRawSegment(seg)
+            }
+        }
+        return out
+    }
+
+    private static func decodeRawSegment(_ s: String) -> String {
+        if let utf8 = String(data: latin1Data(s), encoding: .utf8) { return utf8 }
         return s
+    }
+
+    private static func decodeQEncoding(_ s: String) -> Data {
+        let bytes = Array(s.utf8)
+        var out: [UInt8] = []
+        var i = 0
+        while i < bytes.count {
+            let b = bytes[i]
+            if b == UInt8(ascii: "_") {
+                out.append(32)
+                i += 1
+                continue
+            }
+            if b == UInt8(ascii: "="), i + 2 < bytes.count,
+               let hi = hexValue(bytes[i + 1]), let lo = hexValue(bytes[i + 2]) {
+                out.append((hi << 4) | lo)
+                i += 3
+                continue
+            }
+            out.append(b)
+            i += 1
+        }
+        return Data(out)
     }
 
     // MARK: - Latin-1 无损往返

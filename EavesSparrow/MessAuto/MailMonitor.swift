@@ -70,16 +70,26 @@ final class MailMonitor {
         watcher = nil
     }
 
-    /// 事件路径 → 规范化 → 过滤（只认 INBOX.mbox 里的 .emlx）→ 处理。
+    /// 事件路径 → 规范化 → 过滤（只认收件箱 .mbox 里的 .emlx）→ 处理。
     func consider(_ rawPath: String) {
         var path = rawPath
         if path.hasSuffix(".tmp") { path = String(path.dropLast(4)) }
         if path.hasSuffix(".partial.emlx") { path = String(path.dropLast(".partial.emlx".count)) + ".emlx" }
-        guard path.hasSuffix(".emlx"), path.contains("INBOX.mbox") else { return }
+        guard path.hasSuffix(".emlx"), Self.isInboxPath(path) else { return }
         process(path: path)
     }
 
-    /// 读一封 .emlx → 纯文本 → 回调。同一文件（路径+大小+mtime）只处理一次。
+    /// 是否收件箱内的 .emlx：兼容本地化邮箱名（INBOX.mbox / 收件箱.mbox / 收件匣.mbox …），
+    /// 排除垃圾箱 / 废纸篓 / 已发送 / 草稿等（中英文常名）。
+    static func isInboxPath(_ path: String) -> Bool {
+        let lower = path.lowercased()
+        guard lower.contains(".mbox/") else { return false }
+        let excluded = ["junk", "spam", "deleted", "trash", "sent", "draft", "outbox", "archive",
+                        "垃圾", "已删除", "已刪除", "废纸", "廢紙", "寄件", "草稿", "归档", "封存"]
+        return !excluded.contains { lower.contains($0) }
+    }
+
+    /// 读一封 .emlx → Subject + 纯文本正文 → 回调。同一文件（路径+大小+mtime）只处理一次。
     @discardableResult
     func process(path: String) -> String? {
         let attrs = try? FileManager.default.attributesOfItem(atPath: path)
@@ -92,8 +102,13 @@ final class MailMonitor {
         if processedKeys.count >= 500 { processedKeys.removeAll(keepingCapacity: true) }
         processedKeys.insert(key)
 
-        guard let text = EmlxParser.plainText(atPath: path),
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        guard let data = FileManager.default.contents(atPath: path) else { return nil }
+        let body = EmlxParser.plainText(from: data) ?? ""
+        let subject = EmlxParser.messageData(from: data).flatMap { MIMEParser.subject(from: $0) } ?? ""
+        // 很多验证码邮件关键词只在主题里（正文只有数字）：主题 + 正文一起交给 CodeParser
+        let parts = [subject, body].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !parts.isEmpty else { return nil }
+        let text = parts.joined(separator: "\n")
         onMailText?(text)
         return text
     }
