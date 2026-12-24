@@ -4,12 +4,11 @@
 //
 //  GuoDuo TV 协议（果多）的取流核心 lvguo-core（GPL-3.0 · Amor5207/lvguo-core）。
 //  dlopen 动态库 + C ABI：lvguo_init / lvguo_call / lvguo_free / lvguo_shutdown。
-//  插件在 ~/Library/Application Support/EavesSparrow/Plugins/lvguo-core/<arch>.dylib，
-//  未安装时由 LvguoCoreStore.install 从 GitHub Release 下载并 sha256 校验。
+//  插件在 ~/Library/Application Support/EavesSparrow/Plugins/lvguo-core/<arch>.dylib
+//  （PluginKind.lvguoCore：设置页插件行 / PluginInstaller 下载·安装·移除，sha256 校验）。
 //
 
 import Foundation
-import CryptoKit
 
 enum LvguoCoreStore {
     static let releaseTag = "core-v1.5.1"
@@ -31,12 +30,16 @@ enum LvguoCoreStore {
         #endif
     }
 
+    static var dylibName: String { "lvguo-core-\(archKey).dylib" }
+
+    /// Installed by PluginInstaller as the optional plugin "lvguo-core"
+    /// (~/Library/Application Support/EavesSparrow/Plugins/lvguo-core/).
     static var dirURL: URL {
-        PluginStore.shared.rootDir.appendingPathComponent("lvguo-core", isDirectory: true)
+        PluginStore.shared.dir(for: .lvguoCore)
     }
 
     static var dylibURL: URL {
-        dirURL.appendingPathComponent("lvguo-core-\(archKey).dylib")
+        dirURL.appendingPathComponent(dylibName)
     }
 
     static var downloadURL: URL {
@@ -45,36 +48,6 @@ enum LvguoCoreStore {
 
     static func isInstalled() -> Bool {
         FileManager.default.fileExists(atPath: dylibURL.path)
-    }
-
-    /// Download the macOS dylib from the pinned GitHub release, verify sha256, install to Plugins/lvguo-core.
-    /// Completion is delivered on the main queue.
-    static func install(completion: @escaping (_ ok: Bool, _ error: String?) -> Void) {
-        let fm = FileManager.default
-        do {
-            try fm.createDirectory(at: dirURL, withIntermediateDirectories: true)
-        } catch {
-            DispatchQueue.main.async { completion(false, error.localizedDescription) }
-            return
-        }
-        Log.shared.info("GuoDuo core: downloading \(downloadURL.absoluteString)")
-        URLSession.shared.downloadTask(with: downloadURL) { tmp, resp, err in
-            func fail(_ msg: String) { DispatchQueue.main.async { completion(false, msg) } }
-            guard let tmp else { fail(err?.localizedDescription ?? "download failed"); return }
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-            guard code == 200 else { fail("HTTP \(code)"); return }
-            guard let data = try? Data(contentsOf: tmp) else { fail("read failed"); return }
-            let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-            guard digest == sha256 else { fail("checksum mismatch"); return }
-            do {
-                if fm.fileExists(atPath: dylibURL.path) { try fm.removeItem(at: dylibURL) }
-                try fm.moveItem(at: tmp, to: dylibURL)
-                Log.shared.info("GuoDuo core: installed \(dylibURL.path) (\(data.count) B)")
-                DispatchQueue.main.async { completion(true, nil) }
-            } catch {
-                fail(error.localizedDescription)
-            }
-        }.resume()
     }
 }
 

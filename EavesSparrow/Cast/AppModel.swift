@@ -954,29 +954,10 @@ final class AppModel: ObservableObject {
         if isRunning { stop(); start() }
     }
 
-    /// GuoDuo TV protocol (果多手机版「投到电视」/遥控)。取流核心 lvguo-core 未安装时先下载。
+    /// GuoDuo TV protocol (果多手机版「投到电视」/遥控)。取流核心 lvguo-core 是可选的「lvguo-core」插件，
+    /// 由设置页的插件行（PluginInstaller）下载/安装/移除；这里只管协议开关。
     func setGuoduo(_ on: Bool) {
         guard on != store.settings.guoduoEnabled else { return }
-        if on && !LvguoCoreStore.isInstalled() {
-            Log.shared.info("GuoDuo → \(on): downloading lvguo-core first")
-            Notifier.notify(title: AppIdentity.name,
-                            body: L.t("正在下载果多核心组件（约 4 MB）…", "Downloading the GuoDuo core (~4 MB)…"),
-                            target: .cast)
-            LvguoCoreStore.install { ok, err in
-                DispatchQueue.main.async {
-                    if ok {
-                        Notifier.notify(title: AppIdentity.name,
-                                        body: L.t("果多核心组件已就绪", "GuoDuo core ready"), target: .cast)
-                        AppModel.shared.setGuoduo(true)
-                    } else {
-                        Notifier.notify(title: AppIdentity.name,
-                                        body: L.t("果多核心组件下载失败：\(err ?? "")",
-                                                  "GuoDuo core download failed: \(err ?? "")"), target: .cast)
-                    }
-                }
-            }
-            return
-        }
         store.update { $0.guoduoEnabled = on }
         settings = store.settings
         Log.shared.info("GuoDuo protocol → \(on)")

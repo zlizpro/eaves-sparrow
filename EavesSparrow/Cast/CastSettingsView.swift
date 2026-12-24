@@ -72,9 +72,16 @@ struct CastSettings: View {
                     set: { model.setNVA($0) }))
                 Toggle(isOn: Binding(
                     get: { model.settings.guoduoEnabled },
-                    set: { model.setGuoduo($0) })) {
+                    set: { on in
+                        if on && !PluginStore.shared.isInstalled(.lvguoCore) {
+                            startInstall(.lvguoCore)
+                        } else {
+                            model.setGuoduo(on)
+                        }
+                    })) {
                     Text(L.t("果多 TV（GuoDuo）", "GuoDuo TV"))
                 }
+                pluginRow(.lvguoCore, sizeText: L.t("约 4 MB", "~4 MB"))
                 if model.settings.guoduoEnabled {
                     HStack {
                         Text(L.t("果多账号", "GuoDuo account"))
@@ -392,6 +399,8 @@ struct CastSettings: View {
                 model.setPlayer(.embedded)
             case .castReceiver:
                 model.setCast(true)
+            case .lvguoCore:
+                model.setGuoduo(true)
             }
         }
     }

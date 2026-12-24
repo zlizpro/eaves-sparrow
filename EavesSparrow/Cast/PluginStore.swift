@@ -14,11 +14,13 @@ import Combine
 enum PluginKind: String, CaseIterable {
     case libmpv = "libmpv"
     case castReceiver = "cast-receiver"
+    case lvguoCore = "lvguo-core"
 
     var title: String {
         switch self {
         case .libmpv: return L.t("内嵌播放器 (libmpv)", "Embedded player (libmpv)")
         case .castReceiver: return L.t("Google Cast 接收器", "Google Cast receiver")
+        case .lvguoCore: return L.t("果多取流核心 (lvguo-core)", "GuoDuo core (lvguo-core)")
         }
     }
     var dirName: String { rawValue }
@@ -83,6 +85,7 @@ final class PluginStore {
     }
     var libmpvDylibURL: URL { dir(for: .libmpv).appendingPathComponent("libmpv.2.dylib") }
     var castReceiverBinaryURL: URL { dir(for: .castReceiver).appendingPathComponent("cast-receiver") }
+    var lvguoCoreDylibURL: URL { dir(for: .lvguoCore).appendingPathComponent(LvguoCoreStore.dylibName) }
 
     func installedVersion(_ kind: PluginKind) -> String? {
         let m = manifestURL(for: kind)
@@ -95,6 +98,7 @@ final class PluginStore {
         switch kind {
         case .libmpv: return fm.fileExists(atPath: libmpvDylibURL.path)
         case .castReceiver: return fm.isExecutableFile(atPath: castReceiverBinaryURL.path)
+        case .lvguoCore: return fm.fileExists(atPath: lvguoCoreDylibURL.path)
         }
     }
 
@@ -227,73 +231,26 @@ final class PluginInstaller: ObservableObject {
     }
 
     /// 一键安装：下载（带进度）→ 校验 → 解压 → 校验 manifest/minAppVersion → 落盘到 Plugins/<id>/
+    /// 果多取流核心（lvguo-core）在插件目录里还没有条目时，回退到直接下载官方 macOS dylib（sha256 固定在校验表里）。
     func install(_ kind: PluginKind) async {
         guard !busy.contains(kind) else { return }
         busy.insert(kind)
         defer { busy.remove(kind) }
         states[kind] = .downloading(0)
         do {
-            let cat = try await catalog()
-            guard let entry = cat[kind.rawValue] else { throw PluginInstallError.noEntry }
-            guard let url = URL(string: entry.url), url.scheme?.hasPrefix("http") == true else {
-                throw PluginInstallError.badURL
-            }
-            if !entry.minAppVersion.isEmpty, !pluginVersionAtLeast(appVersion, entry.minAppVersion) {
-                throw PluginInstallError.tooOldApp(need: entry.minAppVersion)
-            }
-            let (tmp, resp) = try await downloadFile(from: url) { [weak self] p in
-                Task { @MainActor in self?.states[kind] = .downloading(p) }
-            }
-            defer { try? fm.removeItem(at: tmp) }
-            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                throw PluginInstallError.httpError(http.statusCode)
-            }
-            let data = try Data(contentsOf: tmp)
-            if !entry.sha256.isEmpty {
-                let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard hash.lowercased() == entry.sha256.lowercased() else {
-                    throw PluginInstallError.shaMismatch
-                }
-            }
-            states[kind] = .installing
-            let work = fm.temporaryDirectory.appendingPathComponent("eaves-plugin-\(UUID().uuidString)", isDirectory: true)
-            try fm.createDirectory(at: work, withIntermediateDirectories: true)
-            defer { try? fm.removeItem(at: work) }
-            let zipURL = work.appendingPathComponent("plugin.zip")
-            try data.write(to: zipURL)
-            guard let entries = await Self.zipEntries(zipURL.path), !entries.isEmpty else {
-                throw PluginInstallError.unzipFailed
-            }
-            for e in entries {
-                if e.hasPrefix("/") || e.split(separator: "/").contains("..") {
-                    throw PluginInstallError.unsafeArchive
-                }
-            }
-            let extract = work.appendingPathComponent("x", isDirectory: true)
-            try fm.createDirectory(at: extract, withIntermediateDirectories: true)
-            let ok = await Self.runProcess("/usr/bin/ditto", ["-x", "-k", zipURL.path, extract.path])
-            guard ok else { throw PluginInstallError.unzipFailed }
-
-            let manURL = extract.appendingPathComponent("manifest.json")
-            guard let md = try? Data(contentsOf: manURL),
-                  let man = try? JSONDecoder().decode(PluginManifest.self, from: md),
-                  man.id == kind.rawValue else { throw PluginInstallError.badManifest }
-            if let reqV = man.minAppVersion, !reqV.isEmpty, !pluginVersionAtLeast(appVersion, reqV) {
-                throw PluginInstallError.tooOldApp(need: reqV)
-            }
-
-            let dest = PluginStore.shared.dir(for: kind)
-            try? fm.removeItem(at: dest)
-            try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try fm.moveItem(at: extract, to: dest)
-            if kind == .castReceiver {
-                let bin = PluginStore.shared.castReceiverBinaryURL.path
-                try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin)
+            do {
+                let cat = try await catalog()
+                guard let entry = cat[kind.rawValue] else { throw PluginInstallError.noEntry }
+                try await installZip(kind, entry)
+            } catch {
+                guard kind == .lvguoCore else { throw error }
+                Log.shared.info("plugin install (\(kind.rawValue)): catalog unavailable → direct download (\(error.localizedDescription))")
+                try await installLvguoDirect()
             }
             refresh()
             states[kind] = .idle
             outdated[kind] = nil
-            Log.shared.info("plugin installed: \(kind.rawValue) v\(man.version) → \(dest.path)")
+            Log.shared.info("plugin installed: \(kind.rawValue) v\(installed[kind] ?? "?") → \(PluginStore.shared.dir(for: kind).path)")
             if kind == .libmpv {
                 // 预热：首次 dlopen 50+ 个 dylib 可能要十几秒（系统校验），放后台先加载掉
                 DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
@@ -303,6 +260,91 @@ final class PluginInstaller: ObservableObject {
             states[kind] = .failed(msg)
             Log.shared.error("plugin install failed (\(kind.rawValue)): \(msg)")
         }
+    }
+
+    /// Zip-based install from the plugin catalog (libmpv / cast-receiver / future catalog entries).
+    private func installZip(_ kind: PluginKind, _ entry: PluginCatalogEntry) async throws {
+        guard let url = URL(string: entry.url), url.scheme?.hasPrefix("http") == true else {
+            throw PluginInstallError.badURL
+        }
+        if !entry.minAppVersion.isEmpty, !pluginVersionAtLeast(appVersion, entry.minAppVersion) {
+            throw PluginInstallError.tooOldApp(need: entry.minAppVersion)
+        }
+        let (tmp, resp) = try await downloadFile(from: url) { [weak self] p in
+            Task { @MainActor in self?.states[kind] = .downloading(p) }
+        }
+        defer { try? fm.removeItem(at: tmp) }
+        if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw PluginInstallError.httpError(http.statusCode)
+        }
+        let data = try Data(contentsOf: tmp)
+        if !entry.sha256.isEmpty {
+            let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard hash.lowercased() == entry.sha256.lowercased() else {
+                throw PluginInstallError.shaMismatch
+            }
+        }
+        states[kind] = .installing
+        let work = fm.temporaryDirectory.appendingPathComponent("eaves-plugin-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: work) }
+        let zipURL = work.appendingPathComponent("plugin.zip")
+        try data.write(to: zipURL)
+        guard let entries = await Self.zipEntries(zipURL.path), !entries.isEmpty else {
+            throw PluginInstallError.unzipFailed
+        }
+        for e in entries {
+            if e.hasPrefix("/") || e.split(separator: "/").contains("..") {
+                throw PluginInstallError.unsafeArchive
+            }
+        }
+        let extract = work.appendingPathComponent("x", isDirectory: true)
+        try fm.createDirectory(at: extract, withIntermediateDirectories: true)
+        let ok = await Self.runProcess("/usr/bin/ditto", ["-x", "-k", zipURL.path, extract.path])
+        guard ok else { throw PluginInstallError.unzipFailed }
+
+        let manURL = extract.appendingPathComponent("manifest.json")
+        guard let md = try? Data(contentsOf: manURL),
+              let man = try? JSONDecoder().decode(PluginManifest.self, from: md),
+              man.id == kind.rawValue else { throw PluginInstallError.badManifest }
+        if let reqV = man.minAppVersion, !reqV.isEmpty, !pluginVersionAtLeast(appVersion, reqV) {
+            throw PluginInstallError.tooOldApp(need: reqV)
+        }
+
+        let dest = PluginStore.shared.dir(for: kind)
+        try? fm.removeItem(at: dest)
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.moveItem(at: extract, to: dest)
+        if kind == .castReceiver {
+            let bin = PluginStore.shared.castReceiverBinaryURL.path
+            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin)
+        }
+    }
+
+    /// Fallback for the GuoDuo core: no plugin-catalog entry (yet) → pull the official macOS
+    /// dylib (lvguo-core v1.5.1, GPL-3.0) straight from its GitHub release and write our manifest.
+    private func installLvguoDirect() async throws {
+        let kind = PluginKind.lvguoCore
+        let (tmp, resp) = try await downloadFile(from: LvguoCoreStore.downloadURL) { [weak self] p in
+            Task { @MainActor in self?.states[kind] = .downloading(p) }
+        }
+        defer { try? fm.removeItem(at: tmp) }
+        if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw PluginInstallError.httpError(http.statusCode)
+        }
+        let data = try Data(contentsOf: tmp)
+        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard hash.lowercased() == LvguoCoreStore.sha256.lowercased() else {
+            throw PluginInstallError.shaMismatch
+        }
+        states[kind] = .installing
+        let dest = PluginStore.shared.dir(for: kind)
+        try? fm.removeItem(at: dest)
+        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        try data.write(to: LvguoCoreStore.dylibURL)
+        let man = PluginManifest(id: kind.rawValue, version: LvguoCoreStore.version,
+                                 minAppVersion: nil, name: "GuoDuo core (lvguo-core)")
+        try JSONEncoder().encode(man).write(to: dest.appendingPathComponent("manifest.json"))
     }
 
     func uninstall(_ kind: PluginKind) {
@@ -321,6 +363,8 @@ final class PluginInstaller: ObservableObject {
             }
         case .castReceiver:
             if AppModel.shared.settings.castEnabled { AppModel.shared.setCast(false) }
+        case .lvguoCore:
+            if AppModel.shared.settings.guoduoEnabled { AppModel.shared.setGuoduo(false) }
         }
         refresh()
         states[kind] = .idle

@@ -12,5 +12,12 @@
     "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-cast-receiver-1.0.0/cast-receiver-plugin-1.0.0.zip",
     "sha256": "a2b031e7366599e352586582ff69cc94afcba71e980d0b4ddc51d17a55bef19c",
     "size": 9206131
+  },
+  "lvguo-core": {
+    "version": "1.5.1",
+    "minAppVersion": "0.3.13",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-lvguo-core-1.5.1/lvguo-core-plugin-1.5.1.zip",
+    "sha256": "2621e62e91ba45d05dade8008b213ff102cee1364cc4b64f8ba244a79a752bbb",
+    "size": 4485078
   }
 }

@@ -66,8 +66,36 @@ build_cast() {
   echo "built $zip ($(stat -f%z "$zip") bytes)"
 }
 
+build_lvguo() {
+  # lvguo-core (GPL-3.0) macOS dylibs from the upstream release core-v1.5.1 (§ pinned sha256)
+  local d="$TMP/lvguo-core"
+  mkdir -p "$d"
+  local ver="${LVGUO_CORE_VERSION:-1.5.1}"
+  local tag="core-v${ver}"
+  local -a files=("lvguo-core-macos-aarch64.dylib" "lvguo-core-macos-x86_64.dylib")
+  local -a shas=("9947b5e8a1f2e0168c6de739ea16c0bce0d22e017f423ce0173b5c31462664a7" "1b513c06a4872cfd9aa37341992161417c72d208fd30c14d77d59aa78120326f")
+  for i in 0 1; do
+    local f="${files[$i]}" want="${shas[$i]}"
+    local cached="$HOME/.cache/eaves-plugins/$ver/$f"
+    if [ ! -f "$cached" ]; then
+      mkdir -p "$(dirname "$cached")"
+      curl -fsSL -o "$cached" "https://github.com/Amor5207/lvguo-core/releases/download/$tag/$f"
+    fi
+    local got; got="$(shasum -a 256 "$cached" | awk '{print $1}')"
+    [ "$got" = "$want" ] || { echo "sha256 mismatch for $f ($got != $want)" >&2; exit 1; }
+    cp "$cached" "$d/$f"
+    ensure_signed "$d/$f"
+  done
+  write_manifest "$d" "lvguo-core" "GuoDuo core (lvguo-core)"
+  local zip="$OUT/lvguo-core-plugin-$VER.zip"
+  rm -f "$zip"
+  (cd "$d" && zip -r -q -X "$zip" .)
+  echo "built $zip ($(stat -f%z "$zip") bytes)"
+}
+
 [ "$WHAT" = "all" -o "$WHAT" = "libmpv" ] && build_libmpv
 [ "$WHAT" = "all" -o "$WHAT" = "cast-receiver" ] && build_cast
+[ "$WHAT" = "all" -o "$WHAT" = "lvguo-core" ] && build_lvguo
 
 # update updater/plugins.json
 env -u PYTHONPATH /usr/bin/python3 - "$ROOT" "$OUT" "$VER" "$MIN_APP" "$REPO" "$WHAT" <<'PY'
@@ -92,6 +120,19 @@ if what in ('all', 'libmpv'):
     cat['libmpv'] = entry('libmpv', f'libmpv-plugin-{ver}.zip')
 if what in ('all', 'cast-receiver'):
     cat['cast-receiver'] = entry('cast-receiver', f'cast-receiver-plugin-{ver}.zip')
+if what in ('all', 'lvguo-core'):
+    # plugin version tracks the upstream lvguo-core version (1.5.1), not the generic plugin VER
+    lver = os.environ.get('LVGUO_CORE_VERSION', '1.5.1')
+    zname = f'lvguo-core-plugin-{ver}.zip'
+    zp = os.path.join(out, zname)
+    h = hashlib.sha256(open(zp, 'rb').read()).hexdigest()
+    cat['lvguo-core'] = {
+        "version": lver,
+        "minAppVersion": minapp,
+        "url": f"https://github.com/{repo}/releases/download/plugin-lvguo-core-{ver}/{zname}",
+        "sha256": h,
+        "size": os.path.getsize(zp),
+    }
 json.dump(cat, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 print('plugins.json updated:', ', '.join(f"{k} v{v['version']}" for k, v in cat.items()))
 PY
