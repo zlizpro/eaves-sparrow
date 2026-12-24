@@ -113,7 +113,9 @@ final class NotificationMonitor {
         }
         watcher = w
         let ok = w.start()
+        if !ok { watcher = nil }
         // 轮询兜底（1s）：FSEvents 对 usernoted 容器收不到事件
+        pollTimer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(150))
         timer.setEventHandler { [weak self] in self?.pollTick() }

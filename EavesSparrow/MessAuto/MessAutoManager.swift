@@ -117,7 +117,6 @@ final class MessAutoManager: ObservableObject {
         debugWatchers.append(w4)
         Log.shared.info("messauto debug FSEvent notesparent started=\(w4.start()) dir=\(parent)")
 
-        let fm = FileManager.default
         let msgDir = NSHomeDirectory() + "/Library/Messages"
         let w5 = FileEventWatcher(paths: [msgDir]) { paths in
             Log.shared.info("messauto debug FSEvent msgdir: \(paths.map { ($0 as NSString).lastPathComponent }.joined(separator: ","))")
@@ -125,8 +124,8 @@ final class MessAutoManager: ObservableObject {
         debugWatchers.append(w5)
         Log.shared.info("messauto debug FSEvent msgdir started=\(w5.start())")
         let msgProbe = msgDir + "/messauto-fsevent-test.tmp"
-        let wroteMsg = fm.createFile(atPath: msgProbe, contents: Data("x".utf8))
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { try? fm.removeItem(atPath: msgProbe) }
+        let wroteMsg = FileManager.default.createFile(atPath: msgProbe, contents: Data("x".utf8))
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { try? FileManager.default.removeItem(atPath: msgProbe) }
         Log.shared.info("messauto debug msgdir probe wrote=\(wroteMsg)")
 
         let mailDir = NSHomeDirectory() + "/Library/Mail/V10"
@@ -136,8 +135,8 @@ final class MessAutoManager: ObservableObject {
         debugWatchers.append(w6)
         Log.shared.info("messauto debug FSEvent maildir started=\(w6.start())")
         let mailProbe = mailDir + "/messauto-fsevent-test.tmp"
-        let wroteMail = fm.createFile(atPath: mailProbe, contents: Data("x".utf8))
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { try? fm.removeItem(atPath: mailProbe) }
+        let wroteMail = FileManager.default.createFile(atPath: mailProbe, contents: Data("x".utf8))
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { try? FileManager.default.removeItem(atPath: mailProbe) }
         Log.shared.info("messauto debug maildir probe wrote=\(wroteMail)")
     }
 
