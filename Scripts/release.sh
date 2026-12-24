@@ -73,7 +73,7 @@ if [ "$SKIP_BUILD" = "0" ]; then
   echo "== 1/6 Release 构建"
   BLOG="$(mktemp -t eavesparrow-build)"
   if ! xcodebuild -project EavesSparrow.xcodeproj -scheme eavesparrow -configuration Release \
-      -destination 'platform=macOS' -derivedDataPath "$DERIVED" CODE_SIGN_IDENTITY="$SIGN_ID" build \
+      -destination 'platform=macOS' -derivedDataPath "$DERIVED" build \
       >"$BLOG" 2>&1; then
     echo "✗ 构建失败："
     grep -E "error:" "$BLOG" | tail -8
@@ -94,6 +94,7 @@ if [ "$GOT_V" != "$VERSION" ] || [ "$GOT_B" != "$BUILD" ]; then
   exit 1
 fi
 echo "== 2/6 版本校验通过: $GOT_V ($GOT_B)"
+echo "   签名: $(codesign -dv --verbose=2 "$APP" 2>&1 | grep -m1 "^Authority=" || echo "未找到 Authority（检查签名）")"
 
 # 3) 打 zip
 echo "== 3/6 打包 zip"
