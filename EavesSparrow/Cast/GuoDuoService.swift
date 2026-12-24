@@ -83,6 +83,7 @@ actor GuoDuoService {
     private var multiSeason = false
     private var episodes: [Episode] = []
     private var currentIdx = -1
+    private var episodeEnded = false
     private var version = 0
     private var mediaURL = ""
     private var lastError = ""
@@ -104,7 +105,7 @@ actor GuoDuoService {
 
     // MARK: - lifecycle
 
-    func start(httpPort: UInt16) {
+    func start(httpPort: UInt16) async {
         self.httpPort = httpPort
         guard !started else { return }
         guard core.start() else {
@@ -112,6 +113,10 @@ actor GuoDuoService {
             return
         }
         started = true
+        await dlna.setMediaEOFHandler { [weak self] in
+            guard let self else { return }
+            Task { await self.handleMediaEOF() }
+        }
         let txt: [String: Data] = [
             "id": Data(tvID.utf8),
             "api": Data("1".utf8),
@@ -121,11 +126,30 @@ actor GuoDuoService {
         Log.shared.info("GuoDuo TV protocol started id=\(tvID) port=\(httpPort) core=\(core.version)")
     }
 
-    func stop() {
+    func stop() async {
         advertiser.stop()
+        await dlna.setMediaEOFHandler(nil)
         core.shutdown()
         started = false
         Log.shared.info("GuoDuo TV protocol stopped")
+    }
+
+    /// Natural end of the handed-over episode: mark ended and (when autoplay is on)
+    /// continue with the next episode / next season — like the GuoDuo TV app.
+    private func handleMediaEOF() async {
+        let cur = await dlna.playbackURI()
+        guard !seriesID.isEmpty, !mediaURL.isEmpty, cur == mediaURL else { return }
+        episodeEnded = true
+        guard autoplay else {
+            Log.shared.info("GuoDuo episode ended (autoplay off)")
+            return
+        }
+        let err = await playNext()
+        if let err {
+            Log.shared.info("GuoDuo episode ended: \(err)")
+        } else {
+            Log.shared.info("GuoDuo autoplay next → index=\(currentIdx) episode=\((currentIdx >= 0 && currentIdx < episodes.count) ? episodes[currentIdx].number : 0)")
+        }
     }
 
     // MARK: - routing
@@ -205,7 +229,7 @@ actor GuoDuoService {
         let ours = !mediaURL.isEmpty && cur == mediaURL && !seriesID.isEmpty
         let transport = st.transport
         let paused = ours && transport == .pausedPlayback
-        let ended = ours && transport == .stopped
+        let ended = ours && (transport == .stopped || (episodeEnded && transport == .noMediaPresent))
         let playing = ours && (transport == .playing || transport == .pausedPlayback || transport == .transitioning)
         let durMs = ours ? Int((st.duration * 1000).rounded()) : 0
         let posMs = ours ? Int((st.position * 1000).rounded()) : 0
@@ -407,6 +431,7 @@ actor GuoDuoService {
         if let h = data["height"] as? Int, h > 0 { videoHeight = h }
         currentVid = ep.vid
         currentIdx = idx
+        episodeEnded = false
         mediaURL = url
         version += 1
         let title = seriesTitle.isEmpty ? tvName : "\(seriesTitle) · 第 \(ep.number) 集"
@@ -842,6 +867,7 @@ actor GuoDuoService {
     private static func loadToken() -> String {
         let url = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/EavesSparrow/Cast/guoduo-token")
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let s = try? String(contentsOf: url, encoding: .utf8) {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
             if !t.isEmpty { return t }

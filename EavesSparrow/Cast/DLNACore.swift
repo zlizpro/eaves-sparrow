@@ -334,6 +334,13 @@ actor DLNACore {
     private var subVisible = true
     private var onTransportEvent: (@Sendable (String) -> Void)?
     private var onProgressEvent: (@Sendable (Double, Double) -> Void)?
+    /// Called when the current media reaches its natural end (EOF) — GuoDuo uses it to
+    /// auto-advance to the next episode.
+    private var onMediaEOF: (@Sendable () -> Void)?
+
+    func setMediaEOFHandler(_ h: (@Sendable () -> Void)?) {
+        onMediaEOF = h
+    }
 
     func setNVAHooks(onTransport: @escaping @Sendable (String) -> Void,
                      onProgress: @escaping @Sendable (Double, Double) -> Void) {
@@ -570,6 +577,7 @@ actor DLNACore {
                 state.currentTrack = 0
                 mark("CurrentTrack")
             }
+            onMediaEOF?()
 
         case .ended(let reason):
             // "redirect" = mpv replaced the file for the next item (loadfile replace / auto-advance):
