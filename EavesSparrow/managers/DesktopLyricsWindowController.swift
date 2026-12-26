@@ -217,7 +217,8 @@ private struct DesktopLyricsHostView: View {
                         .padding(.horizontal, 28)
                         .padding(.vertical, 12)
                         .background {
-                            if showBackground {
+                            // 锁定（点击穿透）后与映匣一致：不画灰色底板，只有未锁定时才显示背景
+                            if showBackground && !clickThrough {
                                 RoundedRectangle(cornerRadius: max(12, size / 2), style: .continuous)
                                     .fill(Color.black.opacity(0.62))
                             }
