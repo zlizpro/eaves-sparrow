@@ -1198,6 +1198,19 @@ final class AppModel: ObservableObject {
         Log.shared.info("live auto update → \(on)")
     }
 
+    func setLiveAutoDiscover(_ on: Bool) {
+        guard on != store.settings.liveAutoDiscover else { return }
+        store.update { $0.liveAutoDiscover = on }
+        settings = store.settings
+        Log.shared.info("live auto discover → \(on)")
+        if on {
+            let live = LiveService.shared
+            if live.cliAvailable && !live.discovering && !live.updating && live.discoverDue() {
+                live.discoverNow()
+            }
+        }
+    }
+
     func playLive(_ ch: LiveChannel, sourceIndex: Int = 0) {
         guard let core = core else { return }
         let url: String?

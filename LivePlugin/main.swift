@@ -36,9 +36,19 @@ struct SourceEntry: Codable {
     var name: String
     var url: String
     var enabled: Bool?
+    // 自动发现 / 官方目录来源的元数据（旧版 App/插件忽略未知字段即可）
+    var auto: Bool?
+    var autoKind: String?       // "catalog" | "discover"
+    var discoveredAt: Int?
+    var lastHits: Int?
+    var failures: Int?
 }
 struct SourcesFile: Codable {
     var sources: [SourceEntry]
+    var ignoredUrls: [String]?
+    var lastDiscoverAt: Int?
+    var lastDiscoverAdded: Int?
+    var lastDiscoverSkipped: Int?
 }
 struct ChannelSource: Codable {
     var url: String
@@ -88,22 +98,36 @@ let defaultSources: [SourceEntry] = [
     SourceEntry(name: "best-fan 直播源", url: "https://raw.githubusercontent.com/best-fan/iptv-sources/master/cn_all_status.m3u8", enabled: true),
 ]
 
-func loadSources() -> [SourceEntry] {
+func loadSourcesFile() -> SourcesFile {
     if let d = try? Data(contentsOf: sourcesURL),
        let f = try? JSONDecoder().decode(SourcesFile.self, from: d), !f.sources.isEmpty {
-        return f.sources
+        return f
     }
     let f = SourcesFile(sources: defaultSources)
-    saveSources(f.sources)
-    return f.sources
+    saveSourcesFile(f)
+    return f
+}
+
+func loadSources() -> [SourceEntry] { loadSourcesFile().sources }
+
+func saveSourcesFile(_ f: SourcesFile) {
+    let enc = JSONEncoder()
+    enc.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+    if let d = try? enc.encode(f) {
+        try? d.write(to: sourcesURL, options: .atomic)
+    }
 }
 
 func saveSources(_ sources: [SourceEntry]) {
-    let enc = JSONEncoder()
-    enc.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
-    if let d = try? enc.encode(SourcesFile(sources: sources)) {
-        try? d.write(to: sourcesURL, options: .atomic)
-    }
+    var f = loadSourcesFile()
+    f.sources = sources
+    saveSourcesFile(f)
+}
+
+func normalizeSourceURL(_ u: String) -> String {
+    var t = u.trimmingCharacters(in: .whitespacesAndNewlines)
+    while t.count > 1 && t.hasSuffix("/") { t.removeLast() }
+    return t
 }
 
 // MARK: - 抓取（curl 子进程，统一超时；返回状态码 / 耗时 / 前若干字节）
@@ -450,36 +474,43 @@ func runUpdate(args: [String]) {
         i += 1
     }
     let started = Date()
-    let sources = loadSources().filter { $0.enabled ?? true }
-    emit("SOURCES \(sources.count)")
+    var allSources = loadSourcesFile().sources
+    let enabledIndices = allSources.indices.filter { allSources[$0].enabled ?? true }
+    emit("SOURCES \(enabledIndices.count)")
 
-    var accum: [String: (group: String, logo: String?, urls: [String])] = [:]
+    var accum: [String: (group: String, logo: String?, urls: [String], origins: [String: String])] = [:]
     var order: [String] = []
-    for (si, src) in sources.enumerated() {
-        guard let text = fetchSource(src) else { continue }
+    var fetchFailed = Set<String>()
+    for (si, srcIdx) in enabledIndices.enumerated() {
+        let src = allSources[srcIdx]
+        guard let text = fetchSource(src) else {
+            fetchFailed.insert(src.url)
+            continue
+        }
         let entries = parseM3U(text)
         var newCount = 0
         for e in entries {
             guard let key = normalizeChannel(e.name) else { continue }
             let group = classifyGroup(key, hint: e.group)
             if accum[key] == nil {
-                accum[key] = (group, e.logo, [])
+                accum[key] = (group, e.logo, [], [:])
                 order.append(key)
             }
             if accum[key]!.urls.count < 16, !accum[key]!.urls.contains(e.url) {
                 accum[key]!.urls.append(e.url)
+                accum[key]!.origins[e.url] = src.url
                 newCount += 1
             }
             if accum[key]!.logo == nil, let l = e.logo { accum[key]!.logo = l }
         }
-        emit("FETCH \(si + 1)/\(sources.count) \(src.name) entries=\(entries.count) added=\(newCount) channels=\(accum.count)")
+        emit("FETCH \(si + 1)/\(enabledIndices.count) \(src.name) entries=\(entries.count) added=\(newCount) channels=\(accum.count)")
     }
 
     // 拉平候选
-    struct Cand { let key: String; let url: String }
+    struct Cand { let key: String; let url: String; let sourceURL: String }
     var cands: [Cand] = []
     for key in order {
-        for u in accum[key]!.urls { cands.append(Cand(key: key, url: u)) }
+        for u in accum[key]!.urls { cands.append(Cand(key: key, url: u, sourceURL: accum[key]!.origins[u] ?? "")) }
     }
     let total = cands.count
     emit("VALIDATING \(total) candidates channels=\(accum.count) concurrency=\(concurrency) timeout=\(timeout)")
@@ -490,6 +521,8 @@ func runUpdate(args: [String]) {
         var done = 0
         var okCount = 0
         var results: [String: [(ProbeResult, String)]] = [:]
+        /// 每个订阅源验证出的可用频道（按频道 key 去重）
+        var sourceHits: [String: Set<String>] = [:]
     }
     let box = Box()
     let group = DispatchGroup()
@@ -511,6 +544,9 @@ func runUpdate(args: [String]) {
                 if r.ok {
                     box.okCount += 1
                     box.results[c.key, default: []].append((r, c.url))
+                    if !c.sourceURL.isEmpty {
+                        box.sourceHits[c.sourceURL, default: []].insert(c.key)
+                    }
                 }
                 let okCount = box.okCount
                 box.lock.unlock()
@@ -522,6 +558,37 @@ func runUpdate(args: [String]) {
         }
     }
     group.wait()
+
+    // 按源统计命中数；连续 2 轮 0 命中的自动源自动停用。
+    // 整轮网络都失败（okCount == 0）时不惩罚任何源，避免一次断网把自动源全停掉。
+    if box.okCount > 0 {
+        let hits = box.sourceHits
+        var statsChanged = false
+        for i in allSources.indices {
+            let u = allSources[i].url
+            guard enabledIndices.contains(i) else { continue }
+            let h = hits[u]?.count ?? 0
+            if fetchFailed.contains(u) || h == 0 {
+                let f = (allSources[i].failures ?? 0) + 1
+                allSources[i].failures = f
+                allSources[i].lastHits = 0
+                statsChanged = true
+                if allSources[i].auto == true, f >= 2, (allSources[i].enabled ?? true) {
+                    allSources[i].enabled = false
+                    emit("DISABLED auto source \(allSources[i].name) (0 hits ×\(f))")
+                }
+            } else if allSources[i].lastHits != h || (allSources[i].failures ?? 0) != 0 {
+                allSources[i].lastHits = h
+                allSources[i].failures = 0
+                statsChanged = true
+            }
+        }
+        if statsChanged {
+            var sf = loadSourcesFile()
+            sf.sources = allSources
+            saveSourcesFile(sf)
+        }
+    }
 
     // ffprobe 深测（只测每位频道前列候选；并行池，避免串行拖慢）
     var ffprobeBin: String? = nil
@@ -616,6 +683,216 @@ func runUpdate(args: [String]) {
     emit("DONE channels=\(channels.count) okChannels=\(channels.count) candidates=\(total) elapsed=\(elapsed)")
 }
 
+// MARK: - 自动发现直播源（discover）
+
+struct CatalogSource: Codable {
+    var id: String?
+    var name: String
+    var url: String
+    var weight: Int?
+    var note: String?
+}
+struct CatalogDiscovery: Codable {
+    var repoUpdatedWithinDays: Int?
+    var maxRepos: Int?
+    var maxCandidates: Int?
+}
+struct CatalogFile: Codable {
+    var version: Int?
+    var updatedAt: Int?
+    var sources: [CatalogSource]?
+    var discovery: CatalogDiscovery?
+}
+struct GHRepo: Codable {
+    var full_name: String
+    var default_branch: String?
+    var description: String?
+    var pushed_at: String?
+}
+struct GHSearch: Codable { var items: [GHRepo]? }
+struct GHContent: Codable {
+    var name: String
+    var download_url: String?
+    var type: String?
+    var size: Int?
+}
+
+func extractM3UURLs(from text: String) -> [String] {
+    guard let re = try? NSRegularExpression(pattern: #"(?i)https?://[^\s"<>)\]]+\.m3u8?"#) else { return [] }
+    let ns = text as NSString
+    var out: [String] = []
+    for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+        var u = ns.substring(with: m.range)
+        u = u.trimmingCharacters(in: CharacterSet(charactersIn: ".,;；。" ))
+        if u.lowercased().hasPrefix("http://") || u.lowercased().hasPrefix("https://") {
+            if !out.contains(u) { out.append(u) }
+        }
+    }
+    return out
+}
+
+func ghFileScore(_ name: String) -> Int {
+    let n = name.lowercased()
+    var score = 0
+    if n.contains("all") { score += 4 }
+    if n.contains("cn") { score += 3 }
+    if n.contains("cctv") { score += 3 }
+    if n.contains("live") { score += 2 }
+    if n.contains("tv") { score += 1 }
+    if n.contains("iptv") { score += 1 }
+    if n.contains("ipv6") { score -= 2 }
+    return score
+}
+
+func runDiscover(args: [String]) {
+    var maxSources = 12
+    var fetchTimeout = 8.0
+    var catalogOnly = false
+    var i = 0
+    while i < args.count {
+        switch args[i] {
+        case "--max-sources":
+            if i + 1 < args.count, let v = Int(args[i + 1]) { maxSources = max(1, min(30, v)); i += 1 }
+        case "--timeout":
+            if i + 1 < args.count, let v = Double(args[i + 1]) { fetchTimeout = max(2.0, min(30.0, v)); i += 1 }
+        case "--catalog-only":
+            catalogOnly = true
+        default: break
+        }
+        i += 1
+    }
+
+    let started = Date()
+    let now = Int(Date().timeIntervalSince1970)
+    let catalogURLStr = ProcessInfo.processInfo.environment["EAVES_LIVE_CATALOG_URL"]
+        .flatMap { $0.isEmpty ? nil : $0 }
+        ?? "https://zlizpro.github.io/eaves-sparrow/live-catalog.json"
+
+    var sf = loadSourcesFile()
+    let ignored = Set((sf.ignoredUrls ?? []).map(normalizeSourceURL))
+    var existing = Set(sf.sources.map { normalizeSourceURL($0.url) })
+    var added = 0
+    var skipped = 0
+    var maxRepos = 6
+    var maxCandidates = 12
+
+    // 1) 官方精选源目录
+    emit("DISCOVER catalog fetching")
+    let cr = curlFetch(catalogURLStr, timeout: 12, range: nil)
+    if cr.code == 200 || (cr.code == 0 && cr.bytes > 0),
+       let data = cr.text.data(using: .utf8),
+       let cat = try? JSONDecoder().decode(CatalogFile.self, from: data) {
+        let list = (cat.sources ?? []).sorted { ($0.weight ?? 0) > ($1.weight ?? 0) }
+        emit("DISCOVER catalog sources=\(list.count)")
+        maxRepos = max(1, min(12, cat.discovery?.maxRepos ?? 6))
+        maxCandidates = max(1, min(30, cat.discovery?.maxCandidates ?? 12))
+        for cs in list {
+            let u = cs.url.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard u.lowercased().hasPrefix("http://") || u.lowercased().hasPrefix("https://") else { skipped += 1; continue }
+            let norm = normalizeSourceURL(u)
+            if ignored.contains(norm) { skipped += 1; continue }
+            if let idx = sf.sources.firstIndex(where: { normalizeSourceURL($0.url) == norm }) {
+                // 已在列表里：只补官方目录标记（保留用户开关/自定义信息）
+                if sf.sources[idx].autoKind == nil { sf.sources[idx].autoKind = "catalog" }
+                continue
+            }
+            if added >= min(maxSources, maxCandidates) { skipped += 1; continue }
+            sf.sources.append(SourceEntry(name: cs.name, url: u, enabled: true,
+                                          auto: true, autoKind: "catalog", discoveredAt: now,
+                                          lastHits: nil, failures: 0))
+            existing.insert(norm)
+            added += 1
+            emit("DISCOVER catalog added \(cs.name)")
+        }
+    } else {
+        emitErr("WARN catalog fetch failed code=\(cr.code)")
+    }
+
+    // 2) GitHub 公开仓库搜索（轻量：1 次搜索 + 每仓库 1 次目录接口，失败静默跳过）
+    //    EAVES_LIVE_NO_GITHUB=1 可关闭（测试/离线/用户只想用官方目录时）
+    if !catalogOnly && ProcessInfo.processInfo.environment["EAVES_LIVE_NO_GITHUB"] != "1" {
+        let days = 30
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.timeZone = TimeZone(identifier: "UTC")
+        df.dateFormat = "yyyy-MM-dd"
+        let since = df.string(from: Date().addingTimeInterval(-Double(days) * 86400))
+        let rawQ = "直播源 m3u pushed:>\(since)"
+        let q = rawQ.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? rawQ
+        let searchURL = "https://api.github.com/search/repositories?q=\(q)&sort=updated&order=desc&per_page=\(maxRepos)"
+        let sr = curlFetch(searchURL, timeout: 15, range: nil)
+        var repos: [GHRepo] = []
+        if sr.code == 200, let data = sr.text.data(using: .utf8),
+           let res = try? JSONDecoder().decode(GHSearch.self, from: data) {
+            repos = Array((res.items ?? []).prefix(maxRepos))
+            emit("DISCOVER github repos=\(repos.count)")
+        } else {
+            emitErr("WARN github search failed code=\(sr.code)")
+        }
+
+        for (ri, repo) in repos.enumerated() {
+            if added >= min(maxSources, maxCandidates) { break }
+            let short = repo.full_name.split(separator: "/").last.map(String.init) ?? repo.full_name
+            emit("DISCOVER github \(ri + 1)/\(repos.count) \(repo.full_name)")
+            let branch = repo.default_branch ?? "main"
+            let branchEnc = branch.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? branch
+            var candidates: [(name: String, url: String)] = []
+
+            // 仓库根目录里的 m3u/m3u8 文件
+            let contentsURL = "https://api.github.com/repos/\(repo.full_name)/contents?ref=\(branchEnc)"
+            let fr = curlFetch(contentsURL, timeout: 10, range: nil)
+            if fr.code == 200, let data = fr.text.data(using: .utf8),
+               let arr = try? JSONDecoder().decode([GHContent].self, from: data) {
+                let files = arr.filter { c in
+                    (c.type ?? "file") == "file" &&
+                    (c.download_url?.isEmpty == false) &&
+                    (c.size ?? 0) <= 6_000_000 &&
+                    { let n = c.name.lowercased(); return n.hasSuffix(".m3u") || n.hasSuffix(".m3u8") }()
+                }.sorted { ghFileScore($0.name) > ghFileScore($1.name) }
+                for f in files.prefix(2) {
+                    guard let du = f.download_url else { continue }
+                    let stem = (f.name as NSString).deletingPathExtension
+                    candidates.append((name: "\(short) · \(stem)", url: du))
+                }
+            }
+            // 没有列表文件时，从 README 里找订阅链接（最多 3 条）
+            if candidates.isEmpty {
+                let readme = curlFetch("https://raw.githubusercontent.com/\(repo.full_name)/\(branchEnc)/README.md", timeout: 10, range: nil)
+                if readme.code == 200 {
+                    for (ci, u) in extractM3UURLs(from: readme.text).prefix(3).enumerated() {
+                        candidates.append((name: "\(short) · README \(ci + 1)", url: u))
+                    }
+                }
+            }
+
+            for cand in candidates {
+                if added >= min(maxSources, maxCandidates) { break }
+                let norm = normalizeSourceURL(cand.url)
+                if existing.contains(norm) || ignored.contains(norm) { skipped += 1; continue }
+                // IPv6-only 直播源在多数网络不可播，直接跳过
+                if cand.url.lowercased().contains("ipv6") { skipped += 1; continue }
+                let pr = curlFetch(cand.url, timeout: fetchTimeout, range: nil)
+                guard pr.code == 200, pr.bytes > 0 else { skipped += 1; continue }
+                let entries = parseM3U(pr.text)
+                guard entries.count >= 5 else { skipped += 1; continue }
+                sf.sources.append(SourceEntry(name: cand.name, url: cand.url, enabled: true,
+                                              auto: true, autoKind: "discover", discoveredAt: now,
+                                              lastHits: nil, failures: 0))
+                existing.insert(norm)
+                added += 1
+                emit("DISCOVER github added \(cand.name) entries=\(entries.count)")
+            }
+        }
+    }
+
+    sf.lastDiscoverAt = now
+    sf.lastDiscoverAdded = added
+    sf.lastDiscoverSkipped = skipped
+    saveSourcesFile(sf)
+    let elapsed = Int(Date().timeIntervalSince(started).rounded())
+    emit("DISCOVER_RESULT added=\(added) skipped=\(skipped) sources=\(sf.sources.count) elapsed=\(elapsed)")
+}
+
 // MARK: - 其它子命令
 
 func loadChannels() -> ChannelsFile? {
@@ -686,8 +963,10 @@ case "verify":
         }
     }
 case "sources":
-    printJSON(SourcesFile(sources: loadSources()))
+    printJSON(loadSourcesFile())
+case "discover":
+    runDiscover(args: argv)
 default:
-    emitErr("用法: eaves-live [update|list|verify <url>|sources]")
+    emitErr("用法: eaves-live [update|list|verify <url>|sources|discover]")
     exit(2)
 }

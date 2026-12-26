@@ -16,8 +16,17 @@ struct LiveSourceConfig: Codable, Identifiable, Hashable, Sendable {
     var name: String
     var url: String
     var enabled: Bool?
+    // 自动发现/官方目录元数据（可选，兼容旧 sources.json）
+    var auto: Bool?
+    var autoKind: String?
+    var discoveredAt: Int?
+    var lastHits: Int?
+    var failures: Int?
     var id: String { url }
     var isEnabled: Bool { enabled ?? true }
+    var isCatalog: Bool { autoKind == "catalog" }
+    var isDiscovered: Bool { auto == true && autoKind != "catalog" }
+    var isAutoFailed: Bool { auto == true && !isEnabled && (failures ?? 0) >= 2 }
 }
 
 struct LiveChannelSource: Codable, Hashable, Sendable {
@@ -38,7 +47,13 @@ struct LiveChannel: Identifiable, Codable, Hashable, Sendable {
     var allURLs: [String] { sources.map(\.url) }
 }
 
-private struct LiveSourcesFile: Codable { var sources: [LiveSourceConfig] }
+private struct LiveSourcesFile: Codable {
+    var sources: [LiveSourceConfig]
+    var ignoredUrls: [String]?
+    var lastDiscoverAt: Int?
+    var lastDiscoverAdded: Int?
+    var lastDiscoverSkipped: Int?
+}
 private struct LiveChannelsFile: Codable {
     var updatedAt: Int
     var elapsedSec: Int?
@@ -57,6 +72,13 @@ final class LiveService: ObservableObject {
     /// 上一次更新结果的提示（失败/保留旧列表/异常偏少时显示给用户）
     @Published private(set) var resultNotice: String?
     @Published var sources: [LiveSourceConfig] = []
+    @Published private(set) var discovering = false
+    @Published private(set) var discoverText = ""
+    @Published private(set) var lastDiscoverAt: Date?
+    @Published private(set) var lastDiscoverAdded = 0
+    @Published private(set) var lastDiscoverSkipped = 0
+    private var ignoredURLs: [String] = []
+    private var lastDiscoverAtEpoch: Int?
 
     let dataDir: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/EavesSparrow/Live", isDirectory: true)
@@ -66,6 +88,7 @@ final class LiveService: ObservableObject {
     private var backupChannelsURL: URL { dataDir.appendingPathComponent("channels.json.bak") }
 
     private var updateProc: Process?
+    private var discoverProc: Process?
     private var autoUpdateTried = false
 
     /// 只含 iptv-org 三个源的老默认（实测仅约 3 个央视/0 个卫视）
@@ -102,6 +125,11 @@ final class LiveService: ObservableObject {
         }
         if let d = try? Data(contentsOf: sourcesURL),
            let f = try? JSONDecoder().decode(LiveSourcesFile.self, from: d) {
+            ignoredURLs = f.ignoredUrls ?? []
+            lastDiscoverAtEpoch = f.lastDiscoverAt
+            lastDiscoverAt = f.lastDiscoverAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+            lastDiscoverAdded = f.lastDiscoverAdded ?? 0
+            lastDiscoverSkipped = f.lastDiscoverSkipped ?? 0
             // 老默认订阅原样没改过的 → 升级到新默认（补 best-fan 源），
             // 否则保留用户自定义/开关。
             let oldURLs = Set(Self.legacyDefaultSources.map { $0.1 })
@@ -114,6 +142,11 @@ final class LiveService: ObservableObject {
                 sources = f.sources
             }
         } else {
+            ignoredURLs = []
+            lastDiscoverAtEpoch = nil
+            lastDiscoverAt = nil
+            lastDiscoverAdded = 0
+            lastDiscoverSkipped = 0
             sources = Self.defaultSources.map { LiveSourceConfig(name: $0.0, url: $0.1, enabled: true) }
             saveSources(sources)
         }
@@ -142,7 +175,12 @@ final class LiveService: ObservableObject {
         sources = list
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
-        if let d = try? enc.encode(LiveSourcesFile(sources: list)) {
+        let f = LiveSourcesFile(sources: list,
+                                ignoredUrls: ignoredURLs.isEmpty ? nil : ignoredURLs,
+                                lastDiscoverAt: lastDiscoverAtEpoch,
+                                lastDiscoverAdded: lastDiscoverAdded,
+                                lastDiscoverSkipped: lastDiscoverSkipped)
+        if let d = try? enc.encode(f) {
             try? d.write(to: sourcesURL, options: .atomic)
         }
     }
@@ -150,6 +188,7 @@ final class LiveService: ObservableObject {
     func addSource(name: String, url: String) {
         let u = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !u.isEmpty, !sources.contains(where: { $0.url == u }) else { return }
+        ignoredURLs.removeAll { $0 == u }
         var list = sources
         let n = name.trimmingCharacters(in: .whitespaces)
         let fallback: String
@@ -162,7 +201,12 @@ final class LiveService: ObservableObject {
         saveSources(list)
     }
 
-    func removeSource(_ id: String) { saveSources(sources.filter { $0.url != id }) }
+    func removeSource(_ id: String) {
+        if let src = sources.first(where: { $0.url == id }), src.auto == true, !ignoredURLs.contains(id) {
+            ignoredURLs.append(id)
+        }
+        saveSources(sources.filter { $0.url != id })
+    }
 
     func toggleSource(_ id: String) {
         saveSources(sources.map { s in
@@ -224,7 +268,113 @@ final class LiveService: ObservableObject {
         }
     }
 
+    /// 距上次自动寻找新源是否已满 7 天（从未找过也算到期）
+    func discoverDue() -> Bool {
+        guard let d = lastDiscoverAt else { return true }
+        return Date().timeIntervalSince(d) >= 7 * 86400
+    }
+
+    /// 用户点「更新直播源」/自动更新的入口：开了自动寻找且到期时先 discover 再 update。
     func runUpdate() {
+        guard !updating, !discovering, cliAvailable else { return }
+        if AppModel.shared.settings.liveAutoDiscover && discoverDue() {
+            Log.shared.info("live: discover due before update")
+            runDiscover { [weak self] in self?.performUpdate() }
+        } else {
+            performUpdate()
+        }
+    }
+
+    /// 只寻找新源（弹层「立即寻找新源」按钮）。
+    func discoverNow() {
+        guard !discovering, !updating, cliAvailable else { return }
+        runDiscover()
+    }
+
+    func runDiscover(completion: (() -> Void)? = nil) {
+        guard !discovering, !updating, cliAvailable else { completion?(); return }
+        ensureDir()
+        discovering = true
+        discoverText = L.t("正在寻找新源…", "Looking for new sources…")
+        let p = Process()
+        p.executableURL = PluginStore.shared.liveBinaryURL
+        p.arguments = ["discover", "--max-sources", "12", "--timeout", "8"]
+        // 必须把 eaves-live 的数据目录指到本 App 的 Live 目录（与 update 一致），
+        // 否则 discover 会去改檐雀目录的 sources.json
+        var env = ProcessInfo.processInfo.environment
+        env["EAVES_LIVE_DIR"] = dataDir.path
+        p.environment = env
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = pipe
+        discoverProc = p
+
+        final class Buffer: @unchecked Sendable {
+            let lock = NSLock()
+            var data = Data()
+        }
+        let buf = Buffer()
+        let handle = pipe.fileHandleForReading
+        handle.readabilityHandler = { [weak self] h in
+            let d = h.availableData
+            guard !d.isEmpty else { return }
+            buf.lock.lock()
+            buf.data.append(d)
+            var lines: [String] = []
+            while let nl = buf.data.firstIndex(of: 0x0A) {
+                let lineData = buf.data.subdata(in: 0..<nl)
+                buf.data.removeSubrange(0...nl)
+                if let s = String(data: lineData, encoding: .utf8) { lines.append(s) }
+            }
+            buf.lock.unlock()
+            guard !lines.isEmpty else { return }
+            Task { @MainActor in
+                for l in lines { self?.handleDiscoverLine(l) }
+            }
+        }
+        p.terminationHandler = { [weak self] proc in
+            handle.readabilityHandler = nil
+            let status = proc.terminationStatus
+            Task { @MainActor in
+                guard let self else { return }
+                self.discovering = false
+                self.discoverText = ""
+                self.discoverProc = nil
+                self.loadSources()
+                Log.shared.info("live: discover finished status=\(status) added=\(self.lastDiscoverAdded) skipped=\(self.lastDiscoverSkipped) sources=\(self.sources.count)")
+                NotificationCenter.default.post(name: .liveChannelsUpdated, object: nil)
+                completion?()
+            }
+        }
+        do {
+            try p.run()
+        } catch {
+            discovering = false
+            discoverText = ""
+            discoverProc = nil
+            Log.shared.error("live: failed to launch eaves-live discover: \(error.localizedDescription)")
+            completion?()
+        }
+    }
+
+    private func handleDiscoverLine(_ line: String) {
+        if line.hasPrefix("DISCOVER catalog") {
+            discoverText = L.t("检查精选源目录…", "Checking curated catalog…")
+        } else if line.hasPrefix("DISCOVER github repos=") {
+            discoverText = L.t("检查 GitHub 公开直播源…", "Checking public GitHub sources…")
+        } else if line.hasPrefix("DISCOVER github ") {
+            let rest = String(line.dropFirst("DISCOVER github ".count))
+            if rest.contains("added") {
+                discoverText = L.t("发现新源…", "Found a new source…")
+            } else {
+                discoverText = L.t("检查 GitHub 仓库 \(rest)", "Checking GitHub repo \(rest)")
+            }
+        } else if line.hasPrefix("WARN ") {
+            Log.shared.info("live: \(line)")
+        }
+    }
+
+    private func performUpdate() {
         guard !updating, cliAvailable else { return }
         updating = true
         resultNotice = nil
@@ -275,6 +425,7 @@ final class LiveService: ObservableObject {
                 self.updating = false
                 self.progressText = ""
                 self.updateProc = nil
+                self.loadSources()   // 刷新 lastHits/failures/自动停用状态
                 self.loadChannels()
                 if self.channels.isEmpty && previousCount > 0,
                    let d = try? Data(contentsOf: self.backupChannelsURL),

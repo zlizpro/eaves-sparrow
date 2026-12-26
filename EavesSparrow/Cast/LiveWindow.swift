@@ -60,9 +60,9 @@ struct LiveWindowView: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 Text(L.t("电视直播管理", "Live TV Manager")).font(.headline)
-                if live.updating {
+                if live.updating || live.discovering {
                     ProgressView().controlSize(.small)
-                    Text(live.progressText)
+                    Text(live.discovering ? live.discoverText : live.progressText)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 } else if let d = live.updatedAt {
                     Text(L.t("上次更新 \(Self.timeText(d)) · \(live.channels.count) 个频道",
@@ -78,7 +78,7 @@ struct LiveWindowView: View {
                     NSWorkspace.shared.activateFileViewerSelecting([live.channelsURL])
                 }
                 Button(L.t("更新直播源", "Update sources")) { live.runUpdate() }
-                    .disabled(live.updating || !live.cliAvailable)
+                    .disabled(live.updating || live.discovering || !live.cliAvailable)
             }
             if let notice = live.resultNotice {
                 HStack(spacing: 6) {
@@ -104,16 +104,16 @@ struct LiveWindowView: View {
             if filtered.isEmpty {
                 Spacer()
                 VStack(spacing: 8) {
-                    if live.updating {
+                    if live.updating || live.discovering {
                         ProgressView()
-                        Text(live.progressText).font(.callout).foregroundStyle(.secondary)
+                        Text(live.discovering ? live.discoverText : live.progressText).font(.callout).foregroundStyle(.secondary)
                     } else if live.channels.isEmpty {
                         Text(L.t("还没有频道列表", "No channels yet")).font(.callout).fontWeight(.medium)
                         Text(L.t("点「更新直播源」自动发现并验证公开直播源（约 40 秒）",
                                  "Click Update sources to discover and verify public live streams"))
                             .font(.caption).foregroundStyle(.secondary)
                         Button(L.t("更新直播源", "Update sources")) { live.runUpdate() }
-                            .disabled(live.updating || !live.cliAvailable)
+                            .disabled(live.updating || live.discovering || !live.cliAvailable)
                     } else {
                         Text(L.t("没有匹配的频道", "No matching channels"))
                             .font(.caption).foregroundStyle(.secondary)
@@ -205,7 +205,17 @@ struct LiveSourcesSheet: View {
                         Toggle("", isOn: Binding(get: { src.isEnabled }, set: { _ in live.toggleSource(src.url) }))
                             .labelsHidden()
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(src.name).font(.system(size: 13))
+                            HStack(spacing: 4) {
+                                Text(src.name).font(.system(size: 13))
+                                if src.isCatalog {
+                                    sourceBadge(L.t("目录", "Catalog"), color: .secondary)
+                                } else if src.isDiscovered {
+                                    sourceBadge(L.t("自动发现", "Auto"), color: .accentColor)
+                                }
+                                if src.isAutoFailed {
+                                    sourceBadge(L.t("已停用", "Paused"), color: .orange)
+                                }
+                            }
                             Text(src.url)
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                                 .lineLimit(1).truncationMode(.middle)
@@ -229,6 +239,36 @@ struct LiveSourcesSheet: View {
                 }
                 .disabled(newURL.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            HStack(alignment: .top, spacing: 9) {
+                Toggle("", isOn: Binding(
+                    get: { model.settings.liveAutoDiscover },
+                    set: { model.setLiveAutoDiscover($0) }))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L.t("自动联网寻找新源", "Auto-discover new sources"))
+                        .font(.system(size: 12.5, weight: .medium))
+                    Text(L.t("每 7 天从精选源目录和 GitHub 公开直播源仓库寻找新源；验证可用后才启用，连续 2 轮失效自动停用。",
+                             "Every 7 days searches the curated catalog and public GitHub IPTV repos; only verified sources are enabled, auto-disabled after 2 failed runs."))
+                        .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if live.discovering {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.mini)
+                            Text(live.discoverText).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Text(discoverSummary()).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 6)
+                Button(L.t("立即寻找新源", "Find now")) { live.discoverNow() }
+                    .disabled(live.discovering || live.updating || !live.cliAvailable)
+            }
+            .padding(9)
+            .background(Color.primary.opacity(0.035))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
             HStack {
                 Toggle(L.t("每 24 小时自动更新", "Auto-update every 24h"), isOn: Binding(
                     get: { model.settings.liveAutoUpdate },
@@ -239,7 +279,28 @@ struct LiveSourcesSheet: View {
             }
         }
         .padding(18)
-        .frame(width: 620, height: 440)
+        .frame(width: 620, height: 560)
+    }
+
+    private func sourceBadge(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 9, weight: .medium))
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(color.opacity(0.12))
+            .foregroundStyle(color)
+            .clipShape(Capsule())
+    }
+
+    private func discoverSummary() -> String {
+        guard let d = live.lastDiscoverAt else {
+            return L.t("尚未寻找过新源", "No discovery run yet")
+        }
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd HH:mm"
+        let detail = L.t("新增 \(live.lastDiscoverAdded) 个源 · 忽略 \(live.lastDiscoverSkipped) 个",
+                         "\(live.lastDiscoverAdded) added · \(live.lastDiscoverSkipped) skipped")
+        return L.t("上次寻找：\(f.string(from: d)) · \(detail)",
+                   "Last discovery: \(f.string(from: d)) · \(detail)")
     }
 
     /// 本地 M3U/M3U8 文件导入入口：选完直接作为启用的自定义源加入列表。
