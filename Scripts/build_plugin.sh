@@ -17,7 +17,7 @@ REPO="zlizpro/eaves-sparrow"
 OUT="$HOME/dev/eavesparrow-release"
 WHAT="${1:-all}"
 VER="${2:-1.0.0}"
-MIN_APP="$(grep -m1 'MARKETING_VERSION' EavesSparrow.xcodeproj/project.pbxproj | sed 's/[^0-9.]//g')"
+MIN_APP="${MIN_APP:-$(grep -m1 'MARKETING_VERSION' EavesSparrow.xcodeproj/project.pbxproj | sed 's/[^0-9.]//g')}"
 [ -n "$MIN_APP" ] || MIN_APP="0.2.8"
 
 mkdir -p "$OUT"

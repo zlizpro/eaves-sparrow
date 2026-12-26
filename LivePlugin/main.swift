@@ -84,6 +84,8 @@ let defaultSources: [SourceEntry] = [
     SourceEntry(name: "YanG-1989 Gather", url: "https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u", enabled: true),
     SourceEntry(name: "vbskycn iptv4", url: "https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u", enabled: true),
     SourceEntry(name: "Kimentanm aptv", url: "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u", enabled: true),
+    SourceEntry(name: "best-fan 直播源（镜像）", url: "https://gh.bravetimes.cn/https://raw.githubusercontent.com/best-fan/iptv-sources/master/cn_all_status.m3u8", enabled: true),
+    SourceEntry(name: "best-fan 直播源", url: "https://raw.githubusercontent.com/best-fan/iptv-sources/master/cn_all_status.m3u8", enabled: true),
 ]
 
 func loadSources() -> [SourceEntry] {
@@ -597,6 +599,13 @@ func runUpdate(args: [String]) {
     }
 
     let elapsed = Int(Date().timeIntervalSince(started).rounded())
+    // 保护：这一轮一个频道都没验证出来（源站/网络全挂、或源列表临时不可用）时，
+    // 不要拿空列表覆盖用户之前还能播的 channels.json。
+    if channels.isEmpty, let old = loadChannels(), !old.channels.isEmpty {
+        emitErr("WARN update produced 0 channels — keeping existing channels.json (\(old.channels.count) channels)")
+        emit("DONE channels=0 okChannels=0 candidates=\(total) elapsed=\(elapsed) kept=\(old.channels.count)")
+        exit(2)
+    }
     let out = ChannelsFile(updatedAt: Int(Date().timeIntervalSince1970), elapsedSec: elapsed,
                            totalCandidates: total, channels: channels)
     let enc = JSONEncoder()
