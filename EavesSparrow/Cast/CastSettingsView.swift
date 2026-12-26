@@ -68,8 +68,8 @@ struct CastSettings: View {
                 Toggle(isOn: Binding(get: { model.settings.castReceiveEnabled }, set: { model.setCastReceive($0) })) {
                     Text(L.t("手机投屏（云视听小电视 / 果多）", "Phone casting (Bilibili TV / GuoDuo)"))
                 }
+                castPluginStatusRow
                 if model.settings.castReceiveEnabled {
-                    castPluginStatusRow
                     HStack {
                         Text(L.t("果多账号", "GuoDuo account"))
                         Spacer()
@@ -386,10 +386,23 @@ struct CastSettings: View {
                 Button(L.t("重试", "Retry")) { startInstall(.lvguoCore) }.controlSize(.small)
             }
         default:
-            if installer.installed[.lvguoCore] == nil {
+            if let v = installer.installed[.lvguoCore] {
                 HStack(spacing: 6) {
-                    Text(L.t("云视听小电视投屏已可用；果多搜索/遥控需安装取流核心插件（约 4 MB）",
-                             "Bilibili TV casting works; GuoDuo search/remote needs the core plugin (~4 MB)"))
+                    Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+                    Text(L.t("果多取流核心插件 v\(v) 已安装", "GuoDuo core plugin v\(v) installed"))
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let newV = installer.outdated[.lvguoCore] {
+                        Text(L.t("有新版本 v\(newV)", "v\(newV) available"))
+                            .font(.caption).foregroundStyle(.orange)
+                        Spacer()
+                        Button(L.t("更新", "Update")) { startInstall(.lvguoCore) }.controlSize(.small)
+                    }
+                }
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "puzzlepiece.extension").foregroundStyle(.secondary)
+                    Text(L.t("果多取流核心插件：未安装（约 4 MB；云视听投屏仍可用）",
+                             "GuoDuo core plugin: not installed (~4 MB; Bilibili TV casting still works)"))
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(L.t("安装", "Install")) { startInstall(.lvguoCore) }.controlSize(.small)
