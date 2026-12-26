@@ -19,7 +19,6 @@ struct CastSettings: View {
     @State private var mpvPathDraft: String = ""
     @State private var blockedDraft: String = ""
     @State private var additionalDraft: String = ""
-    @State private var showAdvancedCast = false
 
     var body: some View {
         Form {
@@ -67,38 +66,19 @@ struct CastSettings: View {
                     }))
                 castPluginRow
                 Toggle(isOn: Binding(get: { model.settings.castReceiveEnabled }, set: { model.setCastReceive($0) })) {
-                    Text(L.t("果多 / 云视听小电视投屏", "GuoDuo / Bilibili TV cast"))
+                    Text(L.t("手机投屏（云视听小电视 / 果多）", "Phone casting (Bilibili TV / GuoDuo)"))
                 }
                 if model.settings.castReceiveEnabled {
                     castPluginStatusRow
-                }
-                DisclosureGroup(L.t("高级设置（单独开关协议）", "Advanced (individual protocols)"), isExpanded: $showAdvancedCast) {
-                    Toggle("Bilibili NVA", isOn: Binding(
-                        get: { model.settings.nvaEnabled },
-                        set: { model.setNVA($0) }))
-                    Toggle(isOn: Binding(
-                        get: { model.settings.guoduoEnabled },
-                        set: { on in
-                            if on && !PluginStore.shared.isInstalled(.lvguoCore) {
-                                startInstall(.lvguoCore)
-                            } else {
-                                model.setGuoduo(on)
-                            }
-                        })) {
-                        Text(L.t("果多 TV（GuoDuo）", "GuoDuo TV"))
-                    }
-                    pluginRow(.lvguoCore, sizeText: L.t("约 4 MB", "~4 MB"))
-                    if model.settings.guoduoEnabled {
-                        HStack {
-                            Text(L.t("果多账号", "GuoDuo account"))
-                            Spacer()
-                            if model.guoduoAccountName.isEmpty {
-                                Button(L.t("扫码登录…", "Sign in…")) { GuoDuoLoginController.shared.show() }
-                            } else {
-                                Text(model.guoduoAccountName).foregroundStyle(.secondary)
-                                Button(L.t("退出登录", "Sign out")) {
-                                    Task { await model.guoduoLogout() }
-                                }
+                    HStack {
+                        Text(L.t("果多账号", "GuoDuo account"))
+                        Spacer()
+                        if model.guoduoAccountName.isEmpty {
+                            Button(L.t("扫码登录…", "Sign in…")) { GuoDuoLoginController.shared.show() }
+                        } else {
+                            Text(model.guoduoAccountName).foregroundStyle(.secondary)
+                            Button(L.t("退出登录", "Sign out")) {
+                                Task { await model.guoduoLogout() }
                             }
                         }
                     }
@@ -120,8 +100,8 @@ struct CastSettings: View {
             } header: {
                 Text("Protocols")
             } footer: {
-                Text(L.t("可选协议：Google Cast（接收器为按需插件，开启时自动下载安装）、哔哩必连、果多 TV（果多手机版可发现本机并接着播，使用 lvguo-core 插件，约 4 MB）、电视直播（live 插件自动发现并验证公开 IPTV 源，约 0.3 MB；安装后在灵动岛选台，可点「直播管理」订阅/编辑源）。AirPlay 由系统 AirPlay 接收器提供（macOS 12+）。",
-                         "Optional protocols: Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it), Bilibili NVA, GuoDuo TV (the 果多 phone app discovers this Mac and hands episodes over; it uses the lvguo-core plugin, ~4 MB), and Live TV (the live plugin discovers and verifies public IPTV sources automatically, ~0.3 MB; pick channels from the notch island after installing, and use Manage to edit subscriptions). AirPlay is provided by the system AirPlay Receiver (macOS 12+)."))
+                Text(L.t("手机投屏 = 云视听小电视（NVA）+ 果多 TV：手机哔哩哔哩/云视听小电视/果多投屏列表可搜到本机；果多完整功能所需取流核心 lvguo-core 插件约 4 MB，缺失时自动安装。Google Cast（接收器为按需插件，开启时自动下载安装）、电视直播（live 插件自动发现并验证公开 IPTV 源，约 0.3 MB；安装后在灵动岛选台，可点「直播管理」订阅/编辑源）。AirPlay 由系统 AirPlay 接收器提供（macOS 12+）。",
+                         "Phone casting enables Bilibili TV (NVA) and GuoDuo TV together: discoverable in 云视听小电视 / Bilibili / 果多 cast lists; the lvguo-core plugin (~4 MB) needed for GuoDuo search/remote installs automatically when missing. Google Cast (its receiver is an on-demand plugin — enabling it downloads and installs it) and Live TV (the live plugin discovers and verifies public IPTV sources automatically, ~0.3 MB; pick channels from the notch island after installing, and use Manage to edit subscriptions). AirPlay is provided by the system AirPlay Receiver (macOS 12+)."))
                     .foregroundStyle(.secondary)
             }
 
@@ -387,33 +367,29 @@ struct CastSettings: View {
         case .downloading:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text(L.t("正在自动安装果多取流核心插件…（基础投屏已可用）", "Installing GuoDuo core plugin… (basic casting is already available)"))
+                Text(L.t("正在后台安装果多取流核心插件…（云视听投屏已可用）", "Installing GuoDuo core plugin… (Bilibili TV casting is already available)"))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
         case .installing:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text(L.t("正在安装果多取流核心插件…（基础投屏已可用）", "Installing GuoDuo core plugin… (basic casting is already available)"))
+                Text(L.t("正在安装果多取流核心插件…（云视听投屏已可用）", "Installing GuoDuo core plugin… (Bilibili TV casting is already available)"))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
         case .failed(let msg):
             HStack(spacing: 6) {
-                Text(L.t("果多遥控/选剧暂不可用（基础投屏可用）：\(msg)", "GuoDuo remote/browse unavailable (basic cast works): \(msg)"))
+                Text(L.t("果多搜索/遥控暂不可用（云视听投屏可用）：\(msg)", "GuoDuo search/remote unavailable (Bilibili TV casting works): \(msg)"))
                     .font(.caption).foregroundStyle(.orange).lineLimit(2)
                 Spacer()
                 Button(L.t("重试", "Retry")) { startInstall(.lvguoCore) }.controlSize(.small)
             }
         default:
-            if let v = installer.installed[.lvguoCore] {
-                Text(L.t("果多遥控/选剧/进度已启用 · 取流核心 v\(v)（基础投屏始终可用）",
-                         "GuoDuo remote/browse/progress enabled · core v\(v) (basic cast always works)"))
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
+            if installer.installed[.lvguoCore] == nil {
                 HStack(spacing: 6) {
-                    Text(L.t("基础投屏已可用；果多遥控/选剧需安装取流核心插件（约 4 MB）",
-                             "Basic casting works; GuoDuo remote/browse needs the core plugin (~4 MB)"))
+                    Text(L.t("云视听小电视投屏已可用；果多搜索/遥控需安装取流核心插件（约 4 MB）",
+                             "Bilibili TV casting works; GuoDuo search/remote needs the core plugin (~4 MB)"))
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(L.t("安装", "Install")) { startInstall(.lvguoCore) }.controlSize(.small)
