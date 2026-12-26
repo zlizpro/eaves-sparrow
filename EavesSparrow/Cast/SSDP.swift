@@ -18,6 +18,9 @@ final class SSDPService {
     let uuid: String
     let httpPort: UInt16
     let server: String
+    /// NVA 开启时同时按 B站「云视听小电视」的 SSDP 应答（USN uuid:atvbilibili&...），
+    /// 手机 TVBox / 果多等 Bilibili cast 客户端才会把本机列进投屏设备。
+    let nvaEnabled: Bool
 
     private var rxSock: Int32 = -1
     private var sendSocks: [(ip: String, fd: Int32)] = []
@@ -36,10 +39,11 @@ final class SSDPService {
         return f
     }()
 
-    init(uuid: String, httpPort: UInt16, server: String) {
+    init(uuid: String, httpPort: UInt16, server: String, nvaEnabled: Bool = false) {
         self.uuid = uuid
         self.httpPort = httpPort
         self.server = server
+        self.nvaEnabled = nvaEnabled
         let u = "uuid:\(uuid)"
         devices = [
             SSDPDevice(st: "upnp:rootdevice", usn: "\(u)::upnp:rootdevice"),
@@ -53,6 +57,10 @@ final class SSDPService {
             SSDPDevice(st: "urn:schemas-upnp-org:service:AVTransport:1",
                        usn: "\(u)::urn:schemas-upnp-org:service:AVTransport:1"),
         ]
+        if nvaEnabled {
+            devices.append(SSDPDevice(st: "urn:app-bilibili-com:service:NirvanaControl:3",
+                                      usn: "\(u)::urn:app-bilibili-com:service:NirvanaControl:3"))
+        }
     }
 
     /// Interfaces SSDP may use: up IPv4 LAN interfaces minus `blockedInterfaces`
@@ -250,6 +258,31 @@ final class SSDPService {
         } else {
             matched = devices.filter { $0.st == st }
         }
+
+        guard let iface = interfaces.first(where: { sameSubnet($0.ip, host, mask: $0.netmask) }) ?? interfaces.first else { return }
+        let location = "http://\(iface.ip):\(httpPort)/description.xml"
+
+        // Bilibili TV（云视听小电视）式应答：手机端按 USN uuid:atvbilibili& 识别
+        let biliKnown = ["ssdp:all", "upnp:rootdevice", "urn:schemas-upnp-org:device:MediaRenderer:1",
+                         "urn:app-bilibili-com:service:NirvanaControl:3",
+                         "urn:schemas-upnp-org:service:AVTransport:1", "uuid:\(uuid)"]
+        if nvaEnabled && (biliKnown.contains(st) || st.hasPrefix("urn:app-bilibili-com")) {
+            let resp = [
+                "HTTP/1.1 200 OK",
+                "CACHE-CONTROL: max-age=30",
+                "DATE: \(dateFmt.string(from: Date()))",
+                "EXT:",
+                "LOCATION: \(location)",
+                "SERVER: Linux/3.0.0 UPnP/1.0 Platinum/1.0.5.13",
+                "BOOTID.UPNP.ORG: 1669443520",
+                "CONFIGID.UPNP.ORG: 10177363",
+                "ST: upnp:rootdevice",
+                "USN: uuid:atvbilibili&\(uuid)::upnp:rootdevice",
+                "", ""
+            ].joined(separator: "\r\n")
+            let sent = sendVia(rxSock, resp, ip: host, port: srcPort)
+            Log.shared.info("M-SEARCH from \(host):\(srcPort) st=\(st) → 200 OK Bilibili TV (USN atvbilibili&) sendto=\(sent)")
+        }
         guard !matched.isEmpty else {
             // LAN devices probe every few seconds — aggregate instead of one log write per datagram
             let now = Date()
@@ -259,9 +292,6 @@ final class SSDPService {
             }
             return
         }
-        guard let iface = interfaces.first(where: { sameSubnet($0.ip, host, mask: $0.netmask) }) ?? interfaces.first else { return }
-        let location = "http://\(iface.ip):\(httpPort)/description.xml"
-
         for d in matched {
             let resp = [
                 "HTTP/1.1 200 OK",

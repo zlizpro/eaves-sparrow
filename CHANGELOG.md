@@ -1,5 +1,7 @@
 # CHANGELOG — 檐雀（EavesSparrow）
 
+- **0.3.22 / build 58**：修复手机果多/投屏搜不到 —— 对齐 tvbox-silicon/云视听小电视的 SSDP 发现（NVA 开启时 M-SEARCH 增发 `USN: uuid:atvbilibili&<uuid>::upnp:rootdevice`、广告 `NirvanaControl:3`、B站设备描述字段），开启果多协议自动同时开启 NVA；其余同 0.3.21
+
 - **0.3.21 / build 57**：修复央视 6 套等跳转源被丢弃 —— 直播插件 `eaves-live` 升级 **1.1.2**（验证 m3u8 按 curl `-L` 跳转后的最终 URL 解析相对分片，`legacy-live.m3u8` 线路优先保留，CCTV-6 恢复 `69.30.245.50` 首位）；点「更新直播源 / 立即寻找新源」会自动把插件更新到 1.1.2 后再执行
 
 - **0.3.20 / build 56**：修复部分机器点「立即寻找新源」没有反应 —— 旧版/未安装直播插件时自动安装或更新 `eaves-live` 1.1.1 后再寻找；寻找失败在直播源面板显示明确错误提示（不再静默秒退）；插件版本仍为 1.1.1

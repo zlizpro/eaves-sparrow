@@ -18,16 +18,18 @@ enum DeviceXML {
         let manufacturer = nva ? "Bilibili Inc." : AppIdentity.name
         let manufacturerURL = nva ? "https://bilibili.com/" : "https://github.com/zlizpro"
         let modelDescription = nva ? "云视听小电视" : "\(AppIdentity.name) DLNA MediaRenderer"
-        let modelName = nva ? "Macast" : AppIdentity.name
+        // 与 tvbox-silicon / 云视听小电视 一致：手机端靠 Bilibili 字段 + NirvanaControl 识别
+        let modelName = nva ? "BRAVIA 4K 2015" : AppIdentity.name
         let modelURL = nva ? "https://app.bilibili.com/" : "https://github.com/xfangfang/Macast"
         let serial = nva ? "1024" : "1"
+        let modelNumber = nva ? "1024" : "0.8.1"
         let nvaHeader = nva ? """
 
-            <X_brandName>Macast</X_brandName>
+            <X_brandName>ATV</X_brandName>
             <hostVersion>25</hostVersion>
-            <ottVersion>106400</ottVersion>
+            <ottVersion>105500</ottVersion>
             <channelName>master</channelName>
-            <capability>254</capability>
+            <capability>255</capability>
         """ : ""
         let nvaService = nva ? """
 
@@ -50,7 +52,7 @@ enum DeviceXML {
             <manufacturerURL>\(manufacturerURL)</manufacturerURL>
             <modelDescription>\(modelDescription)</modelDescription>
             <modelName>\(modelName)</modelName>
-            <modelNumber>0.8.1</modelNumber>
+            <modelNumber>\(modelNumber)</modelNumber>
             <modelURL>\(modelURL)</modelURL>
             <serialNumber>\(serial)</serialNumber>\(nvaHeader)
             <UDN>uuid:\(escape(uuid))</UDN>
