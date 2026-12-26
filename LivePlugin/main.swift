@@ -330,6 +330,20 @@ func classifyGroup(_ name: String, hint: String) -> String {
 let groupOrder = ["央视", "卫视", "地方", "港澳台", "其他"]
 func groupRank(_ g: String) -> Int { groupOrder.firstIndex(of: g) ?? 99 }
 
+/// 只保留真正的央视（CCTV 数字频道 / CCTV-4K/8K / CGTN）和 卫视（名称含「卫视」）。
+/// 不信任 M3U 里的 group-title（很多列表把付费频道/地方台也标成央视/卫视）。
+func isWantedChannel(_ name: String) -> Bool {
+    let upper = name.uppercased()
+    if upper.hasPrefix("CCTV") {
+        var rest = String(upper.dropFirst(4))
+        while let f = rest.first, f == "-" || f == " " || f == "_" { rest.removeFirst() }
+        if let f = rest.first, f.isNumber { return true }
+        return false
+    }
+    if upper.hasPrefix("CGTN") { return true }
+    return name.contains("卫视")
+}
+
 // MARK: - 验证
 
 struct ProbeResult {
@@ -491,7 +505,9 @@ func runUpdate(args: [String]) {
         var newCount = 0
         for e in entries {
             guard let key = normalizeChannel(e.name) else { continue }
-            let group = classifyGroup(key, hint: e.group)
+            // 只保留真正的央视 / 卫视（地方台、港澳台、影视剧、付费频道等一律不进候选）
+            guard isWantedChannel(key) else { continue }
+            let group = key.contains("卫视") ? "卫视" : "央视"
             if accum[key] == nil {
                 accum[key] = (group, e.logo, [], [:])
                 order.append(key)
@@ -745,14 +761,14 @@ func ghFileScore(_ name: String) -> Int {
 }
 
 func runDiscover(args: [String]) {
-    var maxSources = 12
+    var maxSources = 4
     var fetchTimeout = 8.0
     var catalogOnly = false
     var i = 0
     while i < args.count {
         switch args[i] {
         case "--max-sources":
-            if i + 1 < args.count, let v = Int(args[i + 1]) { maxSources = max(1, min(30, v)); i += 1 }
+            if i + 1 < args.count, let v = Int(args[i + 1]) { maxSources = max(1, min(12, v)); i += 1 }
         case "--timeout":
             if i + 1 < args.count, let v = Double(args[i + 1]) { fetchTimeout = max(2.0, min(30.0, v)); i += 1 }
         case "--catalog-only":
@@ -774,7 +790,8 @@ func runDiscover(args: [String]) {
     var added = 0
     var skipped = 0
     var maxRepos = 6
-    var maxCandidates = 12
+    var maxCandidates = 4
+    var acceptedURLSets: [Set<String>] = []
 
     // 1) 官方精选源目录
     emit("DISCOVER catalog fetching")
@@ -785,7 +802,7 @@ func runDiscover(args: [String]) {
         let list = (cat.sources ?? []).sorted { ($0.weight ?? 0) > ($1.weight ?? 0) }
         emit("DISCOVER catalog sources=\(list.count)")
         maxRepos = max(1, min(12, cat.discovery?.maxRepos ?? 6))
-        maxCandidates = max(1, min(30, cat.discovery?.maxCandidates ?? 12))
+        maxCandidates = max(1, min(12, cat.discovery?.maxCandidates ?? 4))
         for cs in list {
             let u = cs.url.trimmingCharacters(in: .whitespacesAndNewlines)
             guard u.lowercased().hasPrefix("http://") || u.lowercased().hasPrefix("https://") else { skipped += 1; continue }
@@ -849,7 +866,7 @@ func runDiscover(args: [String]) {
                     (c.size ?? 0) <= 6_000_000 &&
                     { let n = c.name.lowercased(); return n.hasSuffix(".m3u") || n.hasSuffix(".m3u8") }()
                 }.sorted { ghFileScore($0.name) > ghFileScore($1.name) }
-                for f in files.prefix(2) {
+                for f in files.prefix(1) {
                     guard let du = f.download_url else { continue }
                     let stem = (f.name as NSString).deletingPathExtension
                     candidates.append((name: "\(short) · \(stem)", url: du))
@@ -859,14 +876,16 @@ func runDiscover(args: [String]) {
             if candidates.isEmpty {
                 let readme = curlFetch("https://raw.githubusercontent.com/\(repo.full_name)/\(branchEnc)/README.md", timeout: 10, range: nil)
                 if readme.code == 200 {
-                    for (ci, u) in extractM3UURLs(from: readme.text).prefix(3).enumerated() {
+                    for (ci, u) in extractM3UURLs(from: readme.text).prefix(2).enumerated() {
                         candidates.append((name: "\(short) · README \(ci + 1)", url: u))
                     }
                 }
             }
 
+            var acceptedThisRepo = 0
             for cand in candidates {
                 if added >= min(maxSources, maxCandidates) { break }
+                if acceptedThisRepo >= 2 { break }   // 每个仓库最多收 2 个源
                 let norm = normalizeSourceURL(cand.url)
                 if existing.contains(norm) || ignored.contains(norm) { skipped += 1; continue }
                 // IPv6-only 直播源在多数网络不可播，直接跳过
@@ -874,13 +893,28 @@ func runDiscover(args: [String]) {
                 let pr = curlFetch(cand.url, timeout: fetchTimeout, range: nil)
                 guard pr.code == 200, pr.bytes > 0 else { skipped += 1; continue }
                 let entries = parseM3U(pr.text)
-                guard entries.count >= 5 else { skipped += 1; continue }
+                // 只认能提供央视/卫视的源：至少 3 个目标频道；否则对用户没价值
+                let wanted = entries.filter { e in
+                    guard let k = normalizeChannel(e.name) else { return false }
+                    return isWantedChannel(k)
+                }
+                guard wanted.count >= 3 else { skipped += 1; continue }
+                // 同内容去重：与已接受源的频道 URL 集合重合 ≥90% 视为重复（比如同一文件的多个镜像）
+                let urlSet = Set(entries.map { normalizeSourceURL($0.url) })
+                let duplicate = acceptedURLSets.contains { old in
+                    let base = min(old.count, urlSet.count)
+                    guard base > 0 else { return false }
+                    return Double(old.intersection(urlSet).count) / Double(base) >= 0.9
+                }
+                if duplicate { skipped += 1; continue }
+                acceptedURLSets.append(urlSet)
                 sf.sources.append(SourceEntry(name: cand.name, url: cand.url, enabled: true,
                                               auto: true, autoKind: "discover", discoveredAt: now,
                                               lastHits: nil, failures: 0))
                 existing.insert(norm)
                 added += 1
-                emit("DISCOVER github added \(cand.name) entries=\(entries.count)")
+                acceptedThisRepo += 1
+                emit("DISCOVER github added \(cand.name) entries=\(entries.count) wanted=\(wanted.count)")
             }
         }
     }

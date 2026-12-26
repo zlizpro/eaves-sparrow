@@ -298,7 +298,7 @@ final class LiveService: ObservableObject {
         discoverText = L.t("正在寻找新源…", "Looking for new sources…")
         let p = Process()
         p.executableURL = PluginStore.shared.liveBinaryURL
-        p.arguments = ["discover", "--max-sources", "12", "--timeout", "8"]
+        p.arguments = ["discover", "--max-sources", "4", "--timeout", "8"]
         // 必须把 eaves-live 的数据目录指到本 App 的 Live 目录（与 update 一致），
         // 否则 discover 会去改檐雀目录的 sources.json
         var env = ProcessInfo.processInfo.environment
