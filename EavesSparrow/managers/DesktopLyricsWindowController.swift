@@ -19,7 +19,7 @@ import UniformTypeIdentifiers
 final class DesktopLyricsWindowController: NSObject {
     static let shared = DesktopLyricsWindowController()
 
-    private var window: NSWindow?
+    private var window: NSPanel?
     private var cancellables = Set<AnyCancellable>()
     private var followCancellable: AnyCancellable?
     private var castCancellable: AnyCancellable?
@@ -96,23 +96,26 @@ final class DesktopLyricsWindowController: NSObject {
             }
     }
 
-    private func ensureWindow() -> NSWindow {
+    private func ensureWindow() -> NSPanel {
         if let w = window { return w }
         let hosting = NSHostingView(rootView: DesktopLyricsHostView())
         hosting.frame = NSRect(x: 0, y: 0, width: 600, height: 150)
-        let w = NSWindow(
+        // NSPanel + .nonactivatingPanel：点击/拖动歌词窗不激活檐雀、不抢焦点（对齐映匣）
+        let w = NSPanel(
             contentRect: hosting.frame,
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
+        w.isFloatingPanel = true
+        w.becomesKeyOnlyIfNeeded = true
         w.contentView = hosting
         w.isOpaque = false
         w.backgroundColor = .clear
         w.hasShadow = false
         w.level = .floating
         // .fullScreenAuxiliary: 全屏 App 的空间里也能显示（LyricsX 同样处理）
-        w.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
+        w.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         w.hidesOnDeactivate = false
         w.isMovableByWindowBackground = true
         w.isReleasedWhenClosed = false
@@ -180,6 +183,8 @@ private struct DesktopLyricsHostView: View {
     @Default(.lyricsDesktopShadowColorHex) private var shadowColorHex
     @Default(.lyricsDesktopGlow) private var glowEnabled
     @State private var hovering = false
+    /// 暂停 1.5 秒后才隐藏（避免暂停/切歌时闪烁）；由 hideOnPause 开关控制
+    @State private var hidePaused = false
     #if DEBUG
     private static var dbgLast: TimeInterval = 0
 
@@ -205,9 +210,10 @@ private struct DesktopLyricsHostView: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.1, paused: !hasContent)) { timeline in
+            let liveElapsed = elapsedTime(at: timeline.date) + Double(offsetMs) / 1000.0
             Group {
                 if hasContent {
-                    content(elapsed: elapsedTime(at: timeline.date) + Double(offsetMs) / 1000.0)
+                    content(elapsed: liveElapsed)
                         .padding(.horizontal, 28)
                         .padding(.vertical, 12)
                         .background {
@@ -216,17 +222,49 @@ private struct DesktopLyricsHostView: View {
                                     .fill(Color.black.opacity(0.62))
                             }
                         }
+                        .animation(.easeInOut(duration: 0.25), value: displayKey(elapsed: liveElapsed))
                 } else {
                     Color.clear
                 }
             }
             .frame(width: 600, height: 150, alignment: .center)
         }
+        .background {
+            // 悬停且未锁定时显示一块可拖动的暗色底板
+            if hovering && !clickThrough {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.black.opacity(0.35))
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if hovering && !clickThrough {
+                HStack(spacing: 6) {
+                    hoverButton("lock.fill", L.t("锁定桌面歌词（点击穿透）", "Lock desktop lyrics (click-through)")) {
+                        Defaults[.lyricsDesktopClickThrough] = true
+                    }
+                    hoverButton("xmark", L.t("关闭桌面歌词", "Turn off desktop lyrics")) {
+                        Defaults[.lyricsDesktopEnabled] = false
+                    }
+                }
+                .padding(8)
+            }
+        }
         .opacity(opacity)
         .opacity(mouseHide && hovering ? 0 : 1)
-        .opacity(hideOnPause && !musicManager.isPlaying ? 0 : 1)
-        .animation(.easeInOut(duration: 0.15), value: hovering)
+        .opacity(hideOnPause && hidePaused && !musicManager.isPlaying ? 0 : 1)
+        .animation(.easeOut(duration: 0.2), value: hovering)
+        .animation(.easeInOut(duration: 0.25), value: hidePaused)
         .onHover { hovering = $0 }
+        .task(id: "\(musicManager.isPlaying)|\(hideOnPause)") {
+            if musicManager.isPlaying || !hideOnPause {
+                hidePaused = false
+                return
+            }
+            hidePaused = false
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            if !musicManager.isPlaying && hideOnPause { hidePaused = true }
+        }
         .onChange(of: furiganaEnabled) { _, on in
             if on { LyricsManager.shared.ensureFurigana() }
         }
@@ -257,48 +295,136 @@ private struct DesktopLyricsHostView: View {
         }
     }
 
+    private func hoverButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Color.black.opacity(0.55), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    private var titleLine: String {
+        let t = musicManager.songTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let a = musicManager.artistName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return "" }
+        if a.isEmpty || a == t { return t }
+        return "\(t) — \(a)"
+    }
+
+    /// 下一句可显示的行：跳过空白行、背景人声（时间不递增）和用户过滤掉的内容
+    private func nextDisplayLine(_ lines: [LyricsLine], after idx: Int) -> LyricsLine? {
+        let start = idx + 1
+        guard start >= 0, start < lines.count else { return nil }
+        let curPos = (idx >= 0 && idx < lines.count) ? lines[idx].position : -Double.infinity
+        var j = start
+        while j < lines.count {
+            let l = lines[j]
+            if l.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || l.position <= curPos {
+                j += 1
+                continue
+            }
+            return l
+        }
+        return nil
+    }
+
+    /// 行切换时触发 0.25s 过渡动画的 key
+    private func displayKey(elapsed: Double) -> String {
+        let lines = lyricsManager.lyrics.map { LyricsDisplay.filteredLines($0) } ?? []
+        guard !lines.isEmpty else { return "title|\(titleLine)" }
+        if elapsed < lines[0].position { return "title|\(titleLine)" }
+        let idx = currentIndex(lines, elapsed: elapsed)
+        let next = nextDisplayLine(lines, after: idx)
+        return "\(lines[idx].content)|\(next?.content ?? "")"
+    }
+
     @ViewBuilder
     private func content(elapsed: Double) -> some View {
         let lines = lyricsManager.lyrics.map { LyricsDisplay.filteredLines($0) } ?? []
         if !lines.isEmpty {
-            let idx = currentIndex(lines, elapsed: elapsed)
-            let line = lines[idx]
-            // 真实下一行：用于算当前行进度/时长（不能被单行/竖排模式置 nil，否则进度会变成按整首歌时长算）
-            let nextLine: LyricsLine? = idx + 1 < lines.count ? lines[idx + 1] : nil
-            let next: LyricsLine? = (singleLine || vertical) ? nil : nextLine
-            #if DEBUG
-            let _ = Self.dbgLog(idx: idx, count: lines.count, elapsed: elapsed, line: line, next: nextLine)
-            #endif
-            VStack(spacing: size / 3.2) {
-                if vertical {
-                    verticalLine(line, elapsed: elapsed, next: nextLine)
-                } else {
-                    if furiganaEnabled, let f = LyricsDisplay.furiganaText(for: line) {
-                        outlined(Text(LyricsDisplay.convert(f))
-                            .font(font(size * 0.42))
-                            .foregroundStyle(mainColor.opacity(0.7))
-                            .lineLimit(1))
+            if elapsed < lines[0].position {
+                beforeFirstContent(lines: lines)
+            } else {
+                let idx = currentIndex(lines, elapsed: elapsed)
+                let line = lines[idx]
+                // 真实下一句（跳过空白/背景行）；进度计算不能被单行/竖排模式置 nil
+                let nextLine: LyricsLine? = nextDisplayLine(lines, after: idx)
+                let next: LyricsLine? = (singleLine || vertical) ? nil : nextLine
+                #if DEBUG
+                let _ = Self.dbgLog(idx: idx, count: lines.count, elapsed: elapsed, line: line, next: nextLine)
+                #endif
+                VStack(spacing: size / 3.2) {
+                    if vertical {
+                        verticalLine(line, elapsed: elapsed, next: nextLine)
+                    } else {
+                        if furiganaEnabled, let f = LyricsDisplay.furiganaText(for: line) {
+                            outlined(Text(LyricsDisplay.convert(f))
+                                .font(font(size * 0.42))
+                                .foregroundStyle(mainColor.opacity(0.7))
+                                .lineLimit(1))
+                        }
+                        karaokeLine(line, elapsed: elapsed, next: nextLine)
                     }
-                    karaokeLine(line, elapsed: elapsed, next: nextLine)
-                }
-                if !singleLine, !vertical, showTranslation, let tr = line.attachments.translation(),
-                   !tr.trimmingCharacters(in: .whitespaces).isEmpty {
-                    outlined(Text(LyricsDisplay.convert(tr))
-                        .font(font(size * 0.55))
-                        .foregroundStyle(mainColor.opacity(0.78))
-                        .lineLimit(1))
-                }
-                if !singleLine, !vertical, showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
-                    outlined(Text(LyricsDisplay.convert(next.content))
-                        .font(font(size * 0.62))
-                        .foregroundStyle(mainColor.opacity(0.55))
-                        .lineLimit(1))
+                    if !singleLine, !vertical, showTranslation, let tr = line.attachments.translation(),
+                       !tr.trimmingCharacters(in: .whitespaces).isEmpty {
+                        outlined(Text(LyricsDisplay.convert(tr))
+                            .font(font(size * 0.55))
+                            .foregroundStyle(mainColor.opacity(0.78))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6))
+                    }
+                    if !singleLine, !vertical, showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
+                        outlined(Text(LyricsDisplay.convert(next.content))
+                            .font(font(size * 0.62))
+                            .foregroundStyle(mainColor.opacity(0.55))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5))
+                    }
                 }
             }
-        } else {
-            Text(lyricsManager.isLoading ? "…" : (musicManager.isPlaying ? "♪" : ""))
+        } else if lyricsManager.isLoading {
+            Text("…")
                 .font(.system(size: size * 0.8))
                 .foregroundStyle(.white.opacity(0.6))
+        } else if musicManager.isPlaying {
+            if titleLine.isEmpty {
+                Text("♪")
+                    .font(.system(size: size * 0.8))
+                    .foregroundStyle(.white.opacity(0.6))
+            } else {
+                ScrollingPlainText(text: titleLine, font: font(size, bold: true), color: mainColor)
+                    .shadow(color: .black.opacity(0.75), radius: 2)
+            }
+        } else {
+            Color.clear
+        }
+    }
+
+    @ViewBuilder
+    private func beforeFirstContent(lines: [LyricsLine]) -> some View {
+        let first = nextDisplayLine(lines, after: -1)
+        VStack(spacing: size / 3.2) {
+            if titleLine.isEmpty {
+                Text("♪")
+                    .font(.system(size: size * 0.8))
+                    .foregroundStyle(.white.opacity(0.6))
+            } else {
+                ScrollingPlainText(text: titleLine, font: font(size, bold: true), color: mainColor)
+                    .shadow(color: .black.opacity(0.75), radius: 2)
+            }
+            if !singleLine, !vertical, showNext, let first,
+               !first.content.trimmingCharacters(in: .whitespaces).isEmpty {
+                outlined(Text(LyricsDisplay.convert(first.content))
+                    .font(font(size * 0.62))
+                    .foregroundStyle(mainColor.opacity(0.55))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5))
+            }
         }
     }
 
@@ -306,25 +432,15 @@ private struct DesktopLyricsHostView: View {
     private func karaokeLine(_ line: LyricsLine, elapsed: Double, next: LyricsLine?) -> some View {
         let progress = lineProgress(line, elapsed: elapsed, next: next)
         let text = LyricsDisplay.convert(line.content)
-        ZStack(alignment: .leading) {
-            // 整行发光（不随进度裁）
-            if glowEnabled {
-                Text(text)
-                    .foregroundStyle(progressColor.opacity(0.75))
-                    .blur(radius: max(4, size * 0.32))
-            }
-            outlined(Text(text).foregroundStyle(mainColor.opacity(0.4)))
-            // 已唱部分：原版同步进度填充（进度色）
-            outlined(Text(text).foregroundStyle(progressColor))
-                .mask(alignment: .leading) {
-                    GeometryReader { g in
-                        Rectangle()
-                            .frame(width: max(0, g.size.width * progress), height: g.size.height, alignment: .leading)
-                    }
-                }
+        let seconds: Double? = next.flatMap { n -> Double? in
+            let d = n.position - line.position
+            return d > 0 ? d : nil
         }
-        .font(font(size, bold: true))
-        .lineLimit(1)
+        ScrollingKaraokeLine(text: text, font: font(size, bold: true), size: size,
+                             mainColor: mainColor, progressColor: progressColor,
+                             shadowColor: Color(hexString: shadowColorHex) ?? .black,
+                             outline: outline, glow: glowEnabled,
+                             progress: progress, seconds: seconds)
     }
 
     /// 竖排模式：一字一行自上而下，同步进度按高度填充
@@ -430,6 +546,148 @@ private struct DesktopLyricsHostView: View {
         let delta = date.timeIntervalSince(musicManager.timestampDate)
         let progressed = musicManager.elapsedTime + delta * musicManager.playbackRate
         return min(max(progressed, 0), max(musicManager.songDuration, 0))
+    }
+}
+
+// MARK: - 长句滚动 & 逐行卡拉 OK（移植自映匣 / LyricsX 体验）
+
+private struct LyricTextWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// 一行歌词比歌词条宽时的滚动节奏：先停一下，再按「到下一句还剩多少秒」匀速滚到句尾
+private struct LyricLineScroll {
+    let overflow: CGFloat
+    let hold: Double
+    let speed: Double
+
+    init(overflow: CGFloat, seconds: Double?, pace: Double) {
+        let o = max(0, Double(overflow))
+        self.overflow = CGFloat(o)
+        let own = seconds.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        hold = min(1.2, (own ?? 4.8) * 0.25)
+        speed = max(pace, own.map { o / max(0.25, $0 * 0.5) } ?? 0)
+    }
+
+    var duration: Double { hold + Double(overflow) / speed }
+}
+
+/// 当前行：逐字/整行进度填充 + 超长句自动横向滚动；Reduce Motion 改为缩小适配
+private struct ScrollingKaraokeLine: View {
+    let text: String
+    let font: Font
+    let size: CGFloat
+    let mainColor: Color
+    let progressColor: Color
+    let shadowColor: Color
+    let outline: Bool
+    let glow: Bool
+    let progress: Double
+    let seconds: Double?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var textWidth: CGFloat = 0
+    @State private var shift: CGFloat = 0
+
+    /// 窗口 600 - 左右内边距 28×2
+    private let room: CGFloat = 544
+    private var overflow: CGFloat { max(0, textWidth - room) }
+
+    var body: some View {
+        layers
+            .fixedSize(horizontal: true, vertical: false)
+            .background(GeometryReader { g in
+                Color.clear.preference(key: LyricTextWidthKey.self, value: g.size.width)
+            })
+            .scaleEffect(reduceMotion ? min(1, room / max(textWidth, 1)) : 1, anchor: .center)
+            .offset(x: reduceMotion ? 0 : (overflow > 0 ? overflow / 2 - shift : 0))
+            .frame(width: room, alignment: .center)
+            .clipped()
+            .onPreferenceChange(LyricTextWidthKey.self) { textWidth = $0 }
+            .task(id: "\(text)|\(Int(overflow))|\(seconds ?? -1)") {
+                shift = 0
+                guard !reduceMotion, overflow > 0 else { return }
+                let scroll = LyricLineScroll(overflow: overflow, seconds: seconds, pace: 55)
+                try? await Task.sleep(for: .seconds(scroll.hold))
+                guard !Task.isCancelled else { return }
+                withAnimation(.linear(duration: max(0.05, scroll.duration - scroll.hold))) {
+                    shift = overflow
+                }
+            }
+    }
+
+    private var layers: some View {
+        ZStack(alignment: .leading) {
+            if glow {
+                Text(text)
+                    .foregroundStyle(progressColor.opacity(0.75))
+                    .blur(radius: max(4, size * 0.32))
+            }
+            outlined(Text(text).foregroundStyle(mainColor.opacity(0.4)))
+            outlined(Text(text).foregroundStyle(progressColor))
+                .mask(alignment: .leading) {
+                    GeometryReader { g in
+                        Rectangle()
+                            .frame(width: max(0, g.size.width * progress), height: g.size.height, alignment: .leading)
+                    }
+                }
+        }
+        .font(font)
+        .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func outlined<V: View>(_ view: V) -> some View {
+        if outline {
+            view
+                .shadow(color: shadowColor.opacity(0.95), radius: 0.5, x: 1, y: 1)
+                .shadow(color: shadowColor.opacity(0.95), radius: 0.5, x: -1, y: 1)
+                .shadow(color: shadowColor.opacity(0.95), radius: 0.5, x: 1, y: -1)
+                .shadow(color: shadowColor.opacity(0.95), radius: 0.5, x: -1, y: -1)
+        } else {
+            view
+        }
+    }
+}
+
+/// 歌名 / 标题：超长时同样先停后滚（不染色）
+private struct ScrollingPlainText: View {
+    let text: String
+    let font: Font
+    let color: Color
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var textWidth: CGFloat = 0
+    @State private var shift: CGFloat = 0
+
+    private let room: CGFloat = 544
+    private var overflow: CGFloat { max(0, textWidth - room) }
+
+    var body: some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .background(GeometryReader { g in
+                Color.clear.preference(key: LyricTextWidthKey.self, value: g.size.width)
+            })
+            .scaleEffect(reduceMotion ? min(1, room / max(textWidth, 1)) : 1, anchor: .center)
+            .offset(x: reduceMotion ? 0 : (overflow > 0 ? overflow / 2 - shift : 0))
+            .frame(width: room, alignment: .center)
+            .clipped()
+            .onPreferenceChange(LyricTextWidthKey.self) { textWidth = $0 }
+            .task(id: "\(text)|\(Int(overflow))") {
+                shift = 0
+                guard !reduceMotion, overflow > 0 else { return }
+                let scroll = LyricLineScroll(overflow: overflow, seconds: nil, pace: 55)
+                try? await Task.sleep(for: .seconds(scroll.hold))
+                guard !Task.isCancelled else { return }
+                withAnimation(.linear(duration: max(0.05, scroll.duration - scroll.hold))) {
+                    shift = overflow
+                }
+            }
     }
 }
 
