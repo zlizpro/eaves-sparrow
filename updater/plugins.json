@@ -21,10 +21,10 @@
     "size": 4485078
   },
   "live": {
-    "version": "1.0.1",
+    "version": "1.1.0",
     "minAppVersion": "0.3.13",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-live-1.0.1/live-plugin-1.0.1.zip",
-    "sha256": "245fcf4d089ac58cfadaa8e5a1c5f4296dc91ae335a666e993eaf337eb624b63",
-    "size": 78608
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-live-1.1.0/live-plugin-1.1.0.zip",
+    "sha256": "85b3028e35e1e6f4abb7d9dc326ad91f58b2cbb3fb69d1bfc039f76f71dbfd66",
+    "size": 114031
   }
 }
