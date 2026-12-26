@@ -269,6 +269,13 @@ final class PluginInstaller: ObservableObject {
             states[kind] = .idle
             outdated[kind] = nil
             Log.shared.info("plugin installed: \(kind.rawValue) v\(installed[kind] ?? "?") → \(PluginStore.shared.dir(for: kind).path)")
+            if kind == .lvguoCore {
+                if AppModel.shared.settings.guoduoEnabled {
+                    AppModel.shared.castPluginDidChange()
+                } else {
+                    AppModel.shared.setGuoduo(true)
+                }
+            }
             if kind == .libmpv {
                 // 预热：首次 dlopen 50+ 个 dylib 可能要十几秒（系统校验），放后台先加载掉
                 DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
@@ -410,7 +417,11 @@ final class PluginInstaller: ObservableObject {
         case .castReceiver:
             if AppModel.shared.settings.castEnabled { AppModel.shared.setCast(false) }
         case .lvguoCore:
-            if AppModel.shared.settings.guoduoEnabled { AppModel.shared.setGuoduo(false) }
+            if AppModel.shared.settings.castReceiveEnabled {
+                AppModel.shared.castPluginDidChange()
+            } else if AppModel.shared.settings.guoduoEnabled {
+                AppModel.shared.setGuoduo(false)
+            }
         case .live:
             LiveService.shared.pluginUninstalled()
             if AppModel.shared.settings.liveEnabled { AppModel.shared.setLive(false) }

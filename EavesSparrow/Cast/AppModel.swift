@@ -419,11 +419,17 @@ final class AppModel: ObservableObject {
     func start() {
         guard !isRunning else { return }
         var s = store.settings
-        if s.guoduoEnabled && !s.nvaEnabled {
-            store.update { $0.nvaEnabled = true }
+        let needMigrate = ((s.nvaEnabled || s.guoduoEnabled) && !s.castReceiveEnabled)
+            || (s.guoduoEnabled && !s.nvaEnabled)
+            || (s.castReceiveEnabled && !s.nvaEnabled)
+        if needMigrate {
+            store.update {
+                if $0.nvaEnabled || $0.guoduoEnabled { $0.castReceiveEnabled = true }
+                if $0.guoduoEnabled || $0.castReceiveEnabled { $0.nvaEnabled = true }
+            }
             settings = store.settings
             s = store.settings
-            Log.shared.info("NVA auto-enabled (GuoDuo enabled → Bilibili TV / 果多 cast discovery)")
+            Log.shared.info("Cast receive migrated: unified=\(s.castReceiveEnabled) nva=\(s.nvaEnabled) guoduo=\(s.guoduoEnabled)")
         }
         // HTTP/UPnP header values must be US-ASCII: operatingSystemVersionString is localized
         // ("版本27.3（版号26C62）" on zh systems) and can make client UPnP parsers drop the reply.
@@ -437,7 +443,8 @@ final class AppModel: ObservableObject {
         let router = Router(core: core, gena: gena, friendlyName: s.friendlyName, uuid: s.uuid, serverHeader: serverHeader)
         router.nvaEnabled = s.nvaEnabled
         router.nva = s.nvaEnabled ? nvaManager : nil
-        let guoduoSvc: GuoDuoService? = s.guoduoEnabled
+        let lvguoReady = PluginStore.shared.isInstalled(.lvguoCore)
+        let guoduoSvc: GuoDuoService? = (s.guoduoEnabled && lvguoReady)
             ? GuoDuoService(tvID: s.uuid, tvName: s.friendlyName, dlna: core) : nil
         router.guoduo = guoduoSvc
         router.onCastForward = { [weak core] action, url, title in
@@ -559,6 +566,9 @@ final class AppModel: ObservableObject {
             let port = http.port
             Task { await g.start(httpPort: port) }
             refreshGuoduoAccount()
+        } else if s.castReceiveEnabled && s.guoduoEnabled && !lvguoReady {
+            // 统一开关开着但取流核心未装：自动后台安装，基础 NVA 投屏已可用
+            ensureLvguoCoreForCast()
         }
         isRunning = true
 
@@ -951,9 +961,48 @@ final class AppModel: ObservableObject {
     }
 
     /// NVA (哔哩必连) adds a NirvanaControl service to the device description → restart the server.
+    /// 统一投屏开关：果多 / 云视听小电视（NVA + GuoDuo）。
+    /// 打开后基础 NVA 立即生效；取流核心插件缺失时后台自动安装，失败不影响基础投屏。
+    func setCastReceive(_ on: Bool) {
+        store.update {
+            $0.castReceiveEnabled = on
+            $0.nvaEnabled = on
+            $0.guoduoEnabled = on
+        }
+        settings = store.settings
+        Log.shared.info("Cast receive (NVA+GuoDuo) → \(on)")
+        if on { ensureLvguoCoreForCast() }
+        if isRunning { stop(); start() }
+        if !on { guoduoAccountName = "" }
+    }
+
+    /// 取流核心插件安装/卸载后：重启投屏服务（GuoDuo 依赖它；NVA 基础投屏始终可用）。
+    func castPluginDidChange() {
+        settings = store.settings
+        Log.shared.info("cast plugin changed; restarting cast services")
+        if isRunning { stop(); start() }
+    }
+
+    /// 缺 lvguo-core 时自动安装（不阻塞基础投屏）。
+    func ensureLvguoCoreForCast() {
+        guard !PluginStore.shared.isInstalled(.lvguoCore) else { return }
+        let inst = PluginInstaller.shared
+        switch inst.state(.lvguoCore) {
+        case .downloading, .installing: return
+        default: break
+        }
+        inst.clearFailure(.lvguoCore)
+        Task { @MainActor in
+            await inst.install(.lvguoCore)
+        }
+    }
+
     func setNVA(_ on: Bool) {
         guard on != store.settings.nvaEnabled else { return }
-        store.update { $0.nvaEnabled = on }
+        store.update {
+            $0.nvaEnabled = on
+            $0.castReceiveEnabled = on || $0.guoduoEnabled
+        }
         settings = store.settings
         Log.shared.info("NVA → \(on)")
         if isRunning { stop(); start() }
@@ -966,9 +1015,11 @@ final class AppModel: ObservableObject {
         store.update {
             $0.guoduoEnabled = on
             if on { $0.nvaEnabled = true }   // 果多/B站投屏搜索需要 NVA（云视听小电视）广告
+            $0.castReceiveEnabled = $0.nvaEnabled || on
         }
         settings = store.settings
         Log.shared.info("GuoDuo protocol → \(on)")
+        if on { ensureLvguoCoreForCast() }
         if isRunning { stop(); start() }
         if !on { guoduoAccountName = "" }
     }
