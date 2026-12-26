@@ -260,11 +260,15 @@ struct LiveSourcesSheet: View {
                         }
                     } else {
                         Text(discoverSummary()).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        if let err = live.discoverError {
+                            Text(err).font(.system(size: 10.5)).foregroundStyle(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 Spacer(minLength: 6)
                 Button(L.t("立即寻找新源", "Find now")) { live.discoverNow() }
-                    .disabled(live.discovering || live.updating || !live.cliAvailable)
+                    .disabled(live.discovering || live.updating)
             }
             .padding(9)
             .background(Color.primary.opacity(0.035))

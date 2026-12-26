@@ -74,6 +74,9 @@ final class LiveService: ObservableObject {
     @Published var sources: [LiveSourceConfig] = []
     @Published private(set) var discovering = false
     @Published private(set) var discoverText = ""
+    /// 寻找新源失败时的可读错误（旧版插件 / 未安装 / 退出码非 0）
+    @Published private(set) var discoverError: String?
+    private var discoverDiagnostic = ""
     @Published private(set) var lastDiscoverAt: Date?
     @Published private(set) var lastDiscoverAdded = 0
     @Published private(set) var lastDiscoverSkipped = 0
@@ -287,15 +290,35 @@ final class LiveService: ObservableObject {
 
     /// 只寻找新源（弹层「立即寻找新源」按钮）。
     func discoverNow() {
-        guard !discovering, !updating, cliAvailable else { return }
+        guard !discovering, !updating else { return }
         runDiscover()
     }
 
     func runDiscover(completion: (() -> Void)? = nil) {
-        guard !discovering, !updating, cliAvailable else { completion?(); return }
+        guard !discovering, !updating else { completion?(); return }
         ensureDir()
         discovering = true
-        discoverText = L.t("正在寻找新源…", "Looking for new sources…")
+        discoverError = nil
+        discoverDiagnostic = ""
+        discoverText = L.t("正在准备直播插件…", "Preparing live plugin…")
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let ready = await PluginInstaller.shared.ensureLivePluginReady()
+            guard ready else {
+                self.discovering = false
+                self.discoverText = ""
+                self.discoverError = L.t("未找到可用的电视直播插件（自动安装/更新失败），请到 设置 → 插件 更新「电视直播」插件后重试。",
+                                         "Live TV plugin unavailable (auto install/update failed). Update the Live TV plugin in Settings → Plugins and try again.")
+                Log.shared.error("live: live plugin not ready for discover")
+                completion?()
+                return
+            }
+            self.discoverText = L.t("正在寻找新源…", "Looking for new sources…")
+            self.launchDiscoverProcess(completion: completion)
+        }
+    }
+
+    private func launchDiscoverProcess(completion: (() -> Void)?) {
         let p = Process()
         p.executableURL = PluginStore.shared.liveBinaryURL
         p.arguments = ["discover", "--max-sources", "4", "--timeout", "8"]
@@ -341,7 +364,14 @@ final class LiveService: ObservableObject {
                 self.discoverText = ""
                 self.discoverProc = nil
                 self.loadSources()
-                Log.shared.info("live: discover finished status=\(status) added=\(self.lastDiscoverAdded) skipped=\(self.lastDiscoverSkipped) sources=\(self.sources.count)")
+                if status != 0 {
+                    self.discoverError = L.t("寻找新源失败（直播插件退出码 \(status)）。可到 设置 → 插件 更新「电视直播」插件后重试；详情见日志。",
+                                             "Source discovery failed (live plugin exit code \(status)). Try updating the Live TV plugin in Settings → Plugins; see logs for details.")
+                    Log.shared.error("live: discover failed status=\(status) output=\(self.discoverDiagnostic)")
+                } else {
+                    self.discoverError = nil
+                    Log.shared.info("live: discover finished status=\(status) added=\(self.lastDiscoverAdded) skipped=\(self.lastDiscoverSkipped) sources=\(self.sources.count)")
+                }
                 NotificationCenter.default.post(name: .liveChannelsUpdated, object: nil)
                 completion?()
             }
@@ -352,6 +382,7 @@ final class LiveService: ObservableObject {
             discovering = false
             discoverText = ""
             discoverProc = nil
+            discoverError = L.t("无法启动直播插件：\(error.localizedDescription)", "Could not launch live plugin: \(error.localizedDescription)")
             Log.shared.error("live: failed to launch eaves-live discover: \(error.localizedDescription)")
             completion?()
         }
@@ -371,6 +402,10 @@ final class LiveService: ObservableObject {
             }
         } else if line.hasPrefix("WARN ") {
             Log.shared.info("live: \(line)")
+            if discoverDiagnostic.count < 800 { discoverDiagnostic += line + "\n" }
+        } else if !line.isEmpty {
+            if discoverDiagnostic.count < 800 { discoverDiagnostic += line + "\n" }
+            if line.hasPrefix("ERROR ") { Log.shared.info("live: \(line)") }
         }
     }
 
