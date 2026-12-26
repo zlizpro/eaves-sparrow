@@ -289,17 +289,20 @@ final class PluginInstaller: ObservableObject {
             return store.isInstalled(.live)
         }
         let cur = store.installedVersion(.live) ?? "0"
-        guard !pluginVersionAtLeast(cur, "1.1.0") else { return true }
+        let minRequired = "1.1.0"
         do {
             let cat = try await catalog()
-            guard let entry = cat["live"] else { return false }
-            await install(.live)
-            let now = store.installedVersion(.live) ?? "0"
-            return pluginVersionAtLeast(now, "1.1.0") && pluginVersionAtLeast(now, entry.version)
+            if let entry = cat["live"], !pluginVersionAtLeast(cur, entry.version) {
+                Log.shared.info("live plugin outdated v\(cur) → updating to v\(entry.version)")
+                await install(.live)
+                let now = store.installedVersion(.live) ?? "0"
+                Log.shared.info("live plugin updated: v\(cur) → v\(now) (catalog v\(entry.version))")
+                return pluginVersionAtLeast(now, minRequired)
+            }
         } catch {
-            Log.shared.error("live plugin auto-update failed: \(error.localizedDescription)")
-            return false
+            Log.shared.info("live plugin update check failed (using v\(cur)): \(error.localizedDescription)")
         }
+        return pluginVersionAtLeast(cur, minRequired)
     }
 
     /// Zip-based install from the plugin catalog (libmpv / cast-receiver / future catalog entries).

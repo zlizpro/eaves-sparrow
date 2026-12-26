@@ -280,11 +280,16 @@ final class LiveService: ObservableObject {
     /// 用户点「更新直播源」/自动更新的入口：开了自动寻找且到期时先 discover 再 update。
     func runUpdate() {
         guard !updating, !discovering, cliAvailable else { return }
-        if AppModel.shared.settings.liveAutoDiscover && discoverDue() {
-            Log.shared.info("live: discover due before update")
-            runDiscover { [weak self] in self?.performUpdate() }
-        } else {
-            performUpdate()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            _ = await PluginInstaller.shared.ensureLivePluginReady()
+            guard !self.updating, !self.discovering, self.cliAvailable else { return }
+            if AppModel.shared.settings.liveAutoDiscover && self.discoverDue() {
+                Log.shared.info("live: discover due before update")
+                self.runDiscover { [weak self] in self?.performUpdate() }
+            } else {
+                self.performUpdate()
+            }
         }
     }
 
