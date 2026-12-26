@@ -845,6 +845,9 @@ struct LyricsSettings: View {
     @Default(.lyricsDesktopOutline) var outline
     @Default(.lyricsDesktopOpacity) var opacity
     @Default(.lyricsDesktopBackground) var showBackground
+    @Default(.lyricsDesktopGlow) var glow
+    @Default(.lyricsDesktopShowNext) var showNext
+    @Default(.lyricsDesktopMouseHide) var mouseHide
     @Default(.lyricsDesktopHideOnPause) var hideOnPause
     @Default(.lyricsDesktopClickThrough) var clickThrough
     @Default(.lyricsMenuBarEnabled) var menuBarLyrics
@@ -1098,6 +1101,26 @@ struct LyricsSettings: View {
                 Button("Reset position") {
                     DesktopLyricsWindowController.shared.resetPosition()
                 }
+                Button(L.t("恢复映匣风格外观", "Reset to Yingxia style")) {
+                    desktopFontSize = 30
+                    showNext = true
+                    showTranslation = false
+                    fontDesign = "default"
+                    colorHex = "#FFFFFF"
+                    outline = false
+                    opacity = 1
+                    showBackground = false
+                    glow = false
+                    progressColorHex = ""
+                    shadowColorHex = "#000000"
+                    mouseHide = false
+                    singleLine = false
+                    vertical = false
+                    furigana = false
+                    hideOnPause = true
+                }
+                .help(L.t("白色粗体当前行 + 下一行、透明底、无描边无发光、暂停 1.5 秒隐藏（与映匣桌面歌词一致）",
+                          "White bold current line + next line, transparent background, no outline/glow, hide 1.5s after pause (matches Yingxia floating lyrics)"))
             } header: {
                 Text("Desktop lyrics")
             } footer: {

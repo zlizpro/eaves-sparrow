@@ -99,7 +99,7 @@ final class DesktopLyricsWindowController: NSObject {
     private func ensureWindow() -> NSPanel {
         if let w = window { return w }
         let hosting = NSHostingView(rootView: DesktopLyricsHostView())
-        hosting.frame = NSRect(x: 0, y: 0, width: 600, height: 150)
+        hosting.frame = NSRect(x: 0, y: 0, width: 760, height: 150)
         // NSPanel + .nonactivatingPanel：点击/拖动歌词窗不激活檐雀、不抢焦点（对齐映匣）
         let w = NSPanel(
             contentRect: hosting.frame,
@@ -228,7 +228,7 @@ private struct DesktopLyricsHostView: View {
                     Color.clear
                 }
             }
-            .frame(width: 600, height: 150, alignment: .center)
+            .frame(width: 760, height: 150, alignment: .center)
         }
         .background {
             // 悬停且未锁定时显示一块可拖动的暗色底板
@@ -359,7 +359,7 @@ private struct DesktopLyricsHostView: View {
                 #if DEBUG
                 let _ = Self.dbgLog(idx: idx, count: lines.count, elapsed: elapsed, line: line, next: nextLine)
                 #endif
-                VStack(spacing: size / 3.2) {
+                VStack(spacing: size * 0.27) {
                     if vertical {
                         verticalLine(line, elapsed: elapsed, next: nextLine)
                     } else {
@@ -381,8 +381,8 @@ private struct DesktopLyricsHostView: View {
                     }
                     if !singleLine, !vertical, showNext, let next, !next.content.trimmingCharacters(in: .whitespaces).isEmpty {
                         outlined(Text(LyricsDisplay.convert(next.content))
-                            .font(font(size * 0.62))
-                            .foregroundStyle(mainColor.opacity(0.55))
+                            .font(font(size * 0.72, weight: .semibold))
+                            .foregroundStyle(mainColor.opacity(0.78))
                             .lineLimit(1)
                             .minimumScaleFactor(0.5))
                     }
@@ -409,7 +409,7 @@ private struct DesktopLyricsHostView: View {
     @ViewBuilder
     private func beforeFirstContent(lines: [LyricsLine]) -> some View {
         let first = nextDisplayLine(lines, after: -1)
-        VStack(spacing: size / 3.2) {
+        VStack(spacing: size * 0.27) {
             if titleLine.isEmpty {
                 Text("♪")
                     .font(.system(size: size * 0.8))
@@ -421,8 +421,8 @@ private struct DesktopLyricsHostView: View {
             if !singleLine, !vertical, showNext, let first,
                !first.content.trimmingCharacters(in: .whitespaces).isEmpty {
                 outlined(Text(LyricsDisplay.convert(first.content))
-                    .font(font(size * 0.62))
-                    .foregroundStyle(mainColor.opacity(0.55))
+                    .font(font(size * 0.72, weight: .semibold))
+                    .foregroundStyle(mainColor.opacity(0.78))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5))
             }
@@ -474,8 +474,8 @@ private struct DesktopLyricsHostView: View {
 
     // MARK: - 外观（[eavesparrow] 字体族 / 颜色 / 描边）
 
-    private func font(_ s: CGFloat, bold: Bool = false) -> Font {
-        let w: Font.Weight = bold ? .bold : .medium
+    private func font(_ s: CGFloat, bold: Bool = false, weight: Font.Weight? = nil) -> Font {
+        let w: Font.Weight = weight ?? (bold ? .bold : .medium)
         switch fontDesign {
         case "rounded": return .system(size: s, weight: w, design: .rounded)
         case "serif": return .system(size: s, weight: w, design: .serif)
@@ -498,6 +498,8 @@ private struct DesktopLyricsHostView: View {
                 .shadow(color: sc.opacity(0.95), radius: 0.5, x: -1, y: -1)
         } else {
             view
+                .shadow(color: .black.opacity(0.85), radius: 1.5)
+                .shadow(color: .black.opacity(0.4), radius: 4)
         }
     }
 
@@ -520,10 +522,9 @@ private struct DesktopLyricsHostView: View {
 
     private var progressColor: Color {
         if !progressColorHex.isEmpty, let c = Color(hexString: progressColorHex) { return c }
-        // 显式设置了文字颜色（非默认白）→ 优先用自定义色；否则跟随专辑取色开关
-        if colorHex.uppercased() != "#FFFFFF" { return mainColor }
-        guard Defaults[.playerColorTinting] else { return mainColor }
-        return Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.85)
+        // 默认与映匣一致：已唱部分为白色（与主文字同色），不再默认跟随专辑取色；
+        // 想用专辑取色可在设置里显式指定「已唱颜色」。
+        return mainColor
     }
 
     private func currentIndex(_ lines: [LyricsLine], elapsed: Double) -> Int {
@@ -592,7 +593,7 @@ private struct ScrollingKaraokeLine: View {
     @State private var shift: CGFloat = 0
 
     /// 窗口 600 - 左右内边距 28×2
-    private let room: CGFloat = 544
+    private let room: CGFloat = 704
     private var overflow: CGFloat { max(0, textWidth - room) }
 
     var body: some View {
@@ -625,7 +626,7 @@ private struct ScrollingKaraokeLine: View {
                     .foregroundStyle(progressColor.opacity(0.75))
                     .blur(radius: max(4, size * 0.32))
             }
-            outlined(Text(text).foregroundStyle(mainColor.opacity(0.4)))
+            outlined(Text(text).foregroundStyle(mainColor.opacity(0.32)))
             outlined(Text(text).foregroundStyle(progressColor))
                 .mask(alignment: .leading) {
                     GeometryReader { g in
@@ -648,6 +649,8 @@ private struct ScrollingKaraokeLine: View {
                 .shadow(color: shadowColor.opacity(0.95), radius: 0.5, x: -1, y: -1)
         } else {
             view
+                .shadow(color: .black.opacity(0.85), radius: 1.5)
+                .shadow(color: .black.opacity(0.4), radius: 4)
         }
     }
 }
@@ -662,7 +665,7 @@ private struct ScrollingPlainText: View {
     @State private var textWidth: CGFloat = 0
     @State private var shift: CGFloat = 0
 
-    private let room: CGFloat = 544
+    private let room: CGFloat = 704
     private var overflow: CGFloat { max(0, textWidth - room) }
 
     var body: some View {

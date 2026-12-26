@@ -159,7 +159,7 @@ extension Defaults.Keys {
     static let notesFolderName = Key<String>("notesFolderName", default: "檐雀")
     /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
     static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
-    static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 24)
+    static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 30)
     static let lyricsDesktopShowNext = Key<Bool>("lyricsDesktopShowNext", default: true)
     static let lyricsDesktopMouseHide = Key<Bool>("lyricsDesktopMouseHide", default: false)
     static let lyricsDesktopHideInScreenShot = Key<Bool>("lyricsDesktopHideInScreenShot", default: true)
@@ -169,14 +169,14 @@ extension Defaults.Keys {
 
     // [eavesparrow] 歌词三项增强：偏移 / 翻译 / 外观
     static let lyricsOffsetMs = Key<Int>("lyricsOffsetMs", default: 0)
-    static let lyricsDesktopShowTranslation = Key<Bool>("lyricsDesktopShowTranslation", default: true)
+    static let lyricsDesktopShowTranslation = Key<Bool>("lyricsDesktopShowTranslation", default: false)
     static let lyricsDesktopFontDesign = Key<String>("lyricsDesktopFontDesign", default: "default")
     static let lyricsDesktopColorHex = Key<String>("lyricsDesktopColorHex", default: "#FFFFFF")
     static let lyricsDesktopOutline = Key<Bool>("lyricsDesktopOutline", default: false)
     /// 桌面歌词文字发光（原版 LyricsX 的 glow 效果）
-    static let lyricsDesktopGlow = Key<Bool>("lyricsDesktopGlow", default: true)
+    static let lyricsDesktopGlow = Key<Bool>("lyricsDesktopGlow", default: false)
     static let lyricsDesktopOpacity = Key<Double>("lyricsDesktopOpacity", default: 1.0)
-    static let lyricsDesktopBackground = Key<Bool>("lyricsDesktopBackground", default: true)
+    static let lyricsDesktopBackground = Key<Bool>("lyricsDesktopBackground", default: false)
 
     // [eavesparrow] 歌词 P1 增补：菜单栏歌词 / 暂停隐藏 / 点击穿透 / 繁简 / 行过滤 / 错词
     static let lyricsMenuBarEnabled = Key<Bool>("lyricsMenuBarEnabled", default: false)
