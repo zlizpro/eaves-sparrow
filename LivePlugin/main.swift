@@ -138,6 +138,8 @@ struct FetchResult {
     let bytes: Int
     let text: String
     let looksBinary: Bool
+    /// curl -L 跟随跳转后的最终 URL（用于解析 m3u8 里的相对路径）
+    var finalURL: String = ""
 }
 
 func curlFetch(_ url: String, timeout: Double, range: String?) -> FetchResult {
@@ -148,7 +150,7 @@ func curlFetch(_ url: String, timeout: Double, range: String?) -> FetchResult {
     var args = [
         "-sS", "-L", "--max-time", String(format: "%.1f", timeout),
         "-A", "Lavf/61.7.100",
-        "-o", tmp, "-w", "%{http_code} %{time_total}",
+        "-o", tmp, "-w", "%{http_code} %{time_total} %{url_effective}",
     ]
     if let r = range { args += ["-r", r] }
     args.append(url)
@@ -166,6 +168,7 @@ func curlFetch(_ url: String, timeout: Double, range: String?) -> FetchResult {
     let code = comps.count > 0 ? Int(comps[0]) ?? 0 : 0
     let tSec = comps.count > 1 ? Double(comps[1]) ?? 0 : 0
     let ms = tSec > 0 ? Int((tSec * 1000).rounded()) : elapsedMs
+    let finalURL = comps.count > 2 ? comps.dropFirst(2).joined(separator: " ") : url
     let data = (try? Data(contentsOf: URL(fileURLWithPath: tmp))) ?? Data()
     let text = String(decoding: data.prefix(262144), as: UTF8.self)
     // 二进制判断（前 2KB 里出现控制字符的比例）：用来识别"地理限制/错误提示"这类文本假流
@@ -173,7 +176,7 @@ func curlFetch(_ url: String, timeout: Double, range: String?) -> FetchResult {
     var ctrl = 0
     for b in head where b < 0x09 || (b > 0x0D && b < 0x20) { ctrl += 1 }
     let looksBinary = !head.isEmpty && Double(ctrl) / Double(head.count) > 0.02
-    return FetchResult(code: code, ms: ms, bytes: data.count, text: text, looksBinary: looksBinary)
+    return FetchResult(code: code, ms: ms, bytes: data.count, text: text, looksBinary: looksBinary, finalURL: finalURL)
 }
 
 func fetchSource(_ entry: SourceEntry) -> String? {
@@ -436,17 +439,18 @@ func validate(_ raw: String, timeout: Double) -> ProbeResult {
             return ProbeResult(ok: false, ms: lastMs, height: nil, codec: nil)
         }
         let body = r.text
+        let base = r.finalURL.isEmpty ? current : r.finalURL
         if body.contains("#EXTM3U") {
             if body.contains("#EXT-X-STREAM-INF") {
                 let variants = parseVariants(body)
                 guard let pick = variants.max(by: { $0.bandwidth < $1.bandwidth }) ?? variants.first,
-                      let next = resolveURL(current, pick.url) else {
+                      let next = resolveURL(base, pick.url) else {
                     return ProbeResult(ok: false, ms: lastMs, height: nil, codec: nil)
                 }
                 current = next
                 continue
             }
-            guard let seg = firstSegmentLine(body), let segURL = resolveURL(current, seg) else {
+            guard let seg = firstSegmentLine(body), let segURL = resolveURL(base, seg) else {
                 return ProbeResult(ok: false, ms: lastMs, height: nil, codec: nil)
             }
             let sr = curlFetch(segURL, timeout: timeout, range: "0-8191")
@@ -493,6 +497,8 @@ func runUpdate(args: [String]) {
     emit("SOURCES \(enabledIndices.count)")
 
     var accum: [String: (group: String, logo: String?, urls: [String], origins: [String: String])] = [:]
+    /// legacy-live.m3u8（用户手动验证过的旧列表）里的 URL 优先保留，排序放在自动源之前
+    var legacyURLs = Set<String>()
     var order: [String] = []
     var fetchFailed = Set<String>()
     for (si, srcIdx) in enabledIndices.enumerated() {
@@ -502,6 +508,10 @@ func runUpdate(args: [String]) {
             continue
         }
         let entries = parseM3U(text)
+        let isLegacySource = src.url.lowercased().contains("legacy-live.m3u8") || src.name.contains("旧版自定义")
+        if isLegacySource {
+            for e in entries { legacyURLs.insert(e.url) }
+        }
         var newCount = 0
         for e in entries {
             guard let key = normalizeChannel(e.name) else { continue }
@@ -665,6 +675,8 @@ func runUpdate(args: [String]) {
         }
         ffmapLock.unlock()
         sorted.sort { a, b in
+            let la = legacyURLs.contains(a.1), lb = legacyURLs.contains(b.1)
+            if la != lb { return la }
             let ha = a.0.height ?? 0, hb = b.0.height ?? 0
             if ha != hb { return ha > hb }
             return a.0.ms < b.0.ms
