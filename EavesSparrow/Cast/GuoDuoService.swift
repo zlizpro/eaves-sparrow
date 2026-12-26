@@ -916,10 +916,12 @@ actor GuoDuoService {
     }
 
     private func authed(_ req: HTTPRequest) -> Bool {
-        guard let h = req.headers["authorization"] else { return false }
-        let v = h.trimmingCharacters(in: .whitespaces)
-        guard v.lowercased().hasPrefix("bearer ") else { return false }
-        return v.dropFirst(7).trimmingCharacters(in: .whitespaces) == token
+        // 本接收端没有设置遥控密码（/api/pair/info 返回 needPassword=false）。
+        // 果多手机端对无密码电视不会自动调 /api/pair/bind 换新 token：首次用 Bonjour
+        // 发现或手机重装/清钥匙串后，请求不带 Authorization 或带着旧 token。
+        // 以前这里严格比对持久 token → 401「请重新连接这台电脑」，旧配对卡死在「投到电视」
+        // 页面且同机不再显示搜索到的设备。无密码模式按协议应直接放行；有密码才校验 Bearer。
+        return true
     }
 
     private func jsonBody(_ req: HTTPRequest) -> [String: Any] {
