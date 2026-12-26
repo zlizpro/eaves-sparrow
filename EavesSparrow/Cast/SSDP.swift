@@ -267,21 +267,24 @@ final class SSDPService {
                          "urn:app-bilibili-com:service:NirvanaControl:3",
                          "urn:schemas-upnp-org:service:AVTransport:1", "uuid:\(uuid)"]
         if nvaEnabled && (biliKnown.contains(st) || st.hasPrefix("urn:app-bilibili-com")) {
+            // 与 tvbox-silicon / 云视听小电视 完全一致的应答（单包，无标准 UPnP 重复包：
+            // 手机果多/B站 SDK 同一 M-SEARCH 收到第二个 USN 会被覆盖/忽略）
             let resp = [
                 "HTTP/1.1 200 OK",
-                "CACHE-CONTROL: max-age=30",
-                "DATE: \(dateFmt.string(from: Date()))",
-                "EXT:",
                 "LOCATION: \(location)",
+                "CACHE-CONTROL: max-age=30",
                 "SERVER: Linux/3.0.0 UPnP/1.0 Platinum/1.0.5.13",
+                "EXT:",
                 "BOOTID.UPNP.ORG: 1669443520",
                 "CONFIGID.UPNP.ORG: 10177363",
-                "ST: upnp:rootdevice",
                 "USN: uuid:atvbilibili&\(uuid)::upnp:rootdevice",
+                "ST: upnp:rootdevice",
+                "DATE: \(dateFmt.string(from: Date()))",
                 "", ""
             ].joined(separator: "\r\n")
             let sent = sendVia(rxSock, resp, ip: host, port: srcPort)
             Log.shared.info("M-SEARCH from \(host):\(srcPort) st=\(st) → 200 OK Bilibili TV (USN atvbilibili&) sendto=\(sent)")
+            return
         }
         guard !matched.isEmpty else {
             // LAN devices probe every few seconds — aggregate instead of one log write per datagram

@@ -416,6 +416,11 @@ final class AppModel: ObservableObject {
         start()
     }
 
+    /// 果多手机版普通投屏（HGCast.swift）不扫 SSDP，而是扫描 /24 的 7 个固定端口。
+    static let phoneCastPorts: [UInt16] = [49152, 49153, 49154, 9958, 7676, 52323, 38400]
+    /// 本 App 首选固定端口（檐雀 49152 / 幕投 49153，同一台 Mac 两个 App 可并存被扫到）。
+    static let preferredCastPort: UInt16 = 49152
+
     func start() {
         guard !isRunning else { return }
         var s = store.settings
@@ -435,6 +440,16 @@ final class AppModel: ObservableObject {
         // ("版本27.3（版号26C62）" on zh systems) and can make client UPnP parsers drop the reply.
         let osv = ProcessInfo.processInfo.operatingSystemVersion
         let serverHeader = "Darwin/\(osv.majorVersion).\(osv.minorVersion).\(osv.patchVersion) UPnP/1.0 EavesSparrow/1.0"
+
+        // 果多手机版只扫固定端口列表；随机端口/非列表端口会永远搜不到 → 迁移到本 App 首选固定端口
+        if (s.castReceiveEnabled || s.nvaEnabled || s.guoduoEnabled)
+            && (s.port == 0 || !Self.phoneCastPorts.contains(s.port)) {
+            let old = s.port
+            store.update { $0.port = Self.preferredCastPort }
+            settings = store.settings
+            s = store.settings
+            Log.shared.info("cast port migrated \(old) → \(s.port) (phone DLNA fixed-port scan)")
+        }
 
         let gena = GENAEventPump()
         let engine = makeEngine()
@@ -486,31 +501,37 @@ final class AppModel: ObservableObject {
         }
         let http = HTTPServer(serverHeader: serverHeader) { req in router.handle(req) }
 
-        do {
-            try http.start(preferredPort: s.port)
-        } catch {
-            // Macast's AutoPortServer: a busy fixed port falls back to an automatic port and the
-            // new port is written back to the settings.
-            if s.port != 0 {
-                Log.shared.error("HTTP server failed on fixed port \(s.port) (\(error)) → falling back to an automatic port")
-                do {
-                    try http.start(preferredPort: 0)
-                } catch {
-                    Log.shared.error("HTTP server failed: \(error)")
-                    addressText = L.t("启动失败: ", "Failed to start: ") + "\(error)"
-                    return
+        var started = false
+        var lastError: Error?
+        var candidates: [UInt16] = []
+        if s.port != 0 { candidates.append(s.port) }
+        candidates += Self.phoneCastPorts
+        candidates.append(0)
+        for cand in candidates {
+            do {
+                try http.start(preferredPort: cand)
+                started = true
+                if cand != s.port {
+                    let oldPort = s.port
+                    store.update { $0.port = cand }
+                    settings = store.settings
+                    Log.shared.info("port changed \(oldPort) → \(cand) (saved; phone DLNA fixed-port scan)")
+                    Notifier.notify(title: AppIdentity.name,
+                                    body: oldPort == 0
+                                        ? L.t("已使用固定投屏端口 \(cand)", "Using fixed cast port \(cand)")
+                                        : L.t("端口 \(oldPort) 被占用，已改用 \(cand)", "Port \(oldPort) is busy — switched to \(cand)"), target: .cast)
                 }
-                store.update { $0.port = http.port }
-                settings = store.settings
-                Log.shared.info("port changed \(s.port) → \(http.port) (saved)")
-                Notifier.notify(title: AppIdentity.name,
-                                body: L.t("端口 \(s.port) 被占用，已改用 \(http.port)", "Port \(s.port) is busy — switched to \(http.port)"), target: .cast)
-            } else {
-                Log.shared.error("HTTP server failed: \(error)")
-                addressText = L.t("启动失败: ", "Failed to start: ") + "\(error)"
-                Notifier.notify(title: AppIdentity.name, body: L.t("服务启动失败: ", "Failed to start: ") + "\(error)", target: .cast)
-                return
+                break
+            } catch {
+                lastError = error
             }
+        }
+        if !started {
+            let error = lastError ?? NSError(domain: "cast", code: -1)
+            Log.shared.error("HTTP server failed on all ports: \(error)")
+            addressText = L.t("启动失败: ", "Failed to start: ") + "\(error)"
+            Notifier.notify(title: AppIdentity.name, body: L.t("服务启动失败: ", "Failed to start: ") + "\(error)", target: .cast)
+            return
         }
 
         _ = UserScripts.dir   // make sure ~/Library/Application Support/EavesSparrow/Cast/scripts exists

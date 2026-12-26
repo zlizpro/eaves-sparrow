@@ -1,5 +1,7 @@
 # CHANGELOG — 檐雀（EavesSparrow）
 
+- **0.3.24 / build 60**：修复手机果多仍搜不到 —— 果多手机版普通投屏不扫 SSDP/Bonjour，而是扫 /24 固定端口 `[49152,49153,49154,9958,7676,52323,38400]` 读 description.xml；檐雀默认端口改为固定 **49152**（幕投 49153 同机可并存），旧配置随机端口自动迁移，端口被占优先在固定端口内切换；SSDP 应答对齐 tvbox-silicon（只回单个 `atvbilibili&` 包 + `X_DLNACAP`）
+
 - **0.3.23 / build 59**：投屏开关统一 —— 设置里收成一个「果多 / 云视听小电视投屏」开关（同时启用 NVA 基础投屏 + 果多完整协议，高级设置保留单独开关）；缺 `lvguo-core` 自动后台安装，失败/离线时 NVA 基础投屏照常可用并显示状态可重试；插件就绪后自动启用果多遥控/选剧/进度；插件安装/卸载自动重启投屏服务
 
 - **0.3.22 / build 58**：修复手机果多/投屏搜不到 —— 对齐 tvbox-silicon/云视听小电视的 SSDP 发现（NVA 开启时 M-SEARCH 增发 `USN: uuid:atvbilibili&<uuid>::upnp:rootdevice`、广告 `NirvanaControl:3`、B站设备描述字段），开启果多协议自动同时开启 NVA；其余同 0.3.21

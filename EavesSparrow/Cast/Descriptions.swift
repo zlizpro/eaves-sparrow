@@ -56,7 +56,7 @@ enum DeviceXML {
             <modelURL>\(modelURL)</modelURL>
             <serialNumber>\(serial)</serialNumber>\(nvaHeader)
             <UDN>uuid:\(escape(uuid))</UDN>
-            <dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC>
+            <dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC>\(nva ? "\n            <dlna:X_DLNACAP>playcontainer-1-0</dlna:X_DLNACAP>" : "")
             <serviceList>
               <service>
                 <serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>
