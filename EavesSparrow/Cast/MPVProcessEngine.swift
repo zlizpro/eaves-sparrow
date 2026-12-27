@@ -1,4 +1,6 @@
 import Foundation
+import CoreGraphics
+import IOKit.pwr_mgt
 import AppKit
 import Darwin
 
@@ -9,6 +11,53 @@ enum MPVEngineBackend: Sendable {
 
 /// mpv(-family) child process + JSON IPC over a Unix domain socket.
 /// Commands use the mpv >= 0.40 `loadfile <url> replace -1 {start:...}` signature.
+
+/// 投屏播放时防止/处理显示器休眠：mpv 的 macOS vo 在显示器休眠时启动会卡死在
+/// MacCommon.swapBuffer()（CGDisplay/Metal nextDrawable 永不返回，IPC 也不响应，
+/// 手机断开后 mpv 窗口一直冻结）。开始播放前若显示器在睡，先用
+/// IOPMAssertionDeclareUserActivity 唤醒并等它醒来，再 spawn/load；播放期间持有
+/// PreventUserIdleDisplaySleep 断言，停止/退出时释放。
+enum CastDisplayWake {
+    private static let lock = NSLock()
+    private static var assertion: IOPMAssertionID = 0
+
+    static func beginPlayback(_ tag: String) {
+        wakeIfAsleep(tag)
+        lock.lock(); defer { lock.unlock() }
+        guard assertion == 0 else { return }
+        var id: IOPMAssertionID = 0
+        let r = IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "\(tag) cast playback" as CFString,
+            &id)
+        if r == kIOReturnSuccess {
+            assertion = id
+            Log.shared.info("display: holding PreventUserIdleDisplaySleep assertion")
+        }
+    }
+
+    private static func wakeIfAsleep(_ tag: String) {
+        guard CGDisplayIsAsleep(CGMainDisplayID()) != 0 else { return }
+        Log.shared.info("display: asleep at playback start → declare user activity + wait up to 4s")
+        var dummy: IOPMAssertionID = 0
+        IOPMAssertionDeclareUserActivity("\(tag) cast started" as CFString, kIOPMUserActiveLocal, &dummy)
+        let deadline = Date().addingTimeInterval(4.0)
+        while CGDisplayIsAsleep(CGMainDisplayID()) != 0 && Date() < deadline {
+            usleep(50_000)
+        }
+        Log.shared.info("display: wake result asleep=\(CGDisplayIsAsleep(CGMainDisplayID()))")
+    }
+
+    static func endPlayback() {
+        lock.lock(); defer { lock.unlock() }
+        guard assertion != 0 else { return }
+        IOPMAssertionRelease(assertion)
+        assertion = 0
+        Log.shared.info("display: released PreventUserIdleDisplaySleep assertion")
+    }
+}
+
 final class MPVProcessEngine: PlaybackEngine {
     var onEvent: ((PlaybackEvent) -> Void)?
 
@@ -28,6 +77,8 @@ final class MPVProcessEngine: PlaybackEngine {
     private var pendingLoad: (url: String, start: String, fields: String?)?
     private var idleTimer: DispatchSourceTimer?
     private var mpvIsIdle = false
+    private var stopWatchdogGen = 0
+    private var loadWatchdogGen = 0
     private var intentionalExit = false
 
     /// Seconds an idle mpv child stays around after playback ends before it exits (the next
@@ -228,9 +279,12 @@ final class MPVProcessEngine: PlaybackEngine {
             self?.queue.async { [weak self] in
                 guard let self = self else { return }
                 Log.shared.info("\(self.label) process exited status=\(status)")
+                CastDisplayWake.endPlayback()
                 self.connectionLostIfNeeded()
                 self.proc = nil
                 self.mpvIsIdle = false
+                self.stopWatchdogGen += 1
+                self.loadWatchdogGen += 1
                 self.cancelIdleShutdownOnQueue(log: false)
                 let wasIntentional = self.intentionalExit
                 self.intentionalExit = false
@@ -360,7 +414,19 @@ final class MPVProcessEngine: PlaybackEngine {
         readSource?.cancel()
         readSource = nil
         buffer.removeAll()
-        if let p = proc, p.isRunning { p.terminate() }
+        CastDisplayWake.endPlayback()
+        if let p = proc, p.isRunning {
+            let pid = p.processIdentifier
+            p.terminate()
+            // mpv 卡在 vo swapBuffer 时 SIGTERM 可能永不退出 → 0.8s 后 SIGKILL，避免冻结窗口残留
+            let tag = label
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) {
+                if kill(pid, 0) == 0 {
+                    kill(pid, SIGKILL)
+                    Log.shared.info("\(tag) mpv pid=\(pid) ignored SIGTERM → SIGKILL")
+                }
+            }
+        }
         proc = nil
         Log.shared.info("\(label) shutdown")
     }
@@ -397,7 +463,14 @@ final class MPVProcessEngine: PlaybackEngine {
         queue.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self = self, let p = target, p === self.proc, p.isRunning else { return }
             Log.shared.info("mpv did not exit after quit — terminating")
+            let pid = p.processIdentifier
             p.terminate()
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) {
+                if kill(pid, 0) == 0 {
+                    kill(pid, SIGKILL)
+                    Log.shared.info("mpv pid=\(pid) ignored SIGTERM after idle quit → SIGKILL")
+                }
+            }
         }
     }
 
@@ -410,6 +483,7 @@ final class MPVProcessEngine: PlaybackEngine {
         Log.shared.info("\(label) load requested \(url) start=\(s)")
         queue.async { [weak self] in
             guard let self = self else { return }
+            CastDisplayWake.beginPlayback(self.label)
             self.cancelIdleShutdownOnQueue()
             if self.fd >= 0 {
                 self.sendLoadNow(url: parsed.url, start: s, fields: parsed.httpHeaderFields)
@@ -437,11 +511,38 @@ final class MPVProcessEngine: PlaybackEngine {
         sendNow(["set_property", "pause", false])
         sendNow(["loadfile", url, "replace", -1, ["start": s]])
         Log.shared.info("\(label) loadfile sent fd=\(fd) \(url) start=\(s) headers=\(fields == nil ? "no" : "yes")")
+        guard backend == .mpv else { return }
+        stopWatchdogGen += 1
+        loadWatchdogGen += 1
+        let gen = loadWatchdogGen
+        let pid = proc?.processIdentifier
+        queue.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+            guard let self = self, self.loadWatchdogGen == gen, !self.mpvIsIdle,
+                  let pid = pid, let p = self.proc, p.processIdentifier == pid, p.isRunning else { return }
+            Log.shared.info("\(self.label) load not acknowledged in 4s (mpv hung) → error + SIGKILL pid=\(pid)")
+            self.onEvent?(.error("mpv hung"))
+            kill(pid, SIGKILL)
+        }
     }
 
     func play() { send(["set_property", "pause", false]) }
     func pause() { send(["set_property", "pause", true]) }
-    func stopPlayback() { send(["stop"]) }
+    func stopPlayback() {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            self.sendNow(["stop"])
+            guard self.backend == .mpv else { return }
+            self.stopWatchdogGen += 1
+            let gen = self.stopWatchdogGen
+            let pid = self.proc?.processIdentifier
+            self.queue.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                guard let self = self, self.stopWatchdogGen == gen, !self.mpvIsIdle,
+                      let pid = pid, let p = self.proc, p.processIdentifier == pid, p.isRunning else { return }
+                Log.shared.info("\(self.label) stop not processed in 2.5s (mpv hung) → SIGKILL pid=\(pid)")
+                kill(pid, SIGKILL)
+            }
+        }
+    }
     func seek(to target: String) { send(["seek", target, "absolute"]) }
 
     func setVolume(_ v: Int) {
@@ -581,14 +682,18 @@ final class MPVProcessEngine: PlaybackEngine {
             }
         case "start-file":
             mpvIsIdle = false
+            loadWatchdogGen += 1
             cancelIdleShutdownOnQueue()
             onEvent?(.fileLoaded)
         case "playback-restart":
             mpvIsIdle = false
+            loadWatchdogGen += 1
             cancelIdleShutdownOnQueue()
             onEvent?(.playbackRestart)
         case "idle":
             mpvIsIdle = true
+            stopWatchdogGen += 1
+            loadWatchdogGen += 1
             onEvent?(.idle)
             scheduleIdleShutdownOnQueue()
         default:
