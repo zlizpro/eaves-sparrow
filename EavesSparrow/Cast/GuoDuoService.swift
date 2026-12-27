@@ -94,6 +94,8 @@ actor GuoDuoService {
     /// 自然播完正在切下一集（autoplay）：期间 /api/status 必须保持 ended=false、loading=true，
     /// 否则手机轮询撞上 noMediaPresent 的几百毫秒空窗就认为本集结束并断开投屏
     private var autoNextInFlight = false
+    /// 加载失败重试中：这一小段 transport 已被 DLNA 标成 STOPPED，但手机端不能看到 ended=true（会断联）
+    private var retryInFlight = false
     private var quality = "1080p"
     private var gears: [[String: Any]] = []
     private var speed: Double = 1.0
@@ -185,6 +187,8 @@ actor GuoDuoService {
             return
         }
         retryAttempts[vid] = attempt + 1
+        retryInFlight = true
+        defer { retryInFlight = false }
         let pos = await dlna.nvaStatus().position
         let epNo = episodes[currentIdx].number
         Log.shared.info("GuoDuo playback error → retry \(attempt + 1)/2 episode=\(epNo) (\(message))")
@@ -273,11 +277,12 @@ actor GuoDuoService {
         let transport = st.transport
         let paused = ours && transport == .pausedPlayback
         let autoContinuing = autoNextInFlight && episodeEnded && transport == .noMediaPresent
-        let ended = ours && (transport == .stopped || (episodeEnded && transport == .noMediaPresent && !autoContinuing))
-        let playing = ours && (transport == .playing || transport == .pausedPlayback || transport == .transitioning || autoContinuing)
+        let retrying = retryInFlight && (transport == .stopped || transport == .noMediaPresent)
+        let ended = ours && !retrying && (transport == .stopped || (episodeEnded && transport == .noMediaPresent && !autoContinuing))
+        let playing = ours && (transport == .playing || transport == .pausedPlayback || transport == .transitioning || autoContinuing || retrying)
         let durMs = ours ? Int((st.duration * 1000).rounded()) : 0
         let posMs = ours ? Int((st.position * 1000).rounded()) : 0
-        let loading = ours && !ended && ((durMs <= 0 && !autoContinuing) || autoContinuing)
+        let loading = ours && !ended && ((durMs <= 0 && !autoContinuing) || autoContinuing || retrying)
         let epNumber = (currentIdx >= 0 && currentIdx < episodes.count) ? episodes[currentIdx].number : 0
         let obj: [String: Any] = [
             "id": ours ? seriesID : "",

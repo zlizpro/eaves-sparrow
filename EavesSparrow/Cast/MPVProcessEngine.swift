@@ -77,6 +77,7 @@ final class MPVProcessEngine: PlaybackEngine {
     private var pendingLoad: (url: String, start: String, fields: String?)?
     private var idleTimer: DispatchSourceTimer?
     private var mpvIsIdle = false
+    private var eofLatch = false
     private var stopWatchdogGen = 0
     private var closeWindowGen = 0
     private var loadWatchdogGen = 0
@@ -218,6 +219,10 @@ final class MPVProcessEngine: PlaybackEngine {
         var args = [
             "--input-ipc-server=\(sockPath)",
             "--idle=yes",
+            // 一集播完到下一集 loadfile 之间不要销毁/重建窗口（否则会“窗口关一下又开”闪一下）：
+            // keep-open 留最后一帧保持窗口与尺寸；不要 --force-window，否则无视频瞬间会按 16:9
+            // 默认比例把窗口调大再缩回（实测 480×854 → 1361×766 → 480×854）。
+            "--keep-open=yes",
             "--no-terminal",
             "--image-display-duration=inf",
             "--audio-display=no",    // audio-only items: no mpv cover-art window — AudioWindow is the UI
@@ -512,6 +517,7 @@ final class MPVProcessEngine: PlaybackEngine {
             sendNow(["set_property", "http-header-fields", f])
         }
         sendNow(["set_property", "pause", false])
+        eofLatch = false
         sendNow(["loadfile", url, "replace", -1, ["start": s]])
         Log.shared.info("\(label) loadfile sent fd=\(fd) \(url) start=\(s) headers=\(fields == nil ? "no" : "yes")")
         guard backend == .mpv else { return }
@@ -617,7 +623,7 @@ final class MPVProcessEngine: PlaybackEngine {
     private func observeProperties() {
         let props: [(Int, String)] = [
             (1, "volume"), (2, "time-pos"), (3, "pause"), (4, "mute"),
-            (5, "duration"), (6, "track-list"), (7, "speed"),
+            (5, "duration"), (6, "track-list"), (7, "speed"), (8, "eof-reached"),
         ]
         for (id, name) in props { sendNow(["observe_property", id, name]) }
     }
@@ -701,6 +707,22 @@ final class MPVProcessEngine: PlaybackEngine {
                 if let arr = data as? [[String: Any]] { onEvent?(.trackCount(arr.count)) }
             case 7:
                 if let v = data as? Double { onEvent?(.speedChanged(v)) }
+            case 8:
+                // keep-open=yes 下 mpv 不再发 end-file(eof)，改由 eof-reached 属性通知一次 EOF
+                if let v = data as? Bool {
+                    if v {
+                        if !eofLatch {
+                            eofLatch = true
+                            // keep-open=yes 不会进入 idle；这里标记成 idle 让 4s 空闲回收生效
+                            // （下一集 load 会立刻取消它；自动续集正常时不关窗）
+                            mpvIsIdle = true
+                            scheduleIdleShutdownOnQueue()
+                            onEvent?(.eof)
+                        }
+                    } else {
+                        eofLatch = false
+                    }
+                }
             default:
                 break
             }
@@ -714,6 +736,7 @@ final class MPVProcessEngine: PlaybackEngine {
             }
         case "start-file":
             mpvIsIdle = false
+            eofLatch = false
             loadWatchdogGen += 1
             cancelIdleShutdownOnQueue()
             onEvent?(.fileLoaded)
