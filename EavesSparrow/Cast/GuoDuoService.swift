@@ -94,6 +94,11 @@ actor GuoDuoService {
     /// 自然播完正在切下一集（autoplay）：期间 /api/status 必须保持 ended=false、loading=true，
     /// 否则手机轮询撞上 noMediaPresent 的几百毫秒空窗就认为本集结束并断开投屏
     private var autoNextInFlight = false
+    /// 手机（果多）最近一次请求时间：轮询 /api/status 约 1.5s 一次。
+    /// 锁屏/切后台不算断开（当前集继续播完），但暂停中被丢下或整集播完时手机已不在
+    /// → 不再自动续集，并关掉电脑端播放窗口。
+    private var lastClientActivity = Date()
+    private var presenceTask: Task<Void, Never>?
     private var quality = "1080p"
     private var gears: [[String: Any]] = []
     private var speed: Double = 1.0
@@ -124,6 +129,14 @@ actor GuoDuoService {
             guard let self else { return }
             Task { await self.handleMediaEOF() }
         }
+        presenceTask?.cancel()
+        presenceTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                guard let self else { return }
+                await self.checkPhonePresence()
+            }
+        }
         progressTask?.cancel()
         progressTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -142,6 +155,8 @@ actor GuoDuoService {
     }
 
     func stop() async {
+        presenceTask?.cancel()
+        presenceTask = nil
         progressTask?.cancel()
         progressTask = nil
         advertiser.stop()
@@ -157,8 +172,9 @@ actor GuoDuoService {
         let cur = await dlna.playbackURI()
         guard !seriesID.isEmpty, !mediaURL.isEmpty, cur == mediaURL else { return }
         episodeEnded = true
-        guard autoplay else {
-            Log.shared.info("GuoDuo episode ended (autoplay off)")
+        let phoneHere = phonePresent()
+        guard autoplay && phoneHere else {
+            Log.shared.info("GuoDuo episode ended (autoplay off / phone gone=\(!phoneHere)) → idle timeout closes mpv window")
             return
         }
         autoNextInFlight = true
@@ -169,6 +185,21 @@ actor GuoDuoService {
         } else {
             Log.shared.info("GuoDuo autoplay next → index=\(currentIdx) episode=\((currentIdx >= 0 && currentIdx < episodes.count) ? episodes[currentIdx].number : 0)")
         }
+    }
+
+    private func phonePresent() -> Bool {
+        Date().timeIntervalSince(lastClientActivity) < 15
+    }
+
+    /// 手机端还在播时失联（锁屏/切后台）不打断当前集；但如果已暂停且 15 秒没有手机请求，
+    /// 视为投屏已断开 → Stop 并关闭电脑端播放窗口。
+    private func checkPhonePresence() async {
+        guard started, !phonePresent(), currentIdx >= 0, !episodeEnded else { return }
+        let st = await dlna.nvaStatus()
+        guard st.transport == .pausedPlayback else { return }
+        Log.shared.info("GuoDuo phone gone \(Int(Date().timeIntervalSince(lastClientActivity)))s while paused → stop & close window")
+        episodeEnded = true
+        _ = await dlna.handle(service: "AVTransport", action: "Stop", params: [:])
     }
 
     /// mpv 报加载失败（file_error: loading failed）时的兜底重试：
@@ -198,6 +229,7 @@ actor GuoDuoService {
     // MARK: - routing
 
     func handle(_ req: HTTPRequest) async -> HTTPResponse {
+        lastClientActivity = Date()
         if req.path == "/api/pair/info" {
             return pairInfo(req)
         }

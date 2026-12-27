@@ -78,6 +78,7 @@ final class MPVProcessEngine: PlaybackEngine {
     private var idleTimer: DispatchSourceTimer?
     private var mpvIsIdle = false
     private var stopWatchdogGen = 0
+    private var closeWindowGen = 0
     private var loadWatchdogGen = 0
     private var intentionalExit = false
 
@@ -87,7 +88,7 @@ final class MPVProcessEngine: PlaybackEngine {
         if let s = ProcessInfo.processInfo.environment["MACASTSWIFT_MPV_IDLE_EXIT"], let v = Double(s), v > 0 {
             return v
         }
-        return 90
+        return 4
     }
 
     init(backend: MPVEngineBackend = .mpv, ontop: Bool = true, hwdecEnabled: Bool = true, mpvPath: String? = nil) {
@@ -484,6 +485,8 @@ final class MPVProcessEngine: PlaybackEngine {
         queue.async { [weak self] in
             guard let self = self else { return }
             CastDisplayWake.beginPlayback(self.label)
+            self.stopWatchdogGen += 1
+            self.closeWindowGen += 1
             self.cancelIdleShutdownOnQueue()
             if self.fd >= 0 {
                 self.sendLoadNow(url: parsed.url, start: s, fields: parsed.httpHeaderFields)
@@ -532,14 +535,43 @@ final class MPVProcessEngine: PlaybackEngine {
             guard let self = self else { return }
             self.sendNow(["stop"])
             guard self.backend == .mpv else { return }
-            self.stopWatchdogGen += 1
-            let gen = self.stopWatchdogGen
-            let pid = self.proc?.processIdentifier
-            self.queue.asyncAfter(deadline: .now() + 2.5) { [weak self] in
-                guard let self = self, self.stopWatchdogGen == gen, !self.mpvIsIdle,
-                      let pid = pid, let p = self.proc, p.processIdentifier == pid, p.isRunning else { return }
-                Log.shared.info("\(self.label) stop not processed in 2.5s (mpv hung) → SIGKILL pid=\(pid)")
+            // 手机端 Stop/断开：mpv --idle=yes 会把空窗口保留 90 秒；这里 0.2 秒后直接关掉窗口
+            // （正常 quit；卡死则 SIGTERM → 0.8s SIGKILL），下一集/下次投屏按需重新 spawn。
+            self.closeWindowGen += 1
+            let gen = self.closeWindowGen
+            self.queue.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                guard let self = self, self.closeWindowGen == gen else { return }
+                self.closeMpvWindowOnQueue("stop")
+            }
+        }
+    }
+
+    /// 关闭外部 mpv 窗口但不把 running 置 false（区别于 shutdownOnQueue：下次 load 仍能
+    /// 自动 spawn 新 mpv）。quit 无效时 0.8s 后 SIGKILL，避免卡在 swapBuffer 的冻结窗口残留。
+    private func closeMpvWindowOnQueue(_ why: String) {
+        guard backend == .mpv, let p = proc, p.isRunning else { return }
+        let pid = p.processIdentifier
+        Log.shared.info("\(label) closing mpv window (\(why)) pid=\(pid)")
+        intentionalExit = true
+        pendingLoad = nil
+        idleTimer?.cancel()
+        idleTimer = nil
+        mpvIsIdle = false
+        stopWatchdogGen += 1
+        loadWatchdogGen += 1
+        closeWindowGen += 1
+        sendNow(["quit"])
+        readSource?.cancel()
+        readSource = nil
+        buffer.removeAll()
+        CastDisplayWake.endPlayback()
+        let tag = label
+        p.terminate()
+        proc = nil
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) {
+            if kill(pid, 0) == 0 {
                 kill(pid, SIGKILL)
+                Log.shared.info("\(tag) mpv pid=\(pid) ignored SIGTERM on \(why) → SIGKILL")
             }
         }
     }

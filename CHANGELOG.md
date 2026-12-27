@@ -1,5 +1,7 @@
 # CHANGELOG — 檐雀（EavesSparrow）
 
+- **0.3.33 / build 69**：手机端断开/停止后关闭电脑端播放窗口 —— ①果多 `Stop` 约 0.4 秒内关掉 mpv 窗口（之前 `--idle=yes` 空窗留 90 秒，现空窗 4 秒回收）；②手机暂停后 15 秒无请求 → 自动 Stop 关窗；③手机锁屏/切后台不打断当前集，但播完本集不再自动续集并 4 秒后关窗；手机仍在轮询时自动续集照旧
+
 - **0.3.32 / build 68**：修复果多投屏画面静止/断开后卡死 —— ①显示器休眠时启动 mpv 会卡死在 `MacCommon.swapBuffer()`（日志证据：11:30:55 投屏时显示器在睡，11:30:58 才被 HID 唤醒，mpv 从此 time-pos 不动）；现在开始播放前若显示器在睡先 `IOPMAssertionDeclareUserActivity` 唤醒并最多等 4 秒，播放期间持有 `PreventUserIdleDisplaySleep`；②停止/断开时 mpv 2.5 秒不响应 `stop` 直接 SIGKILL（不再残留冻结 mpv 窗口）；③加载 4 秒无响应判定 mpv 卡死 → 报错 + SIGKILL + 果多自动重试本集（实测 SIGSTOP 模拟挂起后自动换新 mpv 播第 4 集）
 
 - **0.3.31 / build 67**：①修复檐雀外置 mpv 投屏窗口不按「自动（屏幕 90%）」大小：`--autofit` 在 macOS 按 backing 像素计算，之前漏乘 backingScaleFactor（2x 屏自动 90% 只有 45%，实测 1512×949 屏竖屏视频 240×427 应为 480×854）；现小/标准/大/自动全部 ×backingScaleFactor 并 clamp 到可见区 90%；②修复手机果多播完一集就断开：自动切下一集期间 `/api/status` 保持 `ended=false/loading=true/playing=true`（不再有 `noMediaPresent` 空窗让手机误判结束），mpv 加载失败自动重试本集最多 2 次（保留进度）
