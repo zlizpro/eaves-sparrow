@@ -143,6 +143,7 @@
 		FA1000000000000000000004 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FA1000000000000000000003 /* InfoPlist.strings */; };
 		FA1000000000000000000006 /* LanguageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1000000000000000000005 /* LanguageManager.swift */; };
 		FA2000000000000000000003 /* LyricsKit in Frameworks */ = {isa = PBXBuildFile; productRef = FA2000000000000000000002 /* LyricsKit */; };
+		FAC0FFEE0000000000000003 /* MacPluginKit in Frameworks */ = {isa = PBXBuildFile; productRef = FAC0FFEE0000000000000002 /* MacPluginKit */; };
 		B17266E32C65F7FB0031BA0D /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17266E22C65F7FB0031BA0D /* WhatsNewView.swift */; };
 		B172AAC02C95DA0B001623F1 /* InlineHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = B172AABF2C95DA0B001623F1 /* InlineHUD.swift */; };
 		B18654392C6F4990000B926A /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = B18654382C6F4990000B926A /* KeyboardShortcuts */; };
@@ -474,6 +475,7 @@
 				B19016222CC15B3D00E3F12E /* Defaults in Frameworks */,
 				111BE95D2ECD71E10079DD4E /* AsyncXPCConnection in Frameworks */,
 				FA2000000000000000000003 /* LyricsKit in Frameworks */,
+				FAC0FFEE0000000000000003 /* MacPluginKit in Frameworks */,
 				B1628B922CC260C0003D8DF3 /* SwiftUIIntrospect in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1002,6 +1004,7 @@
 				111BEA5E2ED07A340079DD4E /* MacroVisionKit */,
 				111BEA6E2ED166E20079DD4E /* MacroVisionKit */,
 				FA2000000000000000000002 /* LyricsKit */,
+				FAC0FFEE0000000000000002 /* MacPluginKit */,
 			);
 			productName = dynamicNotch;
 			productReference = 14CEF4122C5CAED300855D72 /* EavesSparrow.app */;
@@ -1048,6 +1051,7 @@
 				111BE95B2ECD71E10079DD4E /* XCRemoteSwiftPackageReference "AsyncXPCConnection" */,
 				111BEA6D2ED166E20079DD4E /* XCRemoteSwiftPackageReference "MacroVisionKit" */,
 				FA2000000000000000000001 /* XCLocalSwiftPackageReference "Vendor/LyricsKit" */,
+				FAC0FFEE0000000000000001 /* XCLocalSwiftPackageReference "Vendor/MacPluginKit" */,
 			);
 			productRefGroup = 14CEF4132C5CAED300855D72 /* Products */;
 			projectDirPath = "";
@@ -1656,6 +1660,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/LyricsKit;
 		};
+		FAC0FFEE0000000000000001 /* XCLocalSwiftPackageReference "Vendor/MacPluginKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/MacPluginKit;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1746,6 +1754,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FA2000000000000000000001 /* XCLocalSwiftPackageReference "Vendor/LyricsKit" */;
 			productName = LyricsKit;
+		};
+		FAC0FFEE0000000000000002 /* MacPluginKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FAC0FFEE0000000000000001 /* XCLocalSwiftPackageReference "Vendor/MacPluginKit" */;
+			productName = MacPluginKit;
 		};
 		111BE95C2ECD71E10079DD4E /* AsyncXPCConnection */ = {
 			isa = XCSwiftPackageProductDependency;

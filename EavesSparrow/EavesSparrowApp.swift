@@ -29,6 +29,7 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        configureMacPluginKit()
         // CLI 无头模式（融合幕投的 --cli）
         let cliArgs = CommandLine.arguments
         if cliArgs.contains("--cli") || cliArgs.contains("--headless") {
@@ -482,6 +483,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        // 启动后静默检查并升级已安装插件（lvguo-core / live 等；不动主程序）
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            let updated = await PluginInstaller.shared.autoUpdateOutdatedPlugins()
+            if !updated.isEmpty {
+                Log.shared.info("plugin auto-update finished: \(updated.map(\.rawValue).joined(separator: ","))")
+            }
+        }
         if let tabRaw = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_TAB"], !tabRaw.isEmpty {
             // dev/test hook: EAVESSPARROW_OPEN_TAB=shelf|clipboard|home|todo|notes|cast → 启动后自动打开刘海对应 tab
             Task { @MainActor in
