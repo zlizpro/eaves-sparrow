@@ -176,23 +176,23 @@ final class MPVProcessEngine: PlaybackEngine {
             "--title=\(AppIdentity.name)",
         ]
         // Same boxes as the embedded window (640×360 / 960×540 / 1280×720, auto → 90%).
-        // mpv --autofit dims are in POINTS on macOS (mpv 0.42, verified: a 1080×1920 portrait
-        // clip with --autofit=1361x855 gets a 481×855 pt window). Do NOT multiply by
-        // backingScaleFactor — that made every external-mpv window 2× too big and portrait
-        // short-drama episodes (9:16) came out 1710 pt tall on a 982 pt screen, i.e. off screen.
+        // mpv --autofit on macOS is evaluated in BACKING PIXELS, not points (实测 mpv 0.42 / 27.3：
+        // 2x Retina 屏上 --autofit=1361x854 只给出 240×427 pt 的窗口 = 目标的一半；必须 ×backingScaleFactor)。
         // Clamp every box to 90% of the screen's visible frame so a window can never overflow.
-        let vf = NSScreen.main?.visibleFrame ?? NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let capW = Int((vf.width * 0.9).rounded())
-        let capH = Int((vf.height * 0.9).rounded())
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        let hdpi = screen?.backingScaleFactor ?? 2
+        let vf = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let capW = Int((vf.width * 0.9 * hdpi).rounded())
+        let capH = Int((vf.height * 0.9 * hdpi).rounded())
         switch st.playerWindowSize {
-        case "small": args.append("--autofit=\(min(640, capW))x\(min(360, capH))")
-        case "large": args.append("--autofit=\(min(1280, capW))x\(min(720, capH))")
+        case "small": args.append("--autofit=\(min(Int((640 * hdpi).rounded()), capW))x\(min(Int((360 * hdpi).rounded()), capH))")
+        case "large": args.append("--autofit=\(min(Int((1280 * hdpi).rounded()), capW))x\(min(Int((720 * hdpi).rounded()), capH))")
         case "auto":
             // 自动 = fit the video into 90% of the screen's visible frame, keeping aspect ratio:
             // scales small videos UP and big videos DOWN (mpv --autofit always fills the box).
             args.append("--autofit=\(capW)x\(capH)")
         case "fullscreen": args.append("--fullscreen")
-        default: args.append("--autofit=\(min(960, capW))x\(min(540, capH))")
+        default: args.append("--autofit=\(min(Int((960 * hdpi).rounded()), capW))x\(min(Int((540 * hdpi).rounded()), capH))")
         }
         if hwdecEnabled { args.append("--hwdec=auto") }
         if st.forceDedicatedGPU { args.append("--macos-force-dedicated-gpu=yes") }

@@ -89,6 +89,11 @@ actor GuoDuoService {
     private var version = 0
     private var mediaURL = ""
     private var lastError = ""
+    /// mpv 加载失败（CDN 偶发 403/超时等）时按 vid 重试次数；换集/手动播放会重置
+    private var retryAttempts: [String: Int] = [:]
+    /// 自然播完正在切下一集（autoplay）：期间 /api/status 必须保持 ended=false、loading=true，
+    /// 否则手机轮询撞上 noMediaPresent 的几百毫秒空窗就认为本集结束并断开投屏
+    private var autoNextInFlight = false
     private var quality = "1080p"
     private var gears: [[String: Any]] = []
     private var speed: Double = 1.0
@@ -156,11 +161,37 @@ actor GuoDuoService {
             Log.shared.info("GuoDuo episode ended (autoplay off)")
             return
         }
+        autoNextInFlight = true
         let err = await playNext()
+        autoNextInFlight = false
         if let err {
             Log.shared.info("GuoDuo episode ended: \(err)")
         } else {
             Log.shared.info("GuoDuo autoplay next → index=\(currentIdx) episode=\((currentIdx >= 0 && currentIdx < episodes.count) ? episodes[currentIdx].number : 0)")
+        }
+    }
+
+    /// mpv 报加载失败（file_error: loading failed）时的兜底重试：
+    /// lvguo-core 的 mediaUrl 偶尔首次取流失败/换集时 CDN 连接抖动，重调 core.play 换新地址再播；
+    /// 否则 DLNACore 会把 transport 打成 STOPPED，手机看到本集结束/断开（播放一集就“断”）。
+    func handlePlaybackError(_ message: String) async {
+        guard started, !mediaURL.isEmpty, currentIdx >= 0, currentIdx < episodes.count else { return }
+        let cur = await dlna.playbackURI()
+        guard cur == mediaURL else { return }
+        let vid = currentVid
+        let attempt = retryAttempts[vid, default: 0]
+        guard attempt < 2 else {
+            Log.shared.info("GuoDuo playback error (retries exhausted) vid=\(vid): \(message)")
+            return
+        }
+        retryAttempts[vid] = attempt + 1
+        let pos = await dlna.nvaStatus().position
+        let epNo = episodes[currentIdx].number
+        Log.shared.info("GuoDuo playback error → retry \(attempt + 1)/2 episode=\(epNo) (\(message))")
+        try? await Task.sleep(nanoseconds: UInt64(400_000_000 * (attempt + 1)))
+        guard started, currentVid == vid, currentIdx < episodes.count else { return }
+        if await startEpisode(currentIdx, start: pos > 1 ? pos : 0) {
+            Log.shared.info("GuoDuo retry → episode \(epNo) reloaded at \(String(format: "%.1f", pos))s")
         }
     }
 
@@ -241,11 +272,12 @@ actor GuoDuoService {
         let ours = !mediaURL.isEmpty && cur == mediaURL && !seriesID.isEmpty
         let transport = st.transport
         let paused = ours && transport == .pausedPlayback
-        let ended = ours && (transport == .stopped || (episodeEnded && transport == .noMediaPresent))
-        let playing = ours && (transport == .playing || transport == .pausedPlayback || transport == .transitioning)
+        let autoContinuing = autoNextInFlight && episodeEnded && transport == .noMediaPresent
+        let ended = ours && (transport == .stopped || (episodeEnded && transport == .noMediaPresent && !autoContinuing))
+        let playing = ours && (transport == .playing || transport == .pausedPlayback || transport == .transitioning || autoContinuing)
         let durMs = ours ? Int((st.duration * 1000).rounded()) : 0
         let posMs = ours ? Int((st.position * 1000).rounded()) : 0
-        let loading = ours && !ended && durMs <= 0 && lastError.isEmpty
+        let loading = ours && !ended && ((durMs <= 0 && !autoContinuing) || autoContinuing)
         let epNumber = (currentIdx >= 0 && currentIdx < episodes.count) ? episodes[currentIdx].number : 0
         let obj: [String: Any] = [
             "id": ours ? seriesID : "",
@@ -439,6 +471,7 @@ actor GuoDuoService {
         guard index < episodes.count else {
             return json(["error": "集数超出范围"], status: 400)
         }
+        retryAttempts.removeAll()
         if await startEpisode(index, start: 0) {
             return json(["ok": true])
         }
