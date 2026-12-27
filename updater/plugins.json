@@ -14,11 +14,11 @@
     "size": 9206131
   },
   "lvguo-core": {
-    "version": "1.5.1",
+    "version": "1.5.2",
     "minAppVersion": "0.3.13",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-lvguo-core-1.5.1/lvguo-core-plugin-1.5.1.zip",
-    "sha256": "2621e62e91ba45d05dade8008b213ff102cee1364cc4b64f8ba244a79a752bbb",
-    "size": 4485078
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-lvguo-core-1.5.2/lvguo-core-plugin-1.5.2.zip",
+    "sha256": "a40169f3777c8d9027327cbe99d83d5140d3aa38a611974b7ff0280bb07aaa6e",
+    "size": 4485586
   },
   "live": {
     "version": "1.1.2",

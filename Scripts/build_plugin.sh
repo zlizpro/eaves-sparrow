@@ -73,7 +73,7 @@ build_lvguo() {
   local ver="${LVGUO_CORE_VERSION:-1.5.1}"
   local tag="core-v${ver}"
   local -a files=("lvguo-core-macos-aarch64.dylib" "lvguo-core-macos-x86_64.dylib")
-  local -a shas=("9947b5e8a1f2e0168c6de739ea16c0bce0d22e017f423ce0173b5c31462664a7" "1b513c06a4872cfd9aa37341992161417c72d208fd30c14d77d59aa78120326f")
+  local -a shas=("fc15a30df7685c95c291485376b812538beb20c2a451232bb6fe4e3c81a19d9d" "27ef2011284677dccde0ab9c45185b615dca25ed19a2943daad2bc3499e63850")
   for i in 0 1; do
     local f="${files[$i]}" want="${shas[$i]}"
     local cached="$HOME/.cache/eaves-plugins/$ver/$f"
