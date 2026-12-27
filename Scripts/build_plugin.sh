@@ -67,10 +67,10 @@ build_cast() {
 }
 
 build_lvguo() {
-  # lvguo-core (GPL-3.0) macOS dylibs from the upstream release core-v1.5.1 (§ pinned sha256)
+  # lvguo-core (GPL-3.0) macOS dylibs from the upstream release core-v1.5.2 (§ pinned sha256)
   local d="$TMP/lvguo-core"
   mkdir -p "$d"
-  local ver="${LVGUO_CORE_VERSION:-1.5.1}"
+  local ver="${LVGUO_CORE_VERSION:-1.5.2}"
   local tag="core-v${ver}"
   local -a files=("lvguo-core-macos-aarch64.dylib" "lvguo-core-macos-x86_64.dylib")
   local -a shas=("fc15a30df7685c95c291485376b812538beb20c2a451232bb6fe4e3c81a19d9d" "27ef2011284677dccde0ab9c45185b615dca25ed19a2943daad2bc3499e63850")

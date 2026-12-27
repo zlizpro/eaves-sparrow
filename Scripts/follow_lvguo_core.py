@@ -239,7 +239,12 @@ def main():
 
     # 2) build_plugin.sh 的版本/sha 手工同步点
     s = open(BUILD_PLUGIN, encoding="utf-8").read()
-    s2 = re.sub(r'(local ver="\$\{LVGUO_CORE_VERSION:-)[0-9.]+(")', r"\g<1>%s\g<2>" % new_ver, s)
+    s2 = re.sub(r'(local ver="\$\{LVGUO_CORE_VERSION:-)[0-9.]+(\}")', r"\g<1>%s\g<2>" % new_ver, s)
+    s2 = re.sub(
+        r'# lvguo-core \(GPL-3\.0\) macOS dylibs from the upstream release core-v[0-9.]+',
+        '# lvguo-core (GPL-3.0) macOS dylibs from the upstream release core-v%s' % new_ver,
+        s2,
+    )
     if s2 == s:
         log("WARN: build_plugin.sh LVGUO_CORE_VERSION not updated (pattern not found)")
     s3 = re.sub(
