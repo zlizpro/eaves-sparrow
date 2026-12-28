@@ -2,77 +2,179 @@
 //  FeatureKitHost.swift
 //  EavesSparrow
 //
-//  M0 spike probe for feature plugin dylibs (feature-notes).
-//  Gated by env EAVESSPARROW_FEATURE_SPIKE=<dylib path>: dlopen → dlsym → abi_version check → JSON hello.
-//  Production FeatureKitHost (M1) replaces this thin probe.
+//  M3: 特性插件（feature-notes / feature-todo / feature-clipboard）宿主侧运行时。
+//  - FeatureKitHost（MacPluginKit）的缓存/失效重建（dlopen 一次）
+//  - hostJSON 装配：dataDir / configPath / locale
+//  - config.json 写入（从 Defaults 取配置；插件每次调用现读）
+//  - 同步 JSON 调用 call(kind, request)
 //
 
 import Foundation
-import ObjectiveC
+import Defaults
 
-enum FeatureKitSpike {
-    static func runIfRequested() {
-        guard let path = ProcessInfo.processInfo.environment["EAVESSPARROW_FEATURE_SPIKE"], !path.isEmpty else { return }
-        run(path: path)
+final class FeatureRuntime {
+    static let shared = FeatureRuntime()
+    private var hosts: [PluginKind: FeatureKitHost] = [:]
+    private let lock = NSLock()
+    private let fm = FileManager.default
+
+    private init() {}
+
+    var appSupport: URL {
+        fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/EavesSparrow", isDirectory: true)
     }
 
-    private static func run(path: String) {
-        NSLog("[featurekit] spike start dylib=\(path)")
-        guard let handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
-            let err = dlerror().map { String(cString: $0) } ?? "unknown"
-            NSLog("[featurekit] dlopen FAILED: \(err)")
-            return
+    /// 各特性插件的数据目录（与抽取前数据位置完全一致 → 零迁移）
+    func dataDir(for kind: PluginKind) -> URL {
+        switch kind {
+        case .featureNotes: return appSupport.appendingPathComponent("Notes", isDirectory: true)
+        case .featureTodo: return appSupport.appendingPathComponent("Todo", isDirectory: true)
+        case .featureClipboard: return appSupport.appendingPathComponent("Clipboard", isDirectory: true)
+        default: return appSupport.appendingPathComponent(kind.rawValue, isDirectory: true)
         }
-        NSLog("[featurekit] dlopen ok")
-
-        // Style A: @_cdecl C symbols (dlsym by plain C name)
-        if let verSym = dlsym(handle, "es_notes_abi_version"),
-           let helloSym = dlsym(handle, "es_notes_hello"),
-           let freeSym = dlsym(handle, "es_notes_free") {
-            typealias VerFn = @convention(c) () -> Int32
-            typealias HelloFn = @convention(c) () -> UnsafeMutablePointer<CChar>?
-            typealias FreeFn = @convention(c) (UnsafeMutablePointer<CChar>?) -> Void
-
-            let ver = unsafeBitCast(verSym, to: VerFn.self)()
-            if ver == 1 {
-                NSLog("[featurekit] c abi_version=\(ver) OK")
-            } else {
-                NSLog("[featurekit] c abi_version=\(ver) MISMATCH")
-            }
-            if let ptr = unsafeBitCast(helloSym, to: HelloFn.self)() {
-                let json = String(cString: ptr)
-                NSLog("[featurekit] hello c=\(json)")
-                unsafeBitCast(freeSym, to: FreeFn.self)(ptr)
-            }
-        } else {
-            let err = dlerror().map { String(cString: $0) } ?? "unknown"
-            NSLog("[featurekit] c shim dlsym FAILED: \(err)")
-        }
-
-        // Style B: ObjC class (objc_getClass + class_getClassMethod)
-        if let raw = objc_getClass("ESNotesShim") {
-            let cls = raw as! AnyClass
-            let selVer = NSSelectorFromString("abiVersion")
-            if let m = class_getClassMethod(cls, selVer) {
-                typealias Fn = @convention(c) (AnyObject, Selector) -> Int32
-                let v = unsafeBitCast(method_getImplementation(m), to: Fn.self)(cls, selVer)
-                NSLog("[featurekit] objc abiVersion=\(v)")
-            } else {
-                NSLog("[featurekit] objc class method abiVersion NOT found")
-            }
-            let selHello = NSSelectorFromString("hello")
-            if let m = class_getClassMethod(cls, selHello) {
-                typealias Fn = @convention(c) (AnyObject, Selector) -> Unmanaged<NSString>
-                let s = unsafeBitCast(method_getImplementation(m), to: Fn.self)(cls, selHello).takeUnretainedValue() as String
-                NSLog("[featurekit] hello objc=\(s)")
-            } else {
-                NSLog("[featurekit] objc class method hello NOT found")
-            }
-        } else {
-            NSLog("[featurekit] objc class ESNotesShim NOT found")
-        }
-
-        // Spike keeps the handle open until process exit (production host owns unload lifecycle).
-        dlclose(handle)
     }
+
+    func configPath(for kind: PluginKind) -> URL {
+        PluginStore.shared.dir(for: kind).appendingPathComponent("config.json")
+    }
+
+    private func hostJSON(for kind: PluginKind) -> String {
+        let obj: [String: Any] = [
+            "dataDir": dataDir(for: kind).path,
+            "configPath": configPath(for: kind).path,
+            "locale": L.current,
+        ]
+        if let d = try? JSONSerialization.data(withJSONObject: obj), let s = String(data: d, encoding: .utf8) { return s }
+        return "{}"
+    }
+
+    // MARK: - host lifecycle
+
+    func invalidate(_ kind: PluginKind) {
+        lock.lock(); defer { lock.unlock() }
+        if let h = hosts.removeValue(forKey: kind) { h.unload() }
+    }
+
+    func invalidateAll() {
+        for k in PluginKind.featureKinds { invalidate(k) }
+    }
+
+    private func host(for kind: PluginKind) -> FeatureKitHost? {
+        lock.lock(); defer { lock.unlock() }
+        if let h = hosts[kind] { return h }
+        guard PluginStore.shared.isInstalled(kind) else { return nil }
+        syncConfig(kind)
+        do {
+            let h = try FeatureKitHost.load(kind: kind, hostJSON: hostJSON(for: kind))
+            hosts[kind] = h
+            return h
+        } catch {
+            Log.shared.error("feature host load \(kind.rawValue) failed: \(error)")
+            return nil
+        }
+    }
+
+    func isAvailable(_ kind: PluginKind) -> Bool { host(for: kind) != nil }
+
+    @discardableResult
+    func call(_ kind: PluginKind, _ request: [String: Any]) -> [String: Any]? {
+        guard let h = host(for: kind) else { return nil }
+        guard let d = try? JSONSerialization.data(withJSONObject: request),
+              let s = String(data: d, encoding: .utf8) else { return nil }
+        do {
+            let out = try h.call(s)
+            guard let od = out.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: od) as? [String: Any] else { return nil }
+            return obj
+        } catch {
+            Log.shared.error("feature call \(kind.rawValue) \(request["op"] ?? "") failed: \(error)")
+            return nil
+        }
+    }
+
+    // MARK: - config.json（宿主写，插件每次调用现读）
+
+    func syncConfig(_ kind: PluginKind) {
+        switch kind {
+        case .featureNotes: writeNotesConfig()
+        case .featureClipboard: writeClipboardConfig()
+        default: break
+        }
+    }
+
+    private func writeConfigFile(_ kind: PluginKind, _ obj: [String: Any]) {
+        let url = configPath(for: kind)
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]) {
+            try? d.write(to: url, options: .atomic)
+        }
+    }
+
+    func writeNotesConfig() {
+        var obj: [String: Any] = [
+            "syncToNotes": Defaults[.notesSyncToNotesApp],
+            "folderName": Defaults[.notesFolderName],
+        ]
+        if Defaults[.notesAIEnabled] {
+            let provider = Defaults[.notesAIProvider]
+            let base = Defaults[.notesAIBaseURL].trimmingCharacters(in: .whitespacesAndNewlines)
+            let model = Defaults[.notesAIModel].trimmingCharacters(in: .whitespacesAndNewlines)
+            var ai: [String: Any] = ["provider": provider]
+            if !base.isEmpty { ai["baseURL"] = base } else if let def = Self.defaultAIBase[provider] { ai["baseURL"] = def }
+            if !model.isEmpty { ai["model"] = model } else if let def = Self.defaultAIModel[provider] { ai["model"] = def }
+            obj["ai"] = ai
+        }
+        writeConfigFile(.featureNotes, obj)
+    }
+
+    func writeClipboardConfig() {
+        let obj: [String: Any] = [
+            "captureEnabled": Defaults[.clipboardCaptureEnabled],
+            "captureImages": Defaults[.clipboardCaptureImages],
+            "captureFiles": Defaults[.clipboardCaptureFiles],
+            "maxItems": Defaults[.clipboardMaxItems],
+            "sortBy": Defaults[.clipboardSortBy],
+            "ignoredApps": Defaults[.clipboardIgnoredApps],
+            "onlyListedApps": Defaults[.clipboardOnlyListedApps],
+            "ignoreRegexps": Defaults[.clipboardIgnoreRegexps],
+            "ignoreUniversal": Defaults[.clipboardIgnoreUniversal],
+        ]
+        writeConfigFile(.featureClipboard, obj)
+    }
+
+    // MARK: - AI provider 默认值（仅填空值）
+
+    static let aiProviders: [(id: String, name: String)] = [
+        ("ollama", "Ollama（本地）"),
+        ("deepseek", "DeepSeek"),
+        ("dashscope", "通义 DashScope"),
+        ("moonshot", "Moonshot"),
+        ("zhipu", "智谱 BigModel"),
+        ("hunyuan", "腾讯混元"),
+        ("ark", "火山方舟"),
+        ("anthropic", "Anthropic"),
+        ("custom", "自定义 OpenAI 兼容"),
+    ]
+
+    static let defaultAIBase: [String: String] = [
+        "ollama": "http://127.0.0.1:11434",
+        "deepseek": "https://api.deepseek.com/v1",
+        "dashscope": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "moonshot": "https://api.moonshot.cn/v1",
+        "zhipu": "https://open.bigmodel.cn/api/paas/v4",
+        "hunyuan": "https://api.hunyuan.cloud.tencent.com/v1",
+        "ark": "https://ark.cn-beijing.volces.com/api/v3",
+        "anthropic": "https://api.anthropic.com",
+    ]
+
+    static let defaultAIModel: [String: String] = [
+        "ollama": "dolphin-mistral:latest",
+        "deepseek": "deepseek-chat",
+        "dashscope": "qwen-plus",
+        "moonshot": "kimi-k2-0711-preview",
+        "zhipu": "glm-4-flash",
+        "hunyuan": "hunyuan-turbos-latest",
+        "ark": "doubao-seed-1-6-250615",
+        "anthropic": "claude-sonnet-4-5",
+    ]
 }

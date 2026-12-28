@@ -42,6 +42,15 @@ func configureMacPluginKit() {
             case .libmpv:
                 // 预热：首次 dlopen 50+ 个 dylib 可能要十几秒（系统校验），放后台先加载掉
                 DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
+            case .featureNotes, .featureTodo, .featureClipboard:
+                // 特性插件装好：重建 host 实例 + 刷新门面数据（剪贴板另起监控）
+                FeatureRuntime.shared.invalidate(kind)
+                Task { @MainActor in
+                    if kind == .featureClipboard { ClipboardMonitor.shared.start() }
+                    QuickNoteStore.shared.reload()
+                    await TodoManager.shared.reload()
+                    ClipboardMonitor.shared.reload()
+                }
             default:
                 break
             }
@@ -55,6 +64,13 @@ func configureMacPluginKit() {
                 }
             case .libmpv:
                 DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
+            case .featureNotes, .featureTodo, .featureClipboard:
+                FeatureRuntime.shared.invalidate(kind)
+                Task { @MainActor in
+                    QuickNoteStore.shared.reload()
+                    await TodoManager.shared.reload()
+                    ClipboardMonitor.shared.reload()
+                }
             default:
                 break
             }
@@ -83,8 +99,15 @@ func configureMacPluginKit() {
             case .live:
                 LiveService.shared.pluginUninstalled()
                 if AppModel.shared.settings.liveEnabled { AppModel.shared.setLive(false) }
+            case .featureNotes, .featureTodo, .featureClipboard:
+                FeatureRuntime.shared.invalidate(kind)
+                if kind == .featureClipboard { ClipboardMonitor.shared.stop() }
+                Task { @MainActor in
+                    QuickNoteStore.shared.reload()
+                    await TodoManager.shared.reload()
+                    ClipboardMonitor.shared.reload()
+                }
             default:
-                // 特性插件（feature-notes/todo/clipboard）卸载联动在 M3 接入
                 break
             }
         }

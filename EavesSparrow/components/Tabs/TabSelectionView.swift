@@ -25,10 +25,24 @@ let tabs = [
 
 struct TabSelectionView: View {
     @ObservedObject var coordinator = EavesSparrowViewCoordinator.shared
+    @ObservedObject private var installer = PluginInstaller.shared
     @Namespace var animation
+
+    /// 特性插件门控：未安装的插件对应的页签整签隐藏（F-03/F-07）
+    private var visibleTabs: [TabModel] {
+        tabs.filter { tab in
+            switch tab.view {
+            case .clipboard: return installer.installed[.featureClipboard] != nil
+            case .todo: return installer.installed[.featureTodo] != nil
+            case .notes: return installer.installed[.featureNotes] != nil
+            default: return true
+            }
+        }
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(tabs) { tab in
+            ForEach(visibleTabs) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
                         withAnimation(.smooth) {
                             coordinator.currentView = tab.view

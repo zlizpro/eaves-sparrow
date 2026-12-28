@@ -157,6 +157,13 @@ extension Defaults.Keys {
     // [eavesparrow] 记事设置
     static let notesSyncToNotesApp = Key<Bool>("notesSyncToNotesApp", default: true)
     static let notesFolderName = Key<String>("notesFolderName", default: "檐雀")
+
+    // M3 特性插件：AI 智能记事 + 启动自动安装开关
+    static let notesAIEnabled = Key<Bool>("notesAIEnabled", default: true)
+    static let notesAIProvider = Key<String>("notesAIProvider", default: "ollama")
+    static let notesAIBaseURL = Key<String>("notesAIBaseURL", default: "")
+    static let notesAIModel = Key<String>("notesAIModel", default: "")
+    static let featurePluginsAutoInstall = Key<Bool>("featurePluginsAutoInstall", default: true)
     /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
     static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
     static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 30)

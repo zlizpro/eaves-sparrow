@@ -19,6 +19,7 @@ struct SettingsView: View {
     static var pendingTab: String?
     @State private var selectedTab = "General"
     @State private var accentColorUpdateTrigger = UUID()
+    @ObservedObject private var installer = PluginInstaller.shared
 
     let updaterController: SPUStandardUpdaterController?
 
@@ -60,17 +61,26 @@ struct SettingsView: View {
                     }
                 }
                 Section("Tools") {
+                    NavigationLink(value: "Plugins") {
+                        Label(L.t("插件", "Plugins"), systemImage: "puzzlepiece.extension")
+                    }
                     NavigationLink(value: "Shelf") {
                         Label("Shelf", systemImage: "books.vertical")
                     }
-                    NavigationLink(value: "Clipboard") {
-                        Label("Clipboard", systemImage: "doc.on.clipboard")
+                    if installer.installed[.featureClipboard] != nil {
+                        NavigationLink(value: "Clipboard") {
+                            Label("Clipboard", systemImage: "doc.on.clipboard")
+                        }
                     }
-                    NavigationLink(value: "Todo") {
-                        Label("Todo", systemImage: "checklist")
+                    if installer.installed[.featureTodo] != nil {
+                        NavigationLink(value: "Todo") {
+                            Label("Todo", systemImage: "checklist")
+                        }
                     }
-                    NavigationLink(value: "Notes") {
-                        Label("Notes", systemImage: "pencil.line")
+                    if installer.installed[.featureNotes] != nil {
+                        NavigationLink(value: "Notes") {
+                            Label("Notes", systemImage: "pencil.line")
+                        }
                     }
                     NavigationLink(value: "VerificationCodes") {
                         Label {
@@ -133,6 +143,8 @@ struct SettingsView: View {
                     Charge()
                 case "Shelf":
                     Shelf()
+                case "Plugins":
+                    FeaturePluginsSettings()
                 case "Clipboard":
                     ClipboardSettings()
                 case "Todo":
@@ -2460,6 +2472,12 @@ struct NotesSettings: View {
     @ObservedObject private var store = QuickNoteStore.shared
     @Default(.notesSyncToNotesApp) private var syncToNotes
     @Default(.notesFolderName) private var folderName
+    @Default(.notesAIEnabled) private var aiEnabled
+    @Default(.notesAIProvider) private var aiProvider
+    @Default(.notesAIBaseURL) private var aiBaseURL
+    @Default(.notesAIModel) private var aiModel
+    @State private var apiKeyDraft = ""
+    @State private var aiTestResult: String? = nil
 
     private var unsyncedCount: Int { store.notes.filter { !$0.synced }.count }
 
@@ -2488,6 +2506,74 @@ struct NotesSettings: View {
                 Text("Sync")
             } footer: {
                 Text("Every quick note is saved locally and a copy is created in the Notes app folder above (requires Automation access to Notes).")
+                    .foregroundStyle(.secondary)
+            }
+
+            // M3: AI 智能记事（F-02）—— 引擎下拉 / 地址 / 模型 / Key 金库 / 测试
+            Section {
+                Defaults.Toggle(key: .notesAIEnabled) {
+                    Text(L.t("AI 智能记事", "AI smart notes"))
+                }
+                .disabled(false)
+                Picker(L.t("提取引擎", "Extraction engine"), selection: $aiProvider) {
+                    ForEach(FeatureRuntime.aiProviders, id: \.id) { p in
+                        Text(p.name).tag(p.id)
+                    }
+                }
+                .pickerStyle(.menu)
+                HStack {
+                    Text(L.t("地址", "Base URL"))
+                    Spacer()
+                    TextField(FeatureRuntime.defaultAIBase[aiProvider] ?? "https://…", text: $aiBaseURL)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 230)
+                }
+                HStack {
+                    Text(L.t("模型", "Model"))
+                    Spacer()
+                    TextField(FeatureRuntime.defaultAIModel[aiProvider] ?? "", text: $aiModel)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 190)
+                }
+                if aiProvider != "ollama" {
+                    HStack {
+                        Text("API Key")
+                        Spacer()
+                        SecureField("sk-…", text: $apiKeyDraft)
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 190)
+                        Button(L.t("保存 Key", "Save key")) {
+                            let saved = FeatureRuntime.shared.call(.featureNotes, [
+                                "op": "set_api_key", "provider": aiProvider, "key": apiKeyDraft,
+                            ])
+                            aiTestResult = (saved?["ok"] as? Bool) == true
+                                ? L.t("Key 已保存到钥匙串", "Key saved to Keychain")
+                                : L.t("Key 保存失败", "Failed to save key")
+                        }
+                    }
+                }
+                HStack(spacing: 8) {
+                    Button(L.t("测试", "Test")) {
+                        FeatureRuntime.shared.syncConfig(.featureNotes)
+                        let res = FeatureRuntime.shared.call(.featureNotes, ["op": "ai_test"])
+                        if (res?["ok"] as? Bool) == true {
+                            aiTestResult = L.t("连接成功", "Connection OK") + (res?["title"].map { " · \($0)" } ?? "")
+                        } else {
+                            aiTestResult = L.t("失败：", "Failed: ") + ((res?["msg"] as? String) ?? "unknown")
+                        }
+                    }
+                    if let r = aiTestResult {
+                        Text(r).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            } header: {
+                Text(L.t("AI 智能记事", "AI smart notes"))
+            } footer: {
+                Text(L.t("贴入消息或截图 → 提取 待办/时间 三键结果（记到待办）。截图 OCR 在本地完成；选云端引擎时才把文本发给对应 API。默认本地 Ollama。",
+                         "Extract a task from pasted text or a screenshot. OCR runs on-device; the text is sent to the selected cloud API only when you choose one. Default: local Ollama."))
                     .foregroundStyle(.secondary)
             }
 
@@ -2536,4 +2622,91 @@ struct SettingsPlaceholder: View {
 
 #Preview {
     HUD()
+}
+
+// MARK: - [eavesparrow] M3 插件页（F-04/F-05）：统一安装/更新/移除入口 + 启动自动安装开关
+
+struct FeaturePluginsSettings: View {
+    @ObservedObject private var installer = PluginInstaller.shared
+    @Default(.featurePluginsAutoInstall) private var autoInstall
+
+    private func desc(_ kind: PluginKind) -> String {
+        switch kind {
+        case .featureNotes: return L.t("快速记事 + AI 智能提取", "Quick notes + AI extraction")
+        case .featureTodo: return L.t("系统提醒事项 + 日历同步", "System Reminders + calendar sync")
+        case .featureClipboard: return L.t("剪贴板历史（本机）", "Clipboard history (local)")
+        default: return ""
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(PluginKind.featureKinds, id: \.self) { kind in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(kind.title)
+                            Text(desc(kind)).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        pluginActions(kind)
+                    }
+                }
+                Defaults.Toggle(key: .featurePluginsAutoInstall) {
+                    Text(L.t("启动时自动安装缺失的功能插件", "Auto-install missing feature plugins at launch"))
+                }
+            } header: {
+                Text(L.t("功能插件", "Feature plugins"))
+            } footer: {
+                Text(L.t("安装后对应功能出现在刘海页签与设置侧栏；数据仍保存在原位置。移除插件不会删除数据；关闭上方开关后，移除的插件不会在启动时被自动装回。",
+                         "Installed features appear in the notch tabs and settings sidebar. Data stays where it was. Removing a plugin keeps your data; turn off auto-install above if you don't want it reinstalled at launch."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                ForEach([PluginKind.libmpv, .castReceiver, .lvguoCore, .live], id: \.self) { kind in
+                    HStack {
+                        Text(kind.title)
+                        Spacer()
+                        Text(installer.installed[kind].map { "v\($0)" } ?? L.t("未安装", "Not installed"))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text(L.t("引擎插件", "Engine plugins"))
+            } footer: {
+                Text(L.t("引擎随宿主自动管理。", "Engine plugins are managed automatically."))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle(L.t("插件", "Plugins"))
+        .task { await installer.checkForUpdates() }
+    }
+
+    @ViewBuilder private func pluginActions(_ kind: PluginKind) -> some View {
+        switch installer.state(kind) {
+        case .downloading, .installing:
+            ProgressView().controlSize(.small)
+        case .failed(let msg):
+            Text(msg).font(.caption).foregroundStyle(.red).lineLimit(1).frame(maxWidth: 220, alignment: .trailing)
+            Button(L.t("重试", "Retry")) {
+                installer.clearFailure(kind)
+                Task { await installer.install(kind) }
+            }
+        case .idle:
+            if let v = installer.installed[kind] {
+                if let newer = installer.outdated[kind] {
+                    Button(L.t("更新到 ", "Update to ") + newer) { Task { await installer.install(kind) } }
+                } else {
+                    Text("v\(v)").foregroundStyle(.secondary)
+                    Button(L.t("移除", "Remove")) {
+                        Defaults[.featurePluginsAutoInstall] = false
+                        installer.uninstall(kind)
+                    }
+                }
+            } else {
+                Button(L.t("安装", "Install")) { Task { await installer.install(kind) } }
+            }
+        }
+    }
 }

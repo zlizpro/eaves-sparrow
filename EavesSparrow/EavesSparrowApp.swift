@@ -483,13 +483,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
-        FeatureKitSpike.runIfRequested()
         // 启动后静默检查并升级已安装插件（lvguo-core / live 等；不动主程序）
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(5))
             let updated = await PluginInstaller.shared.autoUpdateOutdatedPlugins()
             if !updated.isEmpty {
                 Log.shared.info("plugin auto-update finished: \(updated.map(\.rawValue).joined(separator: ","))")
+            }
+        }
+        // 启动 5s 后静默安装缺失的功能插件（feature-notes / feature-todo / feature-clipboard，M3 T3.5）
+        if Defaults[.featurePluginsAutoInstall] {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(5))
+                for kind in PluginKind.featureKinds where !PluginStore.shared.isInstalled(kind) {
+                    Log.shared.info("feature plugin auto-install: \(kind.rawValue)")
+                    await PluginInstaller.shared.install(kind)
+                }
             }
         }
         if let tabRaw = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_TAB"], !tabRaw.isEmpty {
