@@ -188,12 +188,6 @@ struct CastSettings: View {
                 }
                 HStack {
                     Button("Open config folder") { model.openConfigDirectory() }
-                    Button("Open web admin") {
-                        if let url = URL(string: "http://127.0.0.1:\(model.castPort)/") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                    .disabled(model.castPort == 0)
                     Button("Open messages window") {
                         MessageWindowController.shared.show()
                     }
@@ -201,7 +195,7 @@ struct CastSettings: View {
             } header: {
                 Text("Advanced")
             } footer: {
-                Text("Port 0 = automatic. Web admin and messages window are shared with the cast services.")
+                Text("Port 0 = automatic. The messages window and cast services share this HTTP port.")
                     .foregroundStyle(.secondary)
             }
 

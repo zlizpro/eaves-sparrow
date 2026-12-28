@@ -77,11 +77,6 @@ final class Router {
             return HTTPResponse(status: 200, contentType: "text/xml; charset=\"utf-8\"", body: DeviceXML.renderingControlSCPD)
         case ("GET", "/dlna/ConnectionManager.xml"):
             return HTTPResponse(status: 200, contentType: "text/xml; charset=\"utf-8\"", body: DeviceXML.connectionManagerSCPD)
-        case ("GET", "/api"):
-            return WebAdmin.api(query: req.query)
-        case ("GET", "/"):
-            // Advanced setting page (FAQ + JSON config editor + logs), like Macast's http://127.0.0.1:<port>/
-            return WebAdmin.page()
         case ("GET", "/files"):
             // 统一网页上传页：复用扫码网页传的页面（檐雀 · 传到这台 Mac），接口走本端口免 token 的 /api/*
             return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: TransferWebPage.html)
