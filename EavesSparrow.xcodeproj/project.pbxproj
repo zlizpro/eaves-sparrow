@@ -100,6 +100,7 @@
 		FA9000000000000000002003 /* TodoManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001003 /* TodoManager.swift */; };
 		FA9000000000000000002004 /* TodoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001004 /* TodoViews.swift */; };
 		FA9000000000000000002002 /* ClipboardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001002 /* ClipboardViews.swift */; };
+		FA9100000000000000002001 /* FeatureKitHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9100000000000000001001 /* FeatureKitHost.swift */; };
 		FA6000000000000000000014 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6000000000000000000004 /* TransferViews.swift */; };
 		1471A8592C6281BD0058408D /* EavesSparrowWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1471A8582C6281BD0058408D /* EavesSparrowWindow.swift */; };
 		14A7E5882C64A89C008C1BE9 /* HelloAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A7E5872C64A89C008C1BE9 /* HelloAnimation.swift */; };
@@ -331,6 +332,7 @@
 		FA9000000000000000001003 /* TodoManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoManager.swift; sourceTree = "<group>"; };
 		FA9000000000000000001004 /* TodoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoViews.swift; sourceTree = "<group>"; };
 		FA9000000000000000001002 /* ClipboardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardViews.swift; sourceTree = "<group>"; };
+		FA9100000000000000001001 /* FeatureKitHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureKitHost.swift; sourceTree = "<group>"; };
 		FA6000000000000000000004 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
 		1471A8582C6281BD0058408D /* EavesSparrowWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EavesSparrowWindow.swift; sourceTree = "<group>"; };
 		14A7E5872C64A89C008C1BE9 /* HelloAnimation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelloAnimation.swift; sourceTree = "<group>"; };
@@ -659,6 +661,7 @@
 				FA9000000000000000001003 /* TodoManager.swift */,
 				FA9000000000000000001004 /* TodoViews.swift */,
 				FA9000000000000000001002 /* ClipboardViews.swift */,
+				FA9100000000000000001001 /* FeatureKitHost.swift */,
 				FA6000000000000000000004 /* TransferViews.swift */,
 				14C08BB52C8DE42D000F8AA0 /* CalendarManager.swift */,
 				B1F0A0012E60000100000001 /* BrightnessManager.swift */,
@@ -1166,6 +1169,7 @@
 				FA9000000000000000002003 /* TodoManager.swift in Sources */,
 				FA9000000000000000002004 /* TodoViews.swift in Sources */,
 				FA9000000000000000002002 /* ClipboardViews.swift in Sources */,
+				FA9100000000000000002001 /* FeatureKitHost.swift in Sources */,
 				FA6000000000000000000014 /* TransferViews.swift in Sources */,
 				FA7000000000000000002002 /* AppModel.swift in Sources */,
 				FA7000000000000000002038 /* SandboxMigration.swift in Sources */,

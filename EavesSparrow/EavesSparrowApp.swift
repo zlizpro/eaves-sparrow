@@ -483,6 +483,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        FeatureKitSpike.runIfRequested()
         // 启动后静默检查并升级已安装插件（lvguo-core / live 等；不动主程序）
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(5))
