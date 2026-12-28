@@ -11,6 +11,13 @@ import SwiftUI
 struct NotesView: View {
     @ObservedObject private var store = QuickNoteStore.shared
     @Default(.notesSyncToNotesApp) private var syncEnabled
+    @State private var showAIPopover = false
+    @State private var aiInput = ""
+    @State private var aiBusy = false
+    @State private var aiError: String?
+    @State private var aiTitle: String?
+    @State private var aiDue: String?
+    @State private var aiTime: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -24,6 +31,19 @@ struct NotesView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Spacer()
+                Button {
+                    showAIPopover.toggle()
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "sparkles")
+                        Text("AI")
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .popover(isPresented: $showAIPopover, arrowEdge: .bottom) { aiPopover }
+                .help(L.t("AI 智能记事：贴文字 → 提取待办", "AI smart note: paste text → extract task"))
                 if !syncEnabled {
                     Text(L.t("仅本地保存", "Local only"))
                         .font(.system(size: 10))
@@ -112,6 +132,93 @@ struct NotesView: View {
         .padding(.horizontal, 8)
         .frame(height: 26)
         .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06)))
+    }
+
+    // MARK: - AI 智能记事（E-01：贴文字 → 三键 JSON → 生成待办）
+
+    @ViewBuilder
+    private var aiPopover: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L.t("AI 智能记事", "AI smart note")).font(.system(size: 12, weight: .semibold))
+            TextField(L.t("粘贴一段文字，例如群消息…", "Paste text, e.g. a chat message…"), text: $aiInput)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 320)
+            HStack(spacing: 8) {
+                Button(aiBusy ? L.t("提取中…", "Extracting…") : L.t("提取", "Extract")) { runAIExtract() }
+                    .disabled(aiBusy || aiInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if aiBusy { ProgressView().controlSize(.small) }
+            }
+            if let aiError {
+                Text(aiError).font(.system(size: 11)).foregroundStyle(.orange)
+                    .frame(width: 320, alignment: .leading)
+            }
+            if let aiTitle {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(aiTitle).font(.system(size: 13, weight: .semibold))
+                    Text(taskDetail()).font(.system(size: 11)).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Button(L.t("生成待办", "Add to-do")) { addAITodo() }
+                        Button(L.t("存为记事", "Save as note")) {
+                            _ = store.add(aiTitle)
+                            resetAI()
+                            showAIPopover = false
+                        }
+                    }
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(12)
+    }
+
+    private func taskDetail() -> String {
+        let parts = [aiDue, aiTime].compactMap { $0 }
+        return parts.isEmpty ? L.t("无日期/时间", "No date/time") : parts.joined(separator: " ")
+    }
+
+    private func runAIExtract() {
+        let text = aiInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !aiBusy else { return }
+        aiBusy = true
+        aiError = nil
+        aiTitle = nil
+        FeatureRuntime.shared.syncConfig(.featureNotes)
+        Task.detached(priority: .userInitiated) {
+            let res = FeatureRuntime.shared.call(.featureNotes, ["op": "ai_summarize", "input": text])
+            await MainActor.run {
+                aiBusy = false
+                if let res, (res["ok"] as? Bool) == true, let t = res["title"] as? String {
+                    aiTitle = t
+                    aiDue = res["dueDate"] as? String
+                    aiTime = res["eventTime"] as? String
+                } else {
+                    aiError = L.t("提取失败：", "Extract failed: ") + ((res?["msg"] as? String) ?? "AI")
+                }
+            }
+        }
+    }
+
+    private func addAITodo() {
+        guard let title = aiTitle else { return }
+        let due = Self.combine(due: aiDue, time: aiTime)
+        TodoManager.shared.add(title, due: due)
+        resetAI()
+        showAIPopover = false
+    }
+
+    private func resetAI() {
+        aiInput = ""
+        aiTitle = nil
+        aiDue = nil
+        aiTime = nil
+        aiError = nil
+    }
+
+    private static func combine(due: String?, time: String?) -> Date? {
+        guard let due else { return nil }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.date(from: due + " " + (time ?? "09:00"))
     }
 
     private static let timeFormatter: DateFormatter = {

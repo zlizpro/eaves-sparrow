@@ -1312,14 +1312,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EavesSparrowXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = EavesSparrowXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.36;
+				MARKETING_VERSION = 0.3.37;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow.EavesSparrowXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1337,14 +1337,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EavesSparrowXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = EavesSparrowXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.36;
+				MARKETING_VERSION = 0.3.37;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow.EavesSparrowXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1492,7 +1492,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"EavesSparrow/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1530,7 +1530,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.36;
+				MARKETING_VERSION = 0.3.37;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow;
 				PRODUCT_NAME = "EavesSparrow";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1557,7 +1557,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"EavesSparrow/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1594,7 +1594,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.36;
+				MARKETING_VERSION = 0.3.37;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow;
 				PRODUCT_NAME = "EavesSparrow";
 				PROVISIONING_PROFILE_SPECIFIER = "";
