@@ -108,7 +108,7 @@ build_live() {
   echo "built $zip ($(stat -f%z "$zip") bytes)"
 }
 
-build_feature() { # $1 = short (notes|todo|clipboard) — 交给 MacPluginKit 的构建脚本（双架构+lipo+签名+zip）
+build_feature() { # $1 = short (notes|todo|clipboard|messauto) — 交给 MacPluginKit 的构建脚本（双架构+lipo+签名+zip）
   MIN_APP="$MIN_APP" "$HOME/dev/MacPluginKit/Scripts/build_feature_plugin.sh" "feature-$1" "$VER"
 }
 
@@ -119,6 +119,7 @@ build_feature() { # $1 = short (notes|todo|clipboard) — 交给 MacPluginKit �
 [ "$WHAT" = "feature-notes" ] && build_feature notes
 [ "$WHAT" = "feature-todo" ] && build_feature todo
 [ "$WHAT" = "feature-clipboard" ] && build_feature clipboard
+[ "$WHAT" = "feature-messauto" ] && build_feature messauto
 
 # update updater/plugins.json
 env -u PYTHONPATH /usr/bin/python3 - "$ROOT" "$OUT" "$VER" "$MIN_APP" "$REPO" "$WHAT" <<'PY'
@@ -158,7 +159,7 @@ if what in ('all', 'lvguo-core'):
         "sha256": h,
         "size": os.path.getsize(zp),
     }
-for fid in ('feature-notes', 'feature-todo', 'feature-clipboard'):
+for fid in ('feature-notes', 'feature-todo', 'feature-clipboard', 'feature-messauto'):
     if what in ('all', fid):
         cat[fid] = entry(fid, f'{fid}-plugin-{ver}.zip')
 json.dump(cat, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)

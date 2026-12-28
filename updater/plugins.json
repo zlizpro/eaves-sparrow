@@ -47,5 +47,12 @@
     "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-clipboard-1.0.0/feature-clipboard-plugin-1.0.0.zip",
     "sha256": "376348fd0249b934ef56b74585a02fb54d08376d48ac0eb33a3d7eef8c7a6b55",
     "size": 167024
+  },
+  "feature-messauto": {
+    "version": "1.0.0",
+    "minAppVersion": "0.3.38",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-messauto-1.0.0/feature-messauto-plugin-1.0.0.zip",
+    "sha256": "2d2d39f608314c32e4be0343851a368da0443e646f74e0a9d4d2828274dbeb80",
+    "size": 245963
   }
 }
