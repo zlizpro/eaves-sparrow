@@ -2527,6 +2527,20 @@ struct NotesSettings: View {
 
     private var unsyncedCount: Int { store.notes.filter { !$0.synced }.count }
 
+    /// 引擎生效值（对齐 Pinemark：地址/模型输入框直接显示当前生效值，不是空白）
+    private var effBaseURL: String {
+        aiBaseURL.isEmpty ? (FeatureRuntime.defaultAIBase[aiProvider] ?? "") : aiBaseURL
+    }
+    private var effModel: String {
+        aiModel.isEmpty ? (FeatureRuntime.defaultAIModel[aiProvider] ?? "") : aiModel
+    }
+    private var baseURLBinding: Binding<String> {
+        Binding(get: { effBaseURL }, set: { aiBaseURL = $0 })
+    }
+    private var modelBinding: Binding<String> {
+        Binding(get: { effModel }, set: { aiModel = $0 })
+    }
+
     var body: some View {
         Form {
             Section {
@@ -2570,7 +2584,7 @@ struct NotesSettings: View {
                 HStack {
                     Text(L.t("地址", "Base URL"))
                     Spacer()
-                    TextField(FeatureRuntime.defaultAIBase[aiProvider] ?? "https://…", text: $aiBaseURL)
+                    TextField(FeatureRuntime.defaultAIBase[aiProvider] ?? "https://…", text: baseURLBinding)
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 230)
@@ -2578,7 +2592,7 @@ struct NotesSettings: View {
                 HStack {
                     Text(L.t("模型", "Model"))
                     Spacer()
-                    TextField(FeatureRuntime.defaultAIModel[aiProvider] ?? "", text: $aiModel)
+                    TextField(FeatureRuntime.defaultAIModel[aiProvider] ?? "", text: modelBinding)
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 190)
@@ -2618,8 +2632,8 @@ struct NotesSettings: View {
             } header: {
                 Text(L.t("AI 智能记事", "AI smart notes"))
             } footer: {
-                Text(L.t("贴入消息或截图 → 提取 待办/时间 三键结果（记到待办）。截图 OCR 在本地完成；选云端引擎时才把文本发给对应 API。默认本地 Ollama。",
-                         "Extract a task from pasted text or a screenshot. OCR runs on-device; the text is sent to the selected cloud API only when you choose one. Default: local Ollama."))
+                Text(L.t("贴入消息或截图 → 提取 待办/时间 三键结果（记到待办）。截图 OCR 在本地完成；选云端引擎时才把文本发给对应 API。Key 存钥匙串；当前引擎默认模型：\(effModel)（\(effBaseURL)）。",
+                         "Extract a task from pasted text or a screenshot. OCR runs on-device; the text is sent to the selected cloud API only when you choose one. API key is stored in Keychain; default model for this engine: \(effModel) (\(effBaseURL))."))
                     .foregroundStyle(.secondary)
             }
 
@@ -2639,6 +2653,13 @@ struct NotesSettings: View {
             }
         }
         .navigationTitle("Notes")
+        .onChange(of: aiProvider) { _, _ in
+            // 换引擎：地址/模型回落到该引擎默认值（输入框显示生效值），清掉上次的 Key 草稿与测试结果
+            aiBaseURL = ""
+            aiModel = ""
+            apiKeyDraft = ""
+            aiTestResult = nil
+        }
     }
 }
 

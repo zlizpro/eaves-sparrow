@@ -161,8 +161,9 @@ final class FeatureRuntime {
 
     static let aiProviders: [(id: String, name: String)] = [
         ("ollama", "Ollama（本地）"),
+        ("openai", "OpenAI"),
         ("deepseek", "DeepSeek"),
-        ("dashscope", "通义 DashScope"),
+        ("dashscope", "通义千问（Qwen）"),
         ("moonshot", "Moonshot"),
         ("zhipu", "智谱 BigModel"),
         ("hunyuan", "腾讯混元"),
@@ -173,6 +174,7 @@ final class FeatureRuntime {
 
     static let defaultAIBase: [String: String] = [
         "ollama": "http://127.0.0.1:11434",
+        "openai": "https://api.openai.com/v1",
         "deepseek": "https://api.deepseek.com/v1",
         "dashscope": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "moonshot": "https://api.moonshot.cn/v1",
@@ -184,6 +186,7 @@ final class FeatureRuntime {
 
     static let defaultAIModel: [String: String] = [
         "ollama": "dolphin-mistral:latest",
+        "openai": "gpt-4o-mini",
         "deepseek": "deepseek-chat",
         "dashscope": "qwen-plus",
         "moonshot": "kimi-k2-0711-preview",
