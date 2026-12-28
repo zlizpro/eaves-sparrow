@@ -83,6 +83,9 @@ func configureMacPluginKit() {
             case .live:
                 LiveService.shared.pluginUninstalled()
                 if AppModel.shared.settings.liveEnabled { AppModel.shared.setLive(false) }
+            default:
+                // 特性插件（feature-notes/todo/clipboard）卸载联动在 M3 接入
+                break
             }
         }
     ))

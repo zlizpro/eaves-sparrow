@@ -427,6 +427,8 @@ struct CastSettings: View {
                 model.setGuoduo(true)
             case .live:
                 model.setLive(true)
+            default:
+                break
             }
         }
     }
