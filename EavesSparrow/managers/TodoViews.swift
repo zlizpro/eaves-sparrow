@@ -172,7 +172,7 @@ struct TodoView: View {
     private static func dueString(_ d: Date) -> String {
         let cal = Calendar.current
         if cal.isDateInToday(d) { return "今天 " + timeString(d) }
-        if cal.isDateInTomorrow(d) { return "明天" }
+        if cal.isDateInTomorrow(d) { return "明天 " + timeString(d) }
         if cal.isDateInYesterday(d) { return "昨天" }
         return dateFormatter.string(from: d)
     }

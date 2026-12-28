@@ -7,6 +7,7 @@
 
 import Defaults
 import EventKit
+import Foundation
 import KeyboardShortcuts
 import LyricsCore
 import Sparkle
@@ -2524,6 +2525,8 @@ struct NotesSettings: View {
     @Default(.notesAIModel) private var aiModel
     @State private var apiKeyDraft = ""
     @State private var aiTestResult: String? = nil
+    /// 本机 Ollama 模型列表（/api/tags）→ 本地引擎的「模型」行做成可换下拉
+    @State private var ollamaModels: [String] = []
 
     private var unsyncedCount: Int { store.notes.filter { !$0.synced }.count }
 
@@ -2539,6 +2542,27 @@ struct NotesSettings: View {
     }
     private var modelBinding: Binding<String> {
         Binding(get: { effModel }, set: { aiModel = $0 })
+    }
+
+    private var ollamaModelOptions: [String] {
+        var list = ollamaModels
+        let cur = effModel
+        if !cur.isEmpty && !list.contains(cur) { list.insert(cur, at: 0) }
+        return list
+    }
+
+    private func loadOllamaModels() {
+        let base = effBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !base.isEmpty, let url = URL(string: base + "/api/tags") else { return }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 2
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            guard let data,
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let arr = obj["models"] as? [[String: Any]] else { return }
+            let names = arr.compactMap { $0["name"] as? String }.sorted()
+            DispatchQueue.main.async { ollamaModels = names }
+        }.resume()
     }
 
     var body: some View {
@@ -2592,10 +2616,28 @@ struct NotesSettings: View {
                 HStack {
                     Text(L.t("模型", "Model"))
                     Spacer()
-                    TextField(FeatureRuntime.defaultAIModel[aiProvider] ?? "", text: modelBinding)
+                    if aiProvider == "ollama" && !ollamaModels.isEmpty {
+                        Picker("", selection: modelBinding) {
+                            ForEach(ollamaModelOptions, id: \.self) { m in
+                                Text(m).tag(m)
+                            }
+                        }
                         .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 190)
+                        .pickerStyle(.menu)
+                        .frame(width: 220)
+                        Button {
+                            loadOllamaModels()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .buttonStyle(.borderless)
+                        .help(L.t("刷新本地模型列表", "Refresh local models"))
+                    } else {
+                        TextField(FeatureRuntime.defaultAIModel[aiProvider] ?? "", text: modelBinding)
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 190)
+                    }
                 }
                 if aiProvider != "ollama" {
                     HStack {
@@ -2659,6 +2701,10 @@ struct NotesSettings: View {
             aiModel = ""
             apiKeyDraft = ""
             aiTestResult = nil
+            if aiProvider == "ollama" { loadOllamaModels() }
+        }
+        .task {
+            if aiProvider == "ollama" { loadOllamaModels() }
         }
     }
 }

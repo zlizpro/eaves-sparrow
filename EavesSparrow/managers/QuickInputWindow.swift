@@ -33,6 +33,7 @@ final class QuickInputWindowController {
 
         let view = QuickInputView(
             kind: kind,
+            onHeight: { [weak self] h in self?.resize(to: h) },
             onSubmit: { [weak self] text, due in
                 self?.hide()
                 onSubmit(text, due)
@@ -95,6 +96,17 @@ final class QuickInputWindowController {
         panel = nil
     }
 
+    /// 内容高度变化（记事窗弹出 AI 结果时）：保持顶边不动，向下长/缩
+    private func resize(to height: CGFloat) {
+        guard let p = panel else { return }
+        var f = p.frame
+        guard abs(f.height - height) > 0.5 else { return }
+        let top = f.maxY
+        f.origin.y = top - height
+        f.size.height = height
+        p.setFrame(f, display: true, animate: true)
+    }
+
     var isVisible: Bool { panel?.isVisible ?? false }
 
     private func makePanel(width: CGFloat, height: CGFloat) -> NSPanel {
@@ -119,6 +131,7 @@ final class QuickInputWindowController {
 
 struct QuickInputView: View {
     let kind: QuickInputWindowController.Kind
+    var onHeight: ((CGFloat) -> Void)? = nil
     let onSubmit: (String, Date?) -> Void
     let onCancel: () -> Void
 
@@ -128,6 +141,13 @@ struct QuickInputView: View {
     @State private var choice: ReminderChoice = QuickInputView.defaultChoice
     @State private var customDate: Date = QuickInputView.nextMorning()
     @FocusState private var focused: Bool
+
+    // 记事窗内嵌 AI 整理（与快速记事同一窗口）
+    @State private var aiBusy = false
+    @State private var aiError: String?
+    @State private var aiTitle: String?
+    @State private var aiDue: String?
+    @State private var aiTime: String?
 
     /// 设置里的「默认提醒」→ 小窗预选
     static var defaultChoice: ReminderChoice {
@@ -185,9 +205,27 @@ struct QuickInputView: View {
 
             if kind == .todo {
                 reminderRow
+            } else {
+                aiSection
             }
 
             HStack(spacing: 8) {
+                if kind == .note {
+                    Button {
+                        runAI()
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "sparkles")
+                            Text(L.t("AI 整理", "AI extract"))
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(trimmed.isEmpty || aiBusy ? Color.white.opacity(0.35) : Color.white)
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.return, modifiers: [.command])
+                    .disabled(trimmed.isEmpty || aiBusy)
+                    .help(L.t("把上面的文字交给 AI 整理成待办（⌘↩）", "Let AI turn the text into a to-do (⌘↩)"))
+                }
                 Spacer()
                 Button(L.t("取消", "Cancel")) { onCancel() }
                     .buttonStyle(.plain)
@@ -206,7 +244,7 @@ struct QuickInputView: View {
             }
         }
         .padding(16)
-        .frame(width: 460, height: kind == .todo ? 210 : 138, alignment: .topLeading)
+        .frame(width: 460, height: height, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(white: 0.11))
@@ -217,8 +255,100 @@ struct QuickInputView: View {
         )
         .onExitCommand { onCancel() }
         .onAppear {
+            onHeight?(height)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { focused = true }
         }
+        .onChange(of: height) { _, h in onHeight?(h) }
+    }
+
+    // MARK: - AI 整理（记事窗内嵌）
+
+    private var height: CGFloat {
+        if kind == .todo { return 210 }
+        return (aiBusy || aiTitle != nil || aiError != nil) ? 238 : 138
+    }
+
+    @ViewBuilder
+    private var aiSection: some View {
+        if aiBusy {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(L.t("AI 整理中…", "Extracting with AI…"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+        } else if let aiTitle {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(aiTitle)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(aiDetail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Button(L.t("生成待办", "Add to-do")) { addAITodo() }
+                    Button(L.t("存为记事", "Save as note")) { saveAINote() }
+                    Button(L.t("重新整理", "Re-run")) { runAI() }
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+            }
+        } else if let aiError {
+            Text(aiError)
+                .font(.system(size: 11))
+                .foregroundStyle(.orange)
+                .lineLimit(2)
+        }
+    }
+
+    private var aiDetail: String {
+        let parts = [aiDue, aiTime].compactMap { $0 }
+        return parts.isEmpty ? L.t("无日期/时间", "No date/time") : parts.joined(separator: " ")
+    }
+
+    private func runAI() {
+        let t = trimmed
+        guard !t.isEmpty, !aiBusy else { return }
+        aiBusy = true
+        aiError = nil
+        aiTitle = nil
+        aiDue = nil
+        aiTime = nil
+        FeatureRuntime.shared.syncConfig(.featureNotes)
+        Task.detached(priority: .userInitiated) {
+            let res = FeatureRuntime.shared.call(.featureNotes, ["op": "ai_summarize", "input": t])
+            await MainActor.run {
+                aiBusy = false
+                if let res, (res["ok"] as? Bool) == true, let title = res["title"] as? String {
+                    aiTitle = title
+                    aiDue = res["dueDate"] as? String
+                    aiTime = res["eventTime"] as? String
+                } else {
+                    aiError = L.t("AI 整理失败：", "AI failed: ") + ((res?["msg"] as? String) ?? "AI")
+                }
+            }
+        }
+    }
+
+    private static func combine(due: String?, time: String?) -> Date? {
+        guard let due else { return nil }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.date(from: due + " " + (time ?? "09:00"))
+    }
+
+    private func addAITodo() {
+        guard let title = aiTitle else { return }
+        TodoManager.shared.add(title, due: Self.combine(due: aiDue, time: aiTime))
+        onCancel()
+    }
+
+    private func saveAINote() {
+        guard let title = aiTitle else { return }
+        _ = QuickNoteStore.shared.add(title)
+        onCancel()
     }
 
     // MARK: - 提醒设置（仅待办）
