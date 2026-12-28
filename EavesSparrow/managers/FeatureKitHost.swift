@@ -30,6 +30,7 @@ final class FeatureRuntime {
         case .featureNotes: return appSupport.appendingPathComponent("Notes", isDirectory: true)
         case .featureTodo: return appSupport.appendingPathComponent("Todo", isDirectory: true)
         case .featureClipboard: return appSupport.appendingPathComponent("Clipboard", isDirectory: true)
+        case .featureMessauto: return appSupport.appendingPathComponent("MessAuto", isDirectory: true)
         default: return appSupport.appendingPathComponent(kind.rawValue, isDirectory: true)
         }
     }
@@ -98,6 +99,7 @@ final class FeatureRuntime {
         switch kind {
         case .featureNotes: writeNotesConfig()
         case .featureClipboard: writeClipboardConfig()
+        case .featureMessauto: writeMessautoConfig()
         default: break
         }
     }
@@ -140,6 +142,19 @@ final class FeatureRuntime {
             "ignoreUniversal": Defaults[.clipboardIgnoreUniversal],
         ]
         writeConfigFile(.featureClipboard, obj)
+    }
+
+    /// P2-1：验证码插件配置（keywords/regex/开关；插件 `apply` 时现读）
+    func writeMessautoConfig() {
+        let obj: [String: Any] = [
+            "enabled": Defaults[.messAutoEnabled],
+            "listenMessages": Defaults[.messAutoListenMessages],
+            "listenMail": Defaults[.messAutoListenMail],
+            "listenNotifications": Defaults[.messAutoListenNotifications],
+            "keywords": Defaults[.messAutoKeywords],
+            "regex": Defaults[.messAutoRegex],
+        ]
+        writeConfigFile(.featureMessauto, obj)
     }
 
     // MARK: - AI provider 默认值（仅填空值）

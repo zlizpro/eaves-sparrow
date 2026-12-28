@@ -128,7 +128,7 @@ final class PermissionsCenterModel: ObservableObject {
         }
 
         // 完全磁盘访问：没有查询 API，用「能否打开 chat.db」探测
-        s[.fullDiskAccess] = MessagesMonitor.isReadable() ? .authorized : .notDetermined
+        s[.fullDiskAccess] = MessAutoProbe.messagesDBReadable() ? .authorized : .notDetermined
 
         // 本地网络：系统没有查询 API（只能靠首次访问局域网时按需弹框）
         s[.localNetwork] = .unknown

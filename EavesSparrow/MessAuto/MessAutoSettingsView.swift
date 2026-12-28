@@ -124,7 +124,7 @@ struct MessAutoSettingsView: View {
                         TextField("", text: $regex)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12, design: .monospaced))
-                        Button(L.t("恢复默认", "Reset")) { regex = CodeParser.defaultRegex }
+                        Button(L.t("恢复默认", "Reset")) { regex = MessAutoDefaults.defaultRegex }
                     }
                 }
                 .padding(.vertical, 2)
@@ -233,7 +233,10 @@ struct MessAutoSettingsView: View {
     }
 
     private func runTest() {
-        let code = CodeParser.extract(from: testInput, keywords: keywords, regex: regex)
+        let res = FeatureRuntime.shared.call(.featureMessauto, [
+            "op": "parse", "text": testInput, "keywords": keywords, "regex": regex,
+        ])
+        let code = res?["code"] as? String
         testResult = code.map { "→ \($0)" } ?? L.t("未提取到验证码", "No code extracted")
         // 提出来就直接弹一次悬浮窗预览（开了「悬浮窗」开关时）
         if let code, floatingWindow {

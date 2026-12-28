@@ -105,19 +105,21 @@ struct SettingsView: View {
                             Label("Notes", systemImage: "pencil.line")
                         }
                     }
-                    NavigationLink(value: "VerificationCodes") {
-                        Label {
-                            HStack(spacing: 5) {
-                                Text("Verification Codes")
-                                Text("New")
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
-                                    .foregroundStyle(Color.accentColor)
+                    if installer.installed[.featureMessauto] != nil {
+                        NavigationLink(value: "VerificationCodes") {
+                            Label {
+                                HStack(spacing: 5) {
+                                    Text("Verification Codes")
+                                    Text("New")
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                                        .foregroundStyle(Color.accentColor)
+                                }
+                            } icon: {
+                                Image(systemName: "number.square")
                             }
-                        } icon: {
-                            Image(systemName: "number.square")
                         }
                     }
                 }
@@ -2664,6 +2666,7 @@ struct FeaturePluginsSettings: View {
         case .featureNotes: return L.t("快速记事 + AI 智能提取", "Quick notes + AI extraction")
         case .featureTodo: return L.t("系统提醒事项 + 日历同步", "System Reminders + calendar sync")
         case .featureClipboard: return L.t("剪贴板历史（本机）", "Clipboard history (local)")
+        case .featureMessauto: return L.t("验证码（信息 / 邮件 / 通知中心）", "Verification codes (Messages / Mail / Notifications)")
         default: return ""
         }
     }

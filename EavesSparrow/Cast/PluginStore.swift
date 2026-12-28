@@ -51,6 +51,9 @@ func configureMacPluginKit() {
                     await TodoManager.shared.reload()
                     ClipboardMonitor.shared.reload()
                 }
+            case .featureMessauto:
+                FeatureRuntime.shared.invalidate(kind)
+                Task { @MainActor in MessAutoManager.shared.applySettings() }
             default:
                 break
             }
@@ -71,6 +74,9 @@ func configureMacPluginKit() {
                     await TodoManager.shared.reload()
                     ClipboardMonitor.shared.reload()
                 }
+            case .featureMessauto:
+                FeatureRuntime.shared.invalidate(kind)
+                Task { @MainActor in MessAutoManager.shared.applySettings() }
             default:
                 break
             }
@@ -107,6 +113,9 @@ func configureMacPluginKit() {
                     await TodoManager.shared.reload()
                     ClipboardMonitor.shared.reload()
                 }
+            case .featureMessauto:
+                FeatureRuntime.shared.invalidate(kind)
+                Task { @MainActor in MessAutoManager.shared.applySettings() }
             default:
                 break
             }
