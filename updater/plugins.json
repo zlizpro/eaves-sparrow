@@ -28,11 +28,11 @@
     "size": 118987
   },
   "feature-notes": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "minAppVersion": "0.3.37",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-notes-1.0.0/feature-notes-plugin-1.0.0.zip",
-    "sha256": "2d464078a143e343631a8ee6e88e2af646b3b4a55b85b85ed4dc5083ff9a382b",
-    "size": 153179
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-notes-1.0.1/feature-notes-plugin-1.0.1.zip",
+    "sha256": "9306a48d2000f4cb89049743dcd3736e47b3baf1e30a640879e6d573c76403d0",
+    "size": 153174
   },
   "feature-todo": {
     "version": "1.0.0",

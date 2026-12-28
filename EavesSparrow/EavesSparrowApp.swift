@@ -499,8 +499,33 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 let cat = (try? await PluginInstaller.shared.catalog()) ?? [:]
                 for kind in PluginKind.featureKinds where !PluginStore.shared.isInstalled(kind) {
                     guard cat[kind.rawValue] != nil else { continue }
+                    // 用户明确移除过的插件不再自动装回（手动在插件页点「安装」才装）
+                    guard !Defaults[.featurePluginsDeclined].contains(kind.rawValue) else {
+                        Log.shared.info("feature plugin auto-install skipped (removed by user): \(kind.rawValue)")
+                        continue
+                    }
                     Log.shared.info("feature plugin auto-install: \(kind.rawValue)")
                     await PluginInstaller.shared.install(kind)
+                }
+            }
+        }
+        // 周期性插件检查（每 6 小时；env EAVESSPARROW_PLUGIN_CHECK_INTERVAL 可覆盖秒数，测试用）
+        Task { @MainActor in
+            let interval = Double(ProcessInfo.processInfo.environment["EAVESSPARROW_PLUGIN_CHECK_INTERVAL"] ?? "") ?? (6 * 3600)
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(max(5, interval)))
+                let updated = await PluginInstaller.shared.autoUpdateOutdatedPlugins()
+                if !updated.isEmpty {
+                    Log.shared.info("plugin periodic auto-update finished: \(updated.map(\.rawValue).joined(separator: ","))")
+                }
+                if Defaults[.featurePluginsAutoInstall] {
+                    let cat = (try? await PluginInstaller.shared.catalog()) ?? [:]
+                    for kind in PluginKind.featureKinds where !PluginStore.shared.isInstalled(kind) {
+                        guard cat[kind.rawValue] != nil,
+                              !Defaults[.featurePluginsDeclined].contains(kind.rawValue) else { continue }
+                        Log.shared.info("feature plugin periodic auto-install: \(kind.rawValue)")
+                        await PluginInstaller.shared.install(kind)
+                    }
                 }
             }
         }

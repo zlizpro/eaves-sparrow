@@ -164,6 +164,8 @@ extension Defaults.Keys {
     static let notesAIBaseURL = Key<String>("notesAIBaseURL", default: "")
     static let notesAIModel = Key<String>("notesAIModel", default: "")
     static let featurePluginsAutoInstall = Key<Bool>("featurePluginsAutoInstall", default: true)
+    /// 用户明确移除的功能插件（kind rawValue）：启动/周期自动安装跳过这些（手动点「安装」会移除该标记）
+    static let featurePluginsDeclined = Key<[String]>("featurePluginsDeclined", default: [])
     /// F-08 首次引导横幅已展示的版本（一次性；版本跳变后再弹一次）
     static let featureBannerSeenVersion = Key<String>("featureBannerSeenVersion", default: "")
     /// 待办日历同步开关（P2：待办插件 → 专属「檐雀待办」日历）

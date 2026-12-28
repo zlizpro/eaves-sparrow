@@ -25,7 +25,8 @@ struct SettingsView: View {
 
     /// F-05 侧栏「插件」徽标：有可装 →「N 个可装」；否则有更新 →「有更新」
     private var pluginsBadge: String? {
-        let missing = PluginKind.featureKinds.filter { installer.installed[$0] == nil }.count
+        let declined = Set(Defaults[.featurePluginsDeclined])
+        let missing = PluginKind.featureKinds.filter { installer.installed[$0] == nil && !declined.contains($0.rawValue) }.count
         if missing > 0 {
             return L.t("\(missing) 个可装", "\(missing) available")
         }
@@ -2704,8 +2705,8 @@ struct FeaturePluginsSettings: View {
             } header: {
                 Text(L.t("功能插件", "Feature plugins"))
             } footer: {
-                Text(L.t("安装后对应功能出现在刘海页签与设置侧栏；数据仍保存在原位置。移除插件不会删除数据；关闭上方开关后，移除的插件不会在启动时被自动装回。",
-                         "Installed features appear in the notch tabs and settings sidebar. Data stays where it was. Removing a plugin keeps your data; turn off auto-install above if you don't want it reinstalled at launch."))
+                Text(L.t("安装后对应功能出现在刘海页签与设置侧栏；数据仍保存在原位置。移除某个插件不会删除数据，也不会在启动时被自动装回（需要时在本行点「安装」即可）；其它未装插件仍会按上方开关自动安装。",
+                         "Installed features appear in the notch tabs and settings sidebar. Data stays where it was. Removing a plugin keeps your data and won't be auto-reinstalled at launch (click Install on its row whenever you want it back); other missing plugins still follow the switch above."))
                     .foregroundStyle(.secondary)
             }
 
@@ -2746,12 +2747,21 @@ struct FeaturePluginsSettings: View {
                 } else {
                     Text("v\(v)").foregroundStyle(.secondary)
                     Button(L.t("移除", "Remove")) {
-                        Defaults[.featurePluginsAutoInstall] = false
+                        var declined = Defaults[.featurePluginsDeclined]
+                        if !declined.contains(kind.rawValue) { declined.append(kind.rawValue) }
+                        Defaults[.featurePluginsDeclined] = declined
                         installer.uninstall(kind)
                     }
                 }
             } else {
-                Button(L.t("安装", "Install")) { Task { await installer.install(kind) } }
+                if Defaults[.featurePluginsDeclined].contains(kind.rawValue) {
+                    Text(L.t("已移除 · 不会自动装回", "Removed · won't auto-install"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button(L.t("安装", "Install")) {
+                    Defaults[.featurePluginsDeclined] = Defaults[.featurePluginsDeclined].filter { $0 != kind.rawValue }
+                    Task { await installer.install(kind) }
+                }
             }
         }
     }
@@ -2797,7 +2807,8 @@ struct FeatureMissingChip: View {
     @ObservedObject private var installer = PluginInstaller.shared
 
     private var missing: [PluginKind] {
-        PluginKind.featureKinds.filter { installer.installed[$0] == nil }
+        let declined = Set(Defaults[.featurePluginsDeclined])
+        return PluginKind.featureKinds.filter { installer.installed[$0] == nil && !declined.contains($0.rawValue) }
     }
 
     @ViewBuilder
