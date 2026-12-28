@@ -495,7 +495,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if Defaults[.featurePluginsAutoInstall] {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(5))
+                // 只在 catalog 有条目时才自动装（P2 messauto 未发布前不误报失败）
+                let cat = (try? await PluginInstaller.shared.catalog()) ?? [:]
                 for kind in PluginKind.featureKinds where !PluginStore.shared.isInstalled(kind) {
+                    guard cat[kind.rawValue] != nil else { continue }
                     Log.shared.info("feature plugin auto-install: \(kind.rawValue)")
                     await PluginInstaller.shared.install(kind)
                 }
