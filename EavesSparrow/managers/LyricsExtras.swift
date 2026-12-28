@@ -194,7 +194,7 @@ final class MenuBarLyricsController: NSObject, NSMenuDelegate {
             }
             if timer == nil {
                 timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
-                    Task { @MainActor in self?.updateTitle() }
+                    MainActor.assumeIsolated { self?.updateTitle() }
                 }
             }
             updateTitle()
@@ -297,11 +297,23 @@ struct LyricsListView: View {
     @Default(.lyricsFilterEnabled) private var filterEnabled
     @Default(.lyricsFilterRules) private var filterRules
     @State private var currentLineID = -1
+    @State private var linesCache: [LyricsLine] = []
+    @State private var linesCacheKey: String = ""
     private let timer = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
-    private var lines: [LyricsLine] {
-        guard let lyrics = lyricsManager.lyrics else { return [] }
-        return LyricsDisplay.filteredLines(lyrics)
+    /// 缓存：filteredLines 只在 歌词 / 过滤设置 变化时重算（原先每次 body 重算，0.25s 一次）
+    private var lines: [LyricsLine] { linesCache }
+
+    private var currentLinesKey: String {
+        let ly = lyricsManager.lyrics
+        return "\(ly?.lines.count ?? -1)|\(ly?.idTags[.title] ?? "")|\(ly?.idTags[.artist] ?? "")|\(filterEnabled)|\(filterRules)|\(chineseConvert)"
+    }
+
+    private func refreshLinesCache() {
+        let k = currentLinesKey
+        guard k != linesCacheKey else { return }
+        linesCacheKey = k
+        linesCache = lyricsManager.lyrics.map { LyricsDisplay.filteredLines($0) } ?? []
     }
 
     var body: some View {
@@ -335,6 +347,7 @@ struct LyricsListView: View {
             }
             return true
         }
+        .onAppear { refreshLinesCache() }
     }
 
     private var lyricsScroll: some View {
@@ -350,6 +363,7 @@ struct LyricsListView: View {
                 .frame(maxWidth: .infinity)
             }
             .onReceive(timer) { now in
+                refreshLinesCache()
                 let all = lines
                 guard !all.isEmpty else { return }
                 let elapsed = LyricsDisplay.elapsed(now: now, musicManager: musicManager)
@@ -483,7 +497,7 @@ final class MenuBarLyricsModel: ObservableObject {
         guard !started else { return }
         started = true
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+            MainActor.assumeIsolated { self?.refresh() }
         }
         refresh()
     }
@@ -665,7 +679,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             }
             if timer == nil {
                 timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
-                    Task { @MainActor in self?.tick() }
+                    MainActor.assumeIsolated { self?.tick() }
                 }
             }
             tick()

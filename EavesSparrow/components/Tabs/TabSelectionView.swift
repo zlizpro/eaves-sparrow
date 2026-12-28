@@ -74,28 +74,6 @@ struct TabSelectionView: View {
     }
 }
 
-struct TabPlaceholderView: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.92))
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.white)
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.top, 6)
-    }
-}
-
 #Preview {
     EavesSparrowHeader().environmentObject(EavesSparrowViewModel())
 }

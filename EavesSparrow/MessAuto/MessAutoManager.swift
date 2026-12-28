@@ -117,14 +117,19 @@ final class MessAutoManager: ObservableObject {
     private func pollOnce() {
         guard !pollBusy else { return }
         pollBusy = true
-        defer { pollBusy = false }
-        guard let res = FeatureRuntime.shared.call(.featureMessauto, ["op": "poll"]) else { return }
-        if let diag = res["diagnostics"] as? [String: Any] { applyDiagnostics(diag) }
-        let codes = (res["codes"] as? [[String: Any]]) ?? []
-        for item in codes {
-            guard let code = item["code"] as? String, !code.isEmpty else { continue }
-            let raw = (item["source"] as? String) ?? ""
-            deliver(code: code, source: Self.displaySource(raw))
+        // 插件调用放后台线程（别在主线程做 IPC/JSON）；结果回主线程投递
+        Task.detached(priority: .utility) { [weak self] in
+            let res = FeatureRuntime.shared.call(.featureMessauto, ["op": "poll"])
+            await MainActor.run {
+                guard let self else { return }
+                self.pollBusy = false
+                let codes = (res?["codes"] as? [[String: Any]]) ?? []
+                for item in codes {
+                    guard let code = item["code"] as? String, !code.isEmpty else { continue }
+                    let raw = (item["source"] as? String) ?? ""
+                    self.deliver(code: code, source: Self.displaySource(raw))
+                }
+            }
         }
     }
 
@@ -176,9 +181,13 @@ final class MessAutoManager: ObservableObject {
 
     /// 重测三项可读性（信息库 / 邮件目录 / 通知库）并刷新状态。
     func refreshDiagnostics() {
-        guard FeatureRuntime.shared.isAvailable(.featureMessauto),
-              let res = FeatureRuntime.shared.call(.featureMessauto, ["op": "diagnostics"]) else { return }
-        applyDiagnostics(res)
+        guard FeatureRuntime.shared.isAvailable(.featureMessauto) else { return }
+        Task.detached(priority: .utility) { [weak self] in
+            let res = FeatureRuntime.shared.call(.featureMessauto, ["op": "diagnostics"])
+            await MainActor.run {
+                if let res { self?.applyDiagnostics(res) }
+            }
+        }
     }
 
     private func applyDiagnostics(_ d: [String: Any]) {

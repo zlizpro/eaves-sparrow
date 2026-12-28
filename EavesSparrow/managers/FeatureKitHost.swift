@@ -16,9 +16,19 @@ final class FeatureRuntime {
     static let shared = FeatureRuntime()
     private var hosts: [PluginKind: FeatureKitHost] = [:]
     private let lock = NSLock()
+    /// 每个插件一把调用锁：同一插件的 call 串行化（插件内核非线程安全）
+    private var callLocks: [PluginKind: NSLock] = [:]
     private let fm = FileManager.default
 
     private init() {}
+
+    private func callLock(for kind: PluginKind) -> NSLock {
+        lock.lock(); defer { lock.unlock() }
+        if let l = callLocks[kind] { return l }
+        let l = NSLock()
+        callLocks[kind] = l
+        return l
+    }
 
     var appSupport: URL {
         fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/EavesSparrow", isDirectory: true)
@@ -52,6 +62,9 @@ final class FeatureRuntime {
     // MARK: - host lifecycle
 
     func invalidate(_ kind: PluginKind) {
+        // 先等该插件在途调用结束，再 unload（避免 dlclose 撞上正在进行的 call）
+        let cl = callLock(for: kind)
+        cl.lock(); defer { cl.unlock() }
         lock.lock(); defer { lock.unlock() }
         if let h = hosts.removeValue(forKey: kind) { h.unload() }
     }
@@ -79,6 +92,9 @@ final class FeatureRuntime {
 
     @discardableResult
     func call(_ kind: PluginKind, _ request: [String: Any]) -> [String: Any]? {
+        // 同一插件的 call 串行化（同一时刻只允许一个调用进插件 ctx）
+        let cl = callLock(for: kind)
+        cl.lock(); defer { cl.unlock() }
         guard let h = host(for: kind) else { return nil }
         guard let d = try? JSONSerialization.data(withJSONObject: request),
               let s = String(data: d, encoding: .utf8) else { return nil }

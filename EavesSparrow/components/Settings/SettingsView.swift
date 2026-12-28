@@ -2659,12 +2659,17 @@ struct NotesSettings: View {
                 }
                 HStack(spacing: 8) {
                     Button(L.t("测试", "Test")) {
+                        aiTestResult = L.t("测试中…", "Testing…")
                         FeatureRuntime.shared.syncConfig(.featureNotes)
-                        let res = FeatureRuntime.shared.call(.featureNotes, ["op": "ai_test"])
-                        if (res?["ok"] as? Bool) == true {
-                            aiTestResult = L.t("连接成功", "Connection OK") + (res?["title"].map { " · \($0)" } ?? "")
-                        } else {
-                            aiTestResult = L.t("失败：", "Failed: ") + ((res?["msg"] as? String) ?? "unknown")
+                        Task.detached(priority: .userInitiated) {
+                            let res = FeatureRuntime.shared.call(.featureNotes, ["op": "ai_test"])
+                            await MainActor.run {
+                                if (res?["ok"] as? Bool) == true {
+                                    aiTestResult = L.t("连接成功", "Connection OK") + (res?["title"].map { " · \($0)" } ?? "")
+                                } else {
+                                    aiTestResult = L.t("失败：", "Failed: ") + ((res?["msg"] as? String) ?? "unknown")
+                                }
+                            }
                         }
                     }
                     if let r = aiTestResult {
@@ -2706,30 +2711,6 @@ struct NotesSettings: View {
         .task {
             if aiProvider == "ollama" { loadOllamaModels() }
         }
-    }
-}
-
-/// Stage 1 占位：剪贴板 / 待办 / 笔记 / 文件传输 设置页（Stage 3/4 换实现）
-struct SettingsPlaceholder: View {
-    let title: String
-    let icon: String
-    let message: String
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-            Text(title)
-                .font(.title3)
-                .fontWeight(.semibold)
-            Text(message)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

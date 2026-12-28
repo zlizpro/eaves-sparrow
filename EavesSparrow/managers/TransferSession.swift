@@ -73,11 +73,12 @@ final class TransferSession: ObservableObject {
         let inbox = Self.inboxDirectory()
         try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
 
-        let provider: () -> [TransferServer.FileInfo] = {
-            DispatchQueue.main.sync {
-                MainActor.assumeIsolated { TransferSession.shared.transferFiles() }
-            }
+        let provider: () -> [TransferServer.FileInfo] = { [weak self] in
+            self?.currentFiles() ?? []
         }
+        refreshFilesSnapshot()
+        filesObserver = ShelfStateViewModel.shared.$items
+            .sink { [weak self] _ in self?.refreshFilesSnapshot() }
 
         do {
             let srv = try TransferServer(
@@ -142,6 +143,8 @@ final class TransferSession: ObservableObject {
     func stop() {
         idleTask?.cancel()
         idleTask = nil
+        filesObserver?.cancel()
+        filesObserver = nil
         server?.stop()
         server = nil
         isActive = false
@@ -168,7 +171,24 @@ final class TransferSession: ObservableObject {
         }
     }
 
-    /// 供 HTTP 服务（后台队列经 main.sync 调进来）：搁架里可下载的文件
+    /// 供 HTTP 服务（后台队列）读：搁架里可下载的文件（快照，避免 HTTP 线程 main.sync）
+    private let filesLock = NSLock()
+    private var filesSnapshot: [TransferServer.FileInfo] = []
+    private var filesObserver: AnyCancellable?
+
+    private func currentFiles() -> [TransferServer.FileInfo] {
+        filesLock.lock(); defer { filesLock.unlock() }
+        return filesSnapshot
+    }
+
+    private func refreshFilesSnapshot() {
+        let snap = transferFiles()
+        filesLock.lock()
+        filesSnapshot = snap
+        filesLock.unlock()
+    }
+
+    /// 主线程算一份：搁架里可下载的文件
     func transferFiles() -> [TransferServer.FileInfo] {
         var result: [TransferServer.FileInfo] = []
         let tvm = ShelfStateViewModel.shared

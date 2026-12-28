@@ -177,8 +177,10 @@ class EavesSparrowViewCoordinator: ObservableObject {
     
     @objc func sneakPeekEvent(_ notification: Notification) {
         let decoder = JSONDecoder()
+        // 强转改可选绑定：userInfo 为空 / 值不是 Data 时直接忽略，不崩
+        guard let payload = notification.userInfo?.first?.value as? Data else { return }
         if let decodedData = try? decoder.decode(
-            SharedSneakPeek.self, from: notification.userInfo?.first?.value as! Data)
+            SharedSneakPeek.self, from: payload)
         {
             let contentType =
                 decodedData.type == "brightness"

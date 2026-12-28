@@ -109,17 +109,31 @@ final class ClipboardMonitor: ObservableObject {
 
     // MARK: - plugin bridge
 
+    private var reloadInFlight = false
+
     func reload() {
-        guard let res = FeatureRuntime.shared.call(.featureClipboard, ["op": "load"]),
-              let arr = res["items"] as? [[String: Any]],
-              let data = try? JSONSerialization.data(withJSONObject: arr) else {
-            if !items.isEmpty { items = [] }
-            return
-        }
-        let dec = JSONDecoder()
-        dec.dateDecodingStrategy = .iso8601
-        if let list = try? dec.decode([ClipboardItem].self, from: data) {
-            items = list
+        // 插件 load 放后台线程；每 0.8s 轮询 + 结果相等就不 @Published（避免无谓重渲染）
+        guard !reloadInFlight else { return }
+        reloadInFlight = true
+        Task.detached(priority: .utility) { [weak self] in
+            let res = FeatureRuntime.shared.call(.featureClipboard, ["op": "load"])
+            var parsed: [ClipboardItem]?
+            if let arr = res?["items"] as? [[String: Any]],
+               let data = try? JSONSerialization.data(withJSONObject: arr) {
+                let dec = JSONDecoder()
+                dec.dateDecodingStrategy = .iso8601
+                parsed = try? dec.decode([ClipboardItem].self, from: data)
+            }
+            await MainActor.run {
+                guard let self else { return }
+                self.reloadInFlight = false
+                if res == nil {
+                    // 插件不可用（未装 / 已卸载）→ 清空列表
+                    if !self.items.isEmpty { self.items = [] }
+                    return
+                }
+                if let parsed, parsed != self.items { self.items = parsed }
+            }
         }
     }
 
