@@ -28,31 +28,31 @@
     "size": 118987
   },
   "feature-notes": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "minAppVersion": "0.3.37",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-notes-1.0.0/feature-notes-plugin-1.0.0.zip",
-    "sha256": "2d464078a143e343631a8ee6e88e2af646b3b4a55b85b85ed4dc5083ff9a382b",
-    "size": 153179
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-notes-1.0.1/feature-notes-plugin-1.0.1.zip",
+    "sha256": "33d9426d3f79c15baf9be6a8a2de8345150f1e735845d5f3218a8fd7ce200859",
+    "size": 156509
   },
   "feature-todo": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "minAppVersion": "0.3.37",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-todo-1.0.0/feature-todo-plugin-1.0.0.zip",
-    "sha256": "dc42f47476a3f085c31d8724cb4695c81e8637dad800969fd03872280e1a63d6",
-    "size": 111904
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-todo-1.0.1/feature-todo-plugin-1.0.1.zip",
+    "sha256": "5fa09d1b69dfca861eeb6e74e00b4794b8678afa2ef7dbed4f7c920727252a0b",
+    "size": 111903
   },
   "feature-clipboard": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "minAppVersion": "0.3.37",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-clipboard-1.0.0/feature-clipboard-plugin-1.0.0.zip",
-    "sha256": "376348fd0249b934ef56b74585a02fb54d08376d48ac0eb33a3d7eef8c7a6b55",
-    "size": 167024
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-clipboard-1.0.1/feature-clipboard-plugin-1.0.1.zip",
+    "sha256": "95071ca79f0703974c77bc53b42e084ca147c7d93aa491ab0908f8795ff384dd",
+    "size": 167021
   },
   "feature-messauto": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "minAppVersion": "0.3.38",
-    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-messauto-1.0.0/feature-messauto-plugin-1.0.0.zip",
-    "sha256": "2d2d39f608314c32e4be0343851a368da0443e646f74e0a9d4d2828274dbeb80",
-    "size": 245963
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-messauto-1.0.1/feature-messauto-plugin-1.0.1.zip",
+    "sha256": "9a43255af672081151261d4b7304c84d754487ed39afc2aba2a05edca83c3630",
+    "size": 245829
   }
 }
