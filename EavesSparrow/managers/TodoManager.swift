@@ -7,6 +7,7 @@
 //
 
 import EventKit
+import Defaults
 import SwiftUI
 
 struct TodoItem: Identifiable, Equatable {
@@ -91,17 +92,20 @@ final class TodoManager: ObservableObject {
         if let due { req["due"] = due.timeIntervalSince1970 } else { req["due"] = NSNull() }
         _ = await call(req)
         await reload()
+        TodoCalendarSync.runIfEnabled()
     }
 
     /// 勾选/取消完成（写回 Reminders）
     func toggle(_ item: TodoItem) async {
         _ = await call(["op": "toggle", "id": item.id])
         await reload()
+        TodoCalendarSync.runIfEnabled()
     }
 
     func delete(_ item: TodoItem) async {
         _ = await call(["op": "delete", "id": item.id])
         await reload()
+        TodoCalendarSync.runIfEnabled()
     }
 
     /// 快速添加（默认列表 = 系统默认提醒事项列表）；due 非 nil 时不从标题解析时间
@@ -112,6 +116,7 @@ final class TodoManager: ObservableObject {
         Task.detached(priority: .userInitiated) { [weak self] in
             _ = FeatureRuntime.shared.call(.featureTodo, req)
             await self?.reload()
+            await MainActor.run { TodoCalendarSync.runIfEnabled() }
         }
         return true
     }
@@ -127,5 +132,28 @@ final class TodoManager: ObservableObject {
             return (title, due)
         }
         return (raw, nil)
+    }
+}
+
+/// 待办 → 「檐雀待办」日历同步（插件 feature-todo 的 `sync_calendar` op）
+/// 宿主触发点：TodoSettings 开关变更 / 待办增删改勾选后 / App 启动。
+@MainActor
+enum TodoCalendarSync {
+    static func runIfEnabled() {
+        guard Defaults[.todoCalendarSyncEnabled],
+              FeatureRuntime.shared.isAvailable(.featureTodo) else { return }
+        Task.detached(priority: .utility) {
+            let res = FeatureRuntime.shared.call(.featureTodo, ["op": "sync_calendar", "calendarName": "檐雀待办"])
+            let ok = (res?["ok"] as? Bool) ?? false
+            if ok {
+                let c = (res?["created"] as? Int) ?? 0
+                let u = (res?["updated"] as? Int) ?? 0
+                let r = (res?["removed"] as? Int) ?? 0
+                let cf = (res?["conflicts"] as? [[String: Any]])?.count ?? 0
+                Log.shared.info("todo calendar sync: created=\(c) updated=\(u) removed=\(r) conflicts=\(cf)")
+            } else {
+                Log.shared.info("todo calendar sync failed: \(res?["err"] as? String ?? "-")")
+            }
+        }
     }
 }

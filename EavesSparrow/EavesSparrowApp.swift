@@ -574,6 +574,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             MessAutoManager.shared.applySettings()
         }
+        // 待办日历同步（P2：开关开着时启动同步一次）
+        Task { @MainActor in
+            TodoCalendarSync.runIfEnabled()
+        }
         #if DEBUG
         if runTransferProbeIfRequested() { return }
         if runLyricsProbeIfRequested() { return }

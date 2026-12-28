@@ -2401,6 +2401,7 @@ struct TodoSettings: View {
     @ObservedObject private var todo = TodoManager.shared
     @Default(.todoDefaultReminder) private var defaultReminder
     @Default(.todoShowCompleted) private var showCompleted
+    @Default(.todoCalendarSyncEnabled) private var calendarSync
     @State private var status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .reminder)
 
     private var hasAccess: Bool {
@@ -2455,6 +2456,18 @@ struct TodoSettings: View {
             }
 
             Section {
+                Defaults.Toggle(key: .todoCalendarSyncEnabled) {
+                    Text(L.t("同步到「檐雀待办」日历", "Sync to the 「檐雀待办」 calendar"))
+                }
+            } header: {
+                Text(L.t("日历同步", "Calendar sync"))
+            } footer: {
+                Text(L.t("把有日期的待办同步到专属「檐雀待办」日历（60 天滚动；已完成 90 天内显示 ✓；与其它日历撞车会记日志）。需要日历权限。",
+                         "Mirror dated to-dos into a dedicated calendar (60-day window; completed items marked ✓ for 90 days; overlaps written to the log). Requires Calendar access."))
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 LabeledContent("To-dos loaded") {
                     Text("\(todo.items.count)")
                 }
@@ -2472,6 +2485,7 @@ struct TodoSettings: View {
             await todo.requestAccessIfNeeded()
             status = EKEventStore.authorizationStatus(for: .reminder)
         }
+        .onChange(of: calendarSync) { _, _ in TodoCalendarSync.runIfEnabled() }
     }
 
     @ViewBuilder private var badge: some View {

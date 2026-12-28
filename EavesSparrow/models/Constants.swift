@@ -166,6 +166,8 @@ extension Defaults.Keys {
     static let featurePluginsAutoInstall = Key<Bool>("featurePluginsAutoInstall", default: true)
     /// F-08 首次引导横幅已展示的版本（一次性；版本跳变后再弹一次）
     static let featureBannerSeenVersion = Key<String>("featureBannerSeenVersion", default: "")
+    /// 待办日历同步开关（P2：待办插件 → 专属「檐雀待办」日历）
+    static let todoCalendarSyncEnabled = Key<Bool>("todoCalendarSyncEnabled", default: false)
     /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
     static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
     static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 30)
