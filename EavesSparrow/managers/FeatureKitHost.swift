@@ -178,3 +178,19 @@ final class FeatureRuntime {
         "anthropic": "claude-sonnet-4-5",
     ]
 }
+
+/// F-08 首次引导横幅：版本跳变后一次性展示（Defaults 记录已展示版本；首次安装走欢迎页不叠加）
+enum FeatureOnboarding {
+    static var currentVersion: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0"
+    }
+
+    static var bannerVisible: Bool {
+        if UserDefaults.standard.bool(forKey: "firstLaunch") { return false }
+        return Defaults[.featureBannerSeenVersion] != currentVersion
+    }
+
+    static func dismiss() {
+        Defaults[.featureBannerSeenVersion] = currentVersion
+    }
+}

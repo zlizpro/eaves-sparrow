@@ -23,6 +23,18 @@ struct SettingsView: View {
 
     let updaterController: SPUStandardUpdaterController?
 
+    /// F-05 侧栏「插件」徽标：有可装 →「N 个可装」；否则有更新 →「有更新」
+    private var pluginsBadge: String? {
+        let missing = PluginKind.featureKinds.filter { installer.installed[$0] == nil }.count
+        if missing > 0 {
+            return L.t("\(missing) 个可装", "\(missing) available")
+        }
+        if PluginKind.featureKinds.contains(where: { installer.outdated[$0] != nil }) {
+            return L.t("有更新", "Updates")
+        }
+        return nil
+    }
+
     init(updaterController: SPUStandardUpdaterController? = nil) {
         self.updaterController = updaterController
     }
@@ -62,7 +74,18 @@ struct SettingsView: View {
                 }
                 Section("Tools") {
                     NavigationLink(value: "Plugins") {
-                        Label(L.t("插件", "Plugins"), systemImage: "puzzlepiece.extension")
+                        HStack(spacing: 5) {
+                            Label(L.t("插件", "Plugins"), systemImage: "puzzlepiece.extension")
+                            Spacer(minLength: 0)
+                            if let badge = pluginsBadge {
+                                Text(badge)
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
                     }
                     NavigationLink(value: "Shelf") {
                         Label("Shelf", systemImage: "books.vertical")
@@ -125,8 +148,12 @@ struct SettingsView: View {
             .toolbar(removing: .sidebarToggle)
             .navigationSplitViewColumnWidth(200)
         } detail: {
-            Group {
-                switch selectedTab {
+            VStack(spacing: 0) {
+                if FeatureOnboarding.bannerVisible {
+                    FeatureMigrationBanner()
+                }
+                Group {
+                    switch selectedTab {
                 case "General":
                     GeneralSettings()
                 case "Appearance":
@@ -177,6 +204,7 @@ struct SettingsView: View {
                     }
                 default:
                     GeneralSettings()
+                }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2093,6 +2121,7 @@ struct Shortcuts: View {
                 KeyboardShortcuts.Recorder("Quick note:", name: .quickNote)
                 KeyboardShortcuts.Recorder("New to-do:", name: .quickTodo)
                 KeyboardShortcuts.Recorder("Clipboard history:", name: .clipboardHistory)
+                FeatureMissingChip()
             } header: {
                 Text("Quick capture")
             } footer: {
@@ -2706,6 +2735,73 @@ struct FeaturePluginsSettings: View {
                 }
             } else {
                 Button(L.t("安装", "Install")) { Task { await installer.install(kind) } }
+            }
+        }
+    }
+}
+
+// MARK: - [eavesparrow] T3.8 发现性剩余：首次引导横幅（F-08）+ 空状态 chip（F-09）；侧栏徽标 F-05 见 SettingsView.pluginsBadge
+
+/// F-08 首次引导横幅：版本跳变后一次性显示在设置内容顶部；点一下进「插件」页，不重复弹
+struct FeatureMigrationBanner: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "puzzlepiece.extension.fill")
+            Text(L.t("功能已插件化：设置 → 插件 一键安装/更新", "Features are now plugins: install or update them in Settings → Plugins"))
+                .font(.system(size: 12, weight: .medium))
+            Spacer(minLength: 8)
+            Button(L.t("去插件页", "Open Plugins")) {
+                NotificationCenter.default.post(name: SettingsView.switchTabNotification, object: "Plugins")
+                FeatureOnboarding.dismiss()
+            }
+            .controlSize(.small)
+            Button {
+                FeatureOnboarding.dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 34)
+        .background(Color.accentColor.opacity(0.12))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            NotificationCenter.default.post(name: SettingsView.switchTabNotification, object: "Plugins")
+            FeatureOnboarding.dismiss()
+        }
+    }
+}
+
+/// F-09 空状态提示 chip：某功能插件未安装时显示一行弱提示；点击深链到「插件」页；装了整行消失
+struct FeatureMissingChip: View {
+    @ObservedObject private var installer = PluginInstaller.shared
+
+    private var missing: [PluginKind] {
+        PluginKind.featureKinds.filter { installer.installed[$0] == nil }
+    }
+
+    @ViewBuilder
+    var body: some View {
+        if !missing.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(missing, id: \.self) { kind in
+                    Button {
+                        NotificationCenter.default.post(name: SettingsView.switchTabNotification, object: "Plugins")
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "puzzlepiece.extension")
+                            Text(L.t("「\(kind.title)」功能未安装 · 去设置 → 插件安装",
+                                     "“\(kind.title)” is not installed · Settings → Plugins"))
+                            Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+                        }
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }

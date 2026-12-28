@@ -164,6 +164,8 @@ extension Defaults.Keys {
     static let notesAIBaseURL = Key<String>("notesAIBaseURL", default: "")
     static let notesAIModel = Key<String>("notesAIModel", default: "")
     static let featurePluginsAutoInstall = Key<Bool>("featurePluginsAutoInstall", default: true)
+    /// F-08 首次引导横幅已展示的版本（一次性；版本跳变后再弹一次）
+    static let featureBannerSeenVersion = Key<String>("featureBannerSeenVersion", default: "")
     /// 桌面逐行歌词窗（复刻 LyricsX Karaoke 歌词窗）
     static let lyricsDesktopEnabled = Key<Bool>("lyricsDesktopEnabled", default: false)
     static let lyricsDesktopFontSize = Key<Double>("lyricsDesktopFontSize", default: 30)
