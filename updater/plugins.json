@@ -26,5 +26,26 @@
     "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-live-1.1.2/live-plugin-1.1.2.zip",
     "sha256": "82d6613b9475858860a4d792a2391d46ae97217343ff4fd4423013cb21edc469",
     "size": 118987
+  },
+  "feature-notes": {
+    "version": "1.0.0",
+    "minAppVersion": "0.3.37",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-notes-1.0.0/feature-notes-plugin-1.0.0.zip",
+    "sha256": "2d464078a143e343631a8ee6e88e2af646b3b4a55b85b85ed4dc5083ff9a382b",
+    "size": 153179
+  },
+  "feature-todo": {
+    "version": "1.0.0",
+    "minAppVersion": "0.3.37",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-todo-1.0.0/feature-todo-plugin-1.0.0.zip",
+    "sha256": "dc42f47476a3f085c31d8724cb4695c81e8637dad800969fd03872280e1a63d6",
+    "size": 111904
+  },
+  "feature-clipboard": {
+    "version": "1.0.0",
+    "minAppVersion": "0.3.37",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-clipboard-1.0.0/feature-clipboard-plugin-1.0.0.zip",
+    "sha256": "376348fd0249b934ef56b74585a02fb54d08376d48ac0eb33a3d7eef8c7a6b55",
+    "size": 167024
   }
 }

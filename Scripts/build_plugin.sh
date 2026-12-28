@@ -1,8 +1,9 @@
 #!/bin/bash
 # 檐雀插件打包脚本（libmpv / cast-receiver / lvguo-core / live 电视直播）
 #
-# 用法: Scripts/build_plugin.sh [all|libmpv|cast-receiver|lvguo-core|live] [plugin-version]
+# 用法: Scripts/build_plugin.sh [all|libmpv|cast-receiver|lvguo-core|live|feature-notes|feature-todo|feature-clipboard] [plugin-version]
 #   例: Scripts/build_plugin.sh all 1.0.0
+#   例: MIN_APP=0.3.37 Scripts/build_plugin.sh feature-notes 1.0.0
 #
 # 产物:
 #   ~/dev/eavesparrow-release/libmpv-plugin-<ver>.zip
@@ -107,10 +108,17 @@ build_live() {
   echo "built $zip ($(stat -f%z "$zip") bytes)"
 }
 
+build_feature() { # $1 = short (notes|todo|clipboard) — 交给 MacPluginKit 的构建脚本（双架构+lipo+签名+zip）
+  MIN_APP="$MIN_APP" "$HOME/dev/MacPluginKit/Scripts/build_feature_plugin.sh" "feature-$1" "$VER"
+}
+
 [ "$WHAT" = "all" -o "$WHAT" = "libmpv" ] && build_libmpv
 [ "$WHAT" = "all" -o "$WHAT" = "cast-receiver" ] && build_cast
 [ "$WHAT" = "all" -o "$WHAT" = "lvguo-core" ] && build_lvguo
 [ "$WHAT" = "all" -o "$WHAT" = "live" ] && build_live
+[ "$WHAT" = "feature-notes" ] && build_feature notes
+[ "$WHAT" = "feature-todo" ] && build_feature todo
+[ "$WHAT" = "feature-clipboard" ] && build_feature clipboard
 
 # update updater/plugins.json
 env -u PYTHONPATH /usr/bin/python3 - "$ROOT" "$OUT" "$VER" "$MIN_APP" "$REPO" "$WHAT" <<'PY'
@@ -150,6 +158,9 @@ if what in ('all', 'lvguo-core'):
         "sha256": h,
         "size": os.path.getsize(zp),
     }
+for fid in ('feature-notes', 'feature-todo', 'feature-clipboard'):
+    if what in ('all', fid):
+        cat[fid] = entry(fid, f'{fid}-plugin-{ver}.zip')
 json.dump(cat, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 print('plugins.json updated:', ', '.join(f"{k} v{v['version']}" for k, v in cat.items()))
 PY
