@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.3.41</title>
+            <pubDate>Tue, 29 Dec 2026 18:05:40 +0800</pubDate>
+            <sparkle:version>77</sparkle:version>
+            <sparkle:shortVersionString>0.3.41</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.3.41：Cast+ 鸿蒙投屏插件 + 投屏设置折叠卡片 + 引擎插件统一管理]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.3.41/EavesSparrow-0.3.41.zip" sparkle:edSignature="r7Tfgd51Xjiuqayalj4kd3ztT08e1RbumdDEN08B2RHVeATUD6mSapCW55nkI66u4oHGoCY0awWcQiLe4CcvBA==" length="6551010" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.3.40</title>
             <pubDate>Mon, 28 Dec 2026 14:55:13 +0800</pubDate>
             <sparkle:version>76</sparkle:version>
