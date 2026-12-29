@@ -58,7 +58,7 @@
   "castplus": {
     "version": "0.1.24",
     "minAppVersion": "0.3.40",
-    "url": "https://github.com/jseparator/CastPlus/releases/download/plugin-castplus-0.1.24/castplus-plugin-0.1.24.zip",
+    "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-castplus-0.1.24/castplus-plugin-0.1.24.zip",
     "sha256": "9a3f120c7e5fb48697f321d429f20a57362697d91549660ee1ac0e5e3f02eff7",
     "size": 1915554
   }

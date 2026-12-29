@@ -6,6 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$HOME/dev/eavesparrow-release"
 REPO="jseparator/CastPlus"
+RELEASE_REPO="zlizpro/eaves-sparrow"
 MIN_APP="${MIN_APP:-$(grep -m1 'MARKETING_VERSION' "$ROOT/EavesSparrow.xcodeproj/project.pbxproj" | sed 's/[^0-9.]//g')}"
 [ -n "$MIN_APP" ] || MIN_APP="0.3.40"
 FORCE="${FORCE:-0}"
@@ -71,7 +72,7 @@ import hashlib,json,os,sys
 p,zip_path,ver,minapp,repo=sys.argv[1:6]
 cat=json.load(open(p,encoding='utf-8')) if os.path.exists(p) else {}
 cat['castplus']={"version":ver,"minAppVersion":minapp,
- "url":f"https://github.com/{repo}/releases/download/plugin-castplus-{ver}/castplus-plugin-{ver}.zip",
+ "url":f"https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-castplus-{ver}/castplus-plugin-{ver}.zip",
  "sha256":hashlib.sha256(open(zip_path,'rb').read()).hexdigest(),"size":os.path.getsize(zip_path)}
 json.dump(cat,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2)
 print('plugins.json updated: castplus v'+ver)
