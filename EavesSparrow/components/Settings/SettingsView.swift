@@ -2759,23 +2759,65 @@ struct FeaturePluginsSettings: View {
             }
 
             Section {
-                ForEach([PluginKind.libmpv, .castReceiver, .lvguoCore, .live], id: \.self) { kind in
-                    HStack {
-                        Text(kind.title)
+                ForEach([PluginKind.libmpv, .castReceiver, .lvguoCore, .castplus, .live], id: \.self) { kind in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(kind.title)
+                            Text(engineDesc(kind)).font(.caption).foregroundStyle(.secondary)
+                        }
                         Spacer()
-                        Text(installer.installed[kind].map { "v\($0)" } ?? L.t("未安装", "Not installed"))
-                            .foregroundStyle(.secondary)
+                        engineActions(kind)
                     }
                 }
             } header: {
                 Text(L.t("引擎插件", "Engine plugins"))
             } footer: {
-                Text(L.t("引擎随宿主自动管理。", "Engine plugins are managed automatically."))
+                Text(L.t("引擎插件在此统一安装、更新、移除；投屏/播放设置里的开关在启用时会自动下载对应插件。",
+                         "Install, update or remove engine plugins here; toggles in Cast/Player settings auto-download the matching plugin when enabled."))
                     .foregroundStyle(.secondary)
             }
         }
         .navigationTitle(L.t("插件", "Plugins"))
         .task { await installer.checkForUpdates() }
+    }
+
+    private func engineDesc(_ kind: PluginKind) -> String {
+        switch kind {
+        case .libmpv: return L.t("内嵌播放器内核 · 约 26 MB", "Embedded player core · ~26 MB")
+        case .castReceiver: return L.t("Google Cast 接收器 · 约 9 MB", "Google Cast receiver · ~9 MB")
+        case .lvguoCore: return L.t("果多 TV 取流核心 · 约 4 MB", "GuoDuo TV core · ~4 MB")
+        case .castplus: return L.t("华为 Cast+ 鸿蒙无线投屏（原生低延迟 + 反控）· 约 2.2 MB", "Huawei Cast+ HarmonyOS projection (native low latency + reverse control) · ~2.2 MB")
+        case .live: return L.t("电视直播源发现 / 校验 · 约 0.3 MB", "Live TV source discovery / verification · ~0.3 MB")
+        default: return ""
+        }
+    }
+
+    @ViewBuilder private func engineActions(_ kind: PluginKind) -> some View {
+        switch installer.state(kind) {
+        case .downloading, .installing:
+            ProgressView().controlSize(.small)
+        case .failed(let msg):
+            Text(msg).font(.caption).foregroundStyle(.red).lineLimit(1).frame(maxWidth: 200, alignment: .trailing)
+            Button(L.t("重试", "Retry")) {
+                installer.clearFailure(kind)
+                Task { await installer.install(kind) }
+            }
+            .controlSize(.small)
+        case .idle:
+            if let v = installer.installed[kind] {
+                if let newer = installer.outdated[kind] {
+                    Button(L.t("更新到 ", "Update to ") + newer) { Task { await installer.install(kind) } }
+                        .controlSize(.small)
+                } else {
+                    Text("v\(v)").foregroundStyle(.secondary).font(.caption)
+                    Button(L.t("移除", "Remove")) { installer.uninstall(kind) }
+                        .controlSize(.small)
+                }
+            } else {
+                Button(L.t("安装", "Install")) { Task { await installer.install(kind) } }
+                    .controlSize(.small)
+            }
+        }
     }
 
     @ViewBuilder private func pluginActions(_ kind: PluginKind) -> some View {

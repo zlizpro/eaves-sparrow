@@ -54,5 +54,12 @@
     "url": "https://github.com/zlizpro/eaves-sparrow/releases/download/plugin-feature-messauto-1.0.1/feature-messauto-plugin-1.0.1.zip",
     "sha256": "9a43255af672081151261d4b7304c84d754487ed39afc2aba2a05edca83c3630",
     "size": 245829
+  },
+  "castplus": {
+    "version": "0.1.24",
+    "minAppVersion": "0.3.40",
+    "url": "https://github.com/jseparator/CastPlus/releases/download/plugin-castplus-0.1.24/castplus-plugin-0.1.24.zip",
+    "sha256": "9a3f120c7e5fb48697f321d429f20a57362697d91549660ee1ac0e5e3f02eff7",
+    "size": 1915554
   }
 }

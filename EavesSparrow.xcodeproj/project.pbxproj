@@ -94,6 +94,10 @@
 		FA900000000000000000200D /* AutomationPermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA900000000000000000100D /* AutomationPermission.swift */; };
 		FA7000000000000000002B01 /* MPVAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001B01 /* MPVAPI.swift */; };
 		FA7000000000000000002B02 /* PluginStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001B02 /* PluginStore.swift */; };
+		FA7000000000000000002C01 /* CastPlusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C01 /* CastPlusService.swift */; };
+		FA7000000000000000002C02 /* NativeChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C02 /* NativeChannel.swift */; };
+		FA7000000000000000002C03 /* NativeMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C03 /* NativeMedia.swift */; };
+		FA7000000000000000002C04 /* NativeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C04 /* NativeWindow.swift */; };
 		FA9000000000000000002008 /* PermissionsCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001008 /* PermissionsCenter.swift */; };
 		FA9000000000000000002005 /* QuickNoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001005 /* QuickNoteStore.swift */; };
 		FA9000000000000000002006 /* NotesViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9000000000000000001006 /* NotesViews.swift */; };
@@ -326,6 +330,10 @@
 		FA900000000000000000100D /* AutomationPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationPermission.swift; sourceTree = "<group>"; };
 		FA7000000000000000001B01 /* MPVAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPVAPI.swift; sourceTree = "<group>"; };
 		FA7000000000000000001B02 /* PluginStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginStore.swift; sourceTree = "<group>"; };
+		FA7000000000000000001C01 /* CastPlusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastPlusService.swift; sourceTree = "<group>"; };
+		FA7000000000000000001C02 /* NativeChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeChannel.swift; sourceTree = "<group>"; };
+		FA7000000000000000001C03 /* NativeMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMedia.swift; sourceTree = "<group>"; };
+		FA7000000000000000001C04 /* NativeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeWindow.swift; sourceTree = "<group>"; };
 		FA9000000000000000001008 /* PermissionsCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsCenter.swift; sourceTree = "<group>"; };
 		FA9000000000000000001005 /* QuickNoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNoteStore.swift; sourceTree = "<group>"; };
 		FA9000000000000000001006 /* NotesViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesViews.swift; sourceTree = "<group>"; };
@@ -905,6 +913,10 @@
 				FA7000000000000000001002 /* AppModel.swift */,
 				FA7000000000000000001B01 /* MPVAPI.swift */,
 				FA7000000000000000001B02 /* PluginStore.swift */,
+				FA7000000000000000001C01 /* CastPlusService.swift */,
+				FA7000000000000000001C02 /* NativeChannel.swift */,
+				FA7000000000000000001C03 /* NativeMedia.swift */,
+				FA7000000000000000001C04 /* NativeWindow.swift */,
 				FA7000000000000000001003 /* AudioArtwork.swift */,
 				FA7000000000000000001004 /* AudioCache.swift */,
 				FA7000000000000000001006 /* BiliAPI.swift */,
@@ -1163,6 +1175,10 @@
 				FA900000000000000000200D /* AutomationPermission.swift in Sources */,
 				FA7000000000000000002B01 /* MPVAPI.swift in Sources */,
 				FA7000000000000000002B02 /* PluginStore.swift in Sources */,
+				FA7000000000000000002C01 /* CastPlusService.swift in Sources */,
+				FA7000000000000000002C02 /* NativeChannel.swift in Sources */,
+				FA7000000000000000002C03 /* NativeMedia.swift in Sources */,
+				FA7000000000000000002C04 /* NativeWindow.swift in Sources */,
 				FA9000000000000000002008 /* PermissionsCenter.swift in Sources */,
 				FA9000000000000000002005 /* QuickNoteStore.swift in Sources */,
 				FA9000000000000000002006 /* NotesViews.swift in Sources */,
@@ -1312,14 +1328,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 76;
+				CURRENT_PROJECT_VERSION = 77;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EavesSparrowXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = EavesSparrowXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.40;
+				MARKETING_VERSION = 0.3.41;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow.EavesSparrowXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1337,14 +1353,14 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 76;
+				CURRENT_PROJECT_VERSION = 77;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EavesSparrowXPCHelper/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = EavesSparrowXPCHelper;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.40;
+				MARKETING_VERSION = 0.3.41;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow.EavesSparrowXPCHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1492,7 +1508,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 76;
+				CURRENT_PROJECT_VERSION = 77;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"EavesSparrow/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1530,7 +1546,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.40;
+				MARKETING_VERSION = 0.3.41;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow;
 				PRODUCT_NAME = "EavesSparrow";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1557,7 +1573,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Eaves Sparrow Signing";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 76;
+				CURRENT_PROJECT_VERSION = 77;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"EavesSparrow/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -1594,7 +1610,7 @@
 					"$(SRCROOT)/Vendor/CLibMPV",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.40;
+				MARKETING_VERSION = 0.3.41;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zliz.eavesparrow;
 				PRODUCT_NAME = "EavesSparrow";
 				PROVISIONING_PROFILE_SPECIFIER = "";

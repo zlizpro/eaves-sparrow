@@ -108,6 +108,28 @@ build_live() {
   echo "built $zip ($(stat -f%z "$zip") bytes)"
 }
 
+build_castplus() {
+  # Cast+（华为鸿蒙无线投屏）接收内核：~/dev/eaves-castplus（jseparator/CastPlus fork，MIT）
+  local d="$TMP/castplus"
+  mkdir -p "$d"
+  local src="${CASTPLUS_SRC:-$HOME/dev/eaves-castplus}"
+  local tc="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin"
+  [ -d "$src" ] || { echo "missing CastPlus source: $src" >&2; exit 1; }
+  RUSTC="$tc/bin/rustc" "$tc/bin/cargo" build --release --manifest-path "$src/Cargo.toml" --target aarch64-apple-darwin -j 4
+  RUSTC="$tc/bin/rustc" "$tc/bin/cargo" build --release --manifest-path "$src/Cargo.toml" --target x86_64-apple-darwin -j 4
+  lipo -create "$src/target/aarch64-apple-darwin/release/castplus-discovery" \
+               "$src/target/x86_64-apple-darwin/release/castplus-discovery" \
+               -output "$d/eaves-castplus"
+  chmod 755 "$d/eaves-castplus"
+  ensure_signed "$d/eaves-castplus"
+  [ -f "$src/LICENSE" ] && cp "$src/LICENSE" "$d/LICENSE-CastPlus.txt"
+  write_manifest "$d" "castplus" "Cast+ (HarmonyOS projection)"
+  local zip="$OUT/castplus-plugin-$VER.zip"
+  rm -f "$zip"
+  (cd "$d" && zip -r -q -X "$zip" .)
+  echo "built $zip ($(stat -f%z "$zip") bytes)"
+}
+
 build_feature() { # $1 = short (notes|todo|clipboard|messauto) — 交给 MacPluginKit 的构建脚本（双架构+lipo+签名+zip）
   MIN_APP="$MIN_APP" "$HOME/dev/MacPluginKit/Scripts/build_feature_plugin.sh" "feature-$1" "$VER"
 }
@@ -116,6 +138,7 @@ build_feature() { # $1 = short (notes|todo|clipboard|messauto) — 交给 MacPlu
 [ "$WHAT" = "all" -o "$WHAT" = "cast-receiver" ] && build_cast
 [ "$WHAT" = "all" -o "$WHAT" = "lvguo-core" ] && build_lvguo
 [ "$WHAT" = "all" -o "$WHAT" = "live" ] && build_live
+[ "$WHAT" = "all" -o "$WHAT" = "castplus" ] && build_castplus
 [ "$WHAT" = "feature-notes" ] && build_feature notes
 [ "$WHAT" = "feature-todo" ] && build_feature todo
 [ "$WHAT" = "feature-clipboard" ] && build_feature clipboard
@@ -146,6 +169,8 @@ if what in ('all', 'cast-receiver'):
     cat['cast-receiver'] = entry('cast-receiver', f'cast-receiver-plugin-{ver}.zip')
 if what in ('all', 'live'):
     cat['live'] = entry('live', f'live-plugin-{ver}.zip')
+if what in ('all', 'castplus'):
+    cat['castplus'] = entry('castplus', f'castplus-plugin-{ver}.zip')
 if what in ('all', 'lvguo-core'):
     # plugin version tracks the upstream lvguo-core version (1.5.1), not the generic plugin VER
     lver = os.environ.get('LVGUO_CORE_VERSION', '1.5.1')

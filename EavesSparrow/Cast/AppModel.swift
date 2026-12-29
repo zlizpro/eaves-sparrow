@@ -607,6 +607,7 @@ final class AppModel: ObservableObject {
         Log.shared.info("EavesSparrow cast started http=\(http.port) name=\(s.friendlyName) player=\(s.player)")
 
         if s.castEnabled { startCastIfNeeded() }
+        if s.castPlusEnabled { startCastPlusIfNeeded() }
         if s.localSendEnabled { startLocalSendIfNeeded() }
 
         // dev/test hook: MACASTSWIFT_DEBUG=openmessages → show the messages window shortly after launch
@@ -696,6 +697,7 @@ final class AppModel: ObservableObject {
         ssdp?.stop()
         castService.stop()
         castPort = 0
+        CastPlusService.shared.stop()
         endAudio()
         stopLocalSend()
         nva?.stop()
@@ -736,6 +738,7 @@ final class AppModel: ObservableObject {
         ssdp?.stop()
         castService.stop()
         endAudio()
+        CastPlusService.shared.stopSync()
         stopLocalSend()
         nva?.stop()
         engine?.shutdownSync()
@@ -778,6 +781,74 @@ final class AppModel: ObservableObject {
         } else {
             castService.stop()
             castPort = 0
+        }
+    }
+
+    // MARK: - Cast+（华为鸿蒙无线投屏，插件）
+
+    private func startCastPlusIfNeeded() {
+        guard store.settings.castPlusEnabled else { return }
+        guard PluginStore.shared.isInstalled(.castplus) else {
+            store.update { $0.castPlusEnabled = false }
+            settings = store.settings
+            Log.shared.info("Cast+: castplus plugin not installed → castPlusEnabled reset to false")
+            return
+        }
+        CastPlusService.shared.startIfNeeded()
+    }
+
+    func castPlusPluginDidChange() {
+        guard store.settings.castPlusEnabled else { return }
+        CastPlusService.shared.stop(keepStatus: true)
+        CastPlusService.shared.start()
+    }
+
+    func setCastPlus(_ on: Bool) {
+        guard on != store.settings.castPlusEnabled else { return }
+        store.update { $0.castPlusEnabled = on }
+        settings = store.settings
+        if on {
+            if !PluginStore.shared.isInstalled(.castplus) {
+                Notifier.notify(title: AppIdentity.name,
+                                body: L.t("Cast+ 插件未安装（设置 → 投屏 → 下载并启用）",
+                                          "Cast+ plugin is not installed (Settings → Cast → Download & Enable)"))
+                store.update { $0.castPlusEnabled = false }
+                settings = store.settings
+                return
+            }
+            CastPlusService.shared.start()
+        } else {
+            CastPlusService.shared.stop()
+        }
+    }
+
+    func setCastPlusViewMode(_ id: String) {
+        guard id != store.settings.castPlusViewMode else { return }
+        store.update { $0.castPlusViewMode = id }
+        settings = store.settings
+        if store.settings.castPlusEnabled {
+            CastPlusService.shared.stop(keepStatus: true)
+            CastPlusService.shared.start()
+        }
+    }
+
+    func setCastPlusMirrorControl(_ on: Bool) {
+        guard on != store.settings.castPlusMirrorControl else { return }
+        store.update { $0.castPlusMirrorControl = on }
+        settings = store.settings
+        if store.settings.castPlusEnabled {
+            CastPlusService.shared.stop(keepStatus: true)
+            CastPlusService.shared.start()
+        }
+    }
+
+    func setCastPlusProfile(_ id: String) {
+        guard id != store.settings.castPlusProfile else { return }
+        store.update { $0.castPlusProfile = id }
+        settings = store.settings
+        if store.settings.castPlusEnabled {
+            CastPlusService.shared.stop(keepStatus: true)
+            CastPlusService.shared.start()
         }
     }
 

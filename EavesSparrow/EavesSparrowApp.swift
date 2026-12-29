@@ -487,6 +487,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        if let tab = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_SETTINGS"] {
+            // dev/test hook: EAVESSPARROW_OPEN_SETTINGS=Cast → 启动后打开设置窗口并切到指定页
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.2))
+                let target = tab.isEmpty ? "Cast" : tab
+                SettingsView.pendingTab = target
+                SettingsWindowController.shared.showWindow()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    NotificationCenter.default.post(name: SettingsView.switchTabNotification, object: target)
+                }
+            }
+        }
         // 启动后静默检查并升级已安装插件（lvguo-core / live 等；不动主程序）
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(5))

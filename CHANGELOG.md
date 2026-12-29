@@ -1,5 +1,8 @@
 # CHANGELOG — 檐雀（EavesSparrow）
 
+- **0.3.41 / build 77**：① 新增 Cast+（华为鸿蒙无线投屏）插件 `castplus`（jseparator/CastPlus v0.1.24 Rust 内核，MIT，~2.2 MB 双架构）：鸿蒙手机「控制中心 → 无线投屏」可发现本机，6 位 PIN 配对 + 钥匙串 HiChain 免输码重连；宿主内置 CastPlus 原生播放器（VideoToolbox 硬解 + Metal + AVFoundation、交互/观影双模式、自动裁剪、W/F/C/M/Esc 快捷键）与 UIBC 反控（点击/长按/拖动/滚轮/方向键/右键或 Esc 返回，C 开关）；画质 6 档 / 画面比例 4 种；单实例端口检测（UDP 5684 / TCP 62110）与残留 helper 清理；② 设置→投屏 重做为「基础 / 投屏协议 / 播放 / 高级」分类折叠卡片（手风琴，标题带状态摘要）；③ 设置→插件 的「引擎插件」纳入 Cast+ 并统一提供安装/更新/移除；未安装的引擎插件在投屏页隐藏对应设置项与名称；④ Cast+ 服务审计修复（管道 EOF 线程泄漏、停止时主线程等待、错误状态覆盖等）；⑤ 同步上游更新脚本 `Scripts/update_castplus_upstream.sh` + 每周检查提醒
+
+
 - **0.3.40 / build 76**：移除投屏「网页设置」（与设置页重复且端口指错）：删设置→投屏的「打开网页设置」按钮、`GET /` 与 `/api?query=…` 路由、WebAdmin 页面 HTML/`api`/未用 `filesPage`（保留 `/files` 手机网页上传页与 DLNA/上传相关路由）；footer 文案同步更新
 
 - **0.3.39 / build 75**：① 待办日历同步入口 —— 设置→待办「日历同步」开关，待办增删改/勾选/启动时同步到专属「檐雀待办」日历（60 天滚动、完成 90 天 ✓、撞车记日志）；② 插件管理改进 —— per-plugin 移除记忆（移除的插件不再在启动/周期自动装回，插件页该行显示「已移除 · 不会自动装回」+ 安装；其它未装插件照常自动装）+ 周期检查（每 6 小时静默升级/补装，env `EAVESSPARROW_PLUGIN_CHECK_INTERVAL` 可覆盖）；③ 记事 AI 设置对齐 Pinemark —— 地址/模型输入框显示生效默认值（不再空白）、新增 OpenAI 引擎、通义千问（Qwen）、换引擎回落默认值、footer 显示当前默认模型；本地 Ollama 模型下拉（/api/tags 自动拉取 + 刷新）；④ AI 整理并入快速记事浮窗（同一窗口：AI 整理按钮 → 结果区 → 生成待办 / 存为记事 / 重新整理，窗口自动增高）；⑤ AI 提取质量 —— prompt 强制同语言标题 + 示例、相对日期（今天/明天/后天…）按本地日历定、Ollama temperature 0；待办「明天」行显示时间（明天 06:00）；⑥ 体检修复 —— 插件调用按 kind 串行锁、设置页「测试」改后台不卡主线程、`as!` 改可选绑定、MessAuto poll/诊断改后台、剪贴板轮询后台+去重、歌词行缓存、Timer 去 Task 包装、互传快照替代 main.sync、通知 token 清理、删 5 个死代码类型；⑦ 特性插件 1.0.1（notes / todo / clipboard / messauto）

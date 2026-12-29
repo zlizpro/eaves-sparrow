@@ -36,6 +36,10 @@ struct AppSettings: Codable, Sendable {
     var playerWindowPosition: String = "center" // center | topRight | topLeft | bottomRight | bottomLeft
     var mpvPath: String = ""                    // empty = auto-detect
     var castEnabled: Bool = false               // M5: Google Cast via optional cast-receiver plugin
+    var castPlusEnabled: Bool = false           // Cast+ (HarmonyOS wireless projection) plugin
+    var castPlusProfile: String = "1080p60"      // Cast+ video profile
+    var castPlusViewMode: String = "auto"        // auto | trim-sides | soft-sides | compact
+    var castPlusMirrorControl: Bool = true       // UIBC reverse control default on (C toggles)
     var castReceiveEnabled: Bool = false        // 统一投屏开关：果多 / 云视听小电视（NVA + GuoDuo）
     var nvaEnabled: Bool = false                // M5: NVA 哔哩必连 (Bilibili TV) protocol
     var guoduoEnabled: Bool = false             // GuoDuo TV protocol (果多手机版「投到电视」/遥控)
@@ -51,6 +55,7 @@ struct AppSettings: Codable, Sendable {
     var photoInterval: Int = 4                  // seconds between cast photos in local slideshow
 
     enum CodingKeys: String, CodingKey {
+        case castPlusEnabled, castPlusProfile, castPlusViewMode, castPlusMirrorControl
         case friendlyName, uuid, port, defaultVolume, ontop, hwdecEnabled, player, webAutoCopy
         case startAtLogin, autoStartCast, menuBarIconStyle, language, appearance, playerWindowSize, playerWindowPosition, mpvPath, castEnabled, castReceiveEnabled, nvaEnabled, guoduoEnabled, liveEnabled, liveAutoUpdate, liveAutoDiscover, localSendEnabled
         case autoCheckUpdate, forceDedicatedGPU, blockedInterfaces, additionalInterfaces, photoInterval
@@ -79,6 +84,10 @@ struct AppSettings: Codable, Sendable {
         playerWindowPosition = try c.decodeIfPresent(String.self, forKey: .playerWindowPosition) ?? "center"
         mpvPath = try c.decodeIfPresent(String.self, forKey: .mpvPath) ?? ""
         castEnabled = try c.decodeIfPresent(Bool.self, forKey: .castEnabled) ?? false
+        castPlusEnabled = try c.decodeIfPresent(Bool.self, forKey: .castPlusEnabled) ?? false
+        castPlusProfile = try c.decodeIfPresent(String.self, forKey: .castPlusProfile) ?? "1080p60"
+        castPlusViewMode = try c.decodeIfPresent(String.self, forKey: .castPlusViewMode) ?? "auto"
+        castPlusMirrorControl = try c.decodeIfPresent(Bool.self, forKey: .castPlusMirrorControl) ?? true
         nvaEnabled = try c.decodeIfPresent(Bool.self, forKey: .nvaEnabled) ?? false
         guoduoEnabled = try c.decodeIfPresent(Bool.self, forKey: .guoduoEnabled) ?? false
         castReceiveEnabled = try c.decodeIfPresent(Bool.self, forKey: .castReceiveEnabled) ?? (nvaEnabled || guoduoEnabled)

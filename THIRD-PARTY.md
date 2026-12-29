@@ -30,3 +30,5 @@
 > 各包精确许可以其仓库 LICENSE 为准；引入新版本时同步更新本表。
 
 - App icon sparrow silhouette: Passer domesticus by Andy Wilson via PhyloPic, CC0 1.0 (public domain)
+
+- [jseparator/CastPlus](https://github.com/jseparator/CastPlus)（华为 Cast+ 接收内核，基于 Uotan-Dev/CastPlus；MIT License，版权归 Uotan-Dev / jseparator）：Cast+ 鸿蒙投屏插件的 Rust 接收二进制与原生播放器 Swift 文件（NativeChannel/NativeMedia/NativeWindow）取自 v0.1.24 (a3b3e36)；插件按需下载，保留 MIT 声明。

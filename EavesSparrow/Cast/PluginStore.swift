@@ -42,6 +42,12 @@ func configureMacPluginKit() {
             case .libmpv:
                 // 预热：首次 dlopen 50+ 个 dylib 可能要十几秒（系统校验），放后台先加载掉
                 DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
+            case .castplus:
+                if AppModel.shared.settings.castPlusEnabled {
+                    AppModel.shared.castPlusPluginDidChange()
+                } else {
+                    AppModel.shared.setCastPlus(true)
+                }
             case .featureNotes, .featureTodo, .featureClipboard:
                 // 特性插件装好：重建 host 实例 + 刷新门面数据（剪贴板另起监控）
                 FeatureRuntime.shared.invalidate(kind)
@@ -67,6 +73,8 @@ func configureMacPluginKit() {
                 }
             case .libmpv:
                 DispatchQueue.global(qos: .utility).async { _ = MPVLoader.shared.load() }
+            case .castplus:
+                if AppModel.shared.settings.castPlusEnabled { AppModel.shared.castPlusPluginDidChange() }
             case .featureNotes, .featureTodo, .featureClipboard:
                 FeatureRuntime.shared.invalidate(kind)
                 Task { @MainActor in
@@ -96,6 +104,8 @@ func configureMacPluginKit() {
                 }
             case .castReceiver:
                 if AppModel.shared.settings.castEnabled { AppModel.shared.setCast(false) }
+            case .castplus:
+                if AppModel.shared.settings.castPlusEnabled { AppModel.shared.setCastPlus(false) }
             case .lvguoCore:
                 if AppModel.shared.settings.castReceiveEnabled {
                     AppModel.shared.castPluginDidChange()
