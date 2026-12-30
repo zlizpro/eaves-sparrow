@@ -155,7 +155,7 @@ final class NativeCanvas: MTKView {
     func updateTitle() {
         let control = enabled ? "反控已开启" : "反控已关闭"
         let mode = interactiveUntil > 0 ? "低延迟交互" : "同步观影"
-        window?.title = "CastPlus  ·  \(mode)  ·  \(control)  [C]"
+        window?.title = "\(AppIdentity.name) · Cast+ 投屏  ·  \(mode)  ·  \(control)  [C]"
     }
 
     private func interact() {

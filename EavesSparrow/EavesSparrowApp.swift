@@ -487,6 +487,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        // 檐雀统一深色外观（刘海 HUD / 设置中心 / 各独立窗口一致）
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         if let tab = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_SETTINGS"] {
             // dev/test hook: EAVESSPARROW_OPEN_SETTINGS=Cast → 启动后打开设置窗口并切到指定页
             Task { @MainActor in

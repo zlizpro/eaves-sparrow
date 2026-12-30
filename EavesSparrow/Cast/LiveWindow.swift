@@ -16,10 +16,10 @@ final class LiveWindowController: ObservableObject {
 
     func show() {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 620),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
-            w.title = L.t("电视直播管理", "Live TV Manager")
+            EavesWindowChrome.style(w, title: L.t("电视直播管理", "Live TV Manager"))
             w.isReleasedWhenClosed = false
             w.center()
             w.minSize = NSSize(width: 580, height: 420)
@@ -57,9 +57,12 @@ struct LiveWindowView: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        ZStack {
+            EavesWindowBackground()
+            VStack(spacing: 10) {
             HStack(spacing: 10) {
-                Text(L.t("电视直播管理", "Live TV Manager")).font(.headline)
+                Image(systemName: "tv.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.accentColor)
+                Text(L.t("电视直播管理", "Live TV Manager")).font(.system(size: 16, weight: .semibold)).foregroundStyle(EavesTheme.text)
                 if live.updating || live.discovering {
                     ProgressView().controlSize(.small)
                     Text(live.discovering ? live.discoverText : live.progressText)
@@ -130,9 +133,13 @@ struct LiveWindowView: View {
                     .padding(.bottom, 8)
                 }
             }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 30)
+            .padding(.bottom, 16)
         }
-        .padding(16)
         .frame(minWidth: 580, minHeight: 420)
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $showSources) { LiveSourcesSheet() }
         .onAppear {
             live.loadChannels()
@@ -157,8 +164,8 @@ struct LiveWindowView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 40)
             .padding(.horizontal, 6)
-            .background(playing ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.10),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(playing ? Color.accentColor.opacity(0.24) : EavesTheme.surface,
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .stroke(playing ? Color.accentColor : Color.clear, lineWidth: 1.5))
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -284,6 +291,8 @@ struct LiveSourcesSheet: View {
         }
         .padding(18)
         .frame(width: 620, height: 560)
+        .background(EavesWindowBackground())
+        .preferredColorScheme(.dark)
     }
 
     private func sourceBadge(_ text: String, color: Color) -> some View {

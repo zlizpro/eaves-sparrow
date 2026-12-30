@@ -549,3 +549,82 @@ final class MessageWindowController {
         window?.orderOut(nil)
     }
 }
+
+
+// MARK: - Shared dark window theme
+import AppKit
+import SwiftUI
+
+/// 檐雀统一的深色悬浮界面风格：消息窗、直播管理、搜索歌词、果多登录、设置中心共用。
+enum EavesTheme {
+    static let bgTop = Color(red: 0.105, green: 0.118, blue: 0.148)
+    static let bgBottom = Color(red: 0.062, green: 0.070, blue: 0.088)
+    static let surface = Color.white.opacity(0.06)
+    static let surfaceStrong = Color.white.opacity(0.095)
+    static let stroke = Color.white.opacity(0.09)
+    static let text = Color.white.opacity(0.94)
+    static let subtext = Color.white.opacity(0.56)
+    static let cardRadius: CGFloat = 14
+}
+
+struct EavesWindowBackground: View {
+    var body: some View {
+        LinearGradient(colors: [EavesTheme.bgTop, EavesTheme.bgBottom], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// 统一卡片底板
+    func eavesCard(padding: CGFloat = 14, radius: CGFloat = EavesTheme.cardRadius) -> some View {
+        self.padding(padding)
+            .background(EavesTheme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(EavesTheme.stroke, lineWidth: 1))
+    }
+}
+
+struct EavesPrimaryButtonStyle: ButtonStyle {
+    var compact: Bool = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 12 : 13, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, compact ? 12 : 16)
+            .frame(minHeight: compact ? 30 : 34)
+            .background(
+                LinearGradient(colors: [Color.accentColor.opacity(configuration.isPressed ? 0.78 : 1),
+                                        Color.accentColor.opacity(configuration.isPressed ? 0.62 : 0.82)],
+                               startPoint: .top, endPoint: .bottom),
+                in: Capsule()
+            )
+            .opacity(configuration.isPressed ? 0.9 : 1)
+    }
+}
+
+struct EavesSecondaryButtonStyle: ButtonStyle {
+    var compact: Bool = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 12 : 13, weight: .medium))
+            .foregroundStyle(EavesTheme.text)
+            .padding(.horizontal, compact ? 11 : 14)
+            .frame(minHeight: compact ? 30 : 34)
+            .background(EavesTheme.surfaceStrong.opacity(configuration.isPressed ? 1.4 : 1), in: Capsule())
+            .overlay(Capsule().stroke(EavesTheme.stroke, lineWidth: 1))
+    }
+}
+
+@MainActor
+enum EavesWindowChrome {
+    /// 统一独立窗口：全尺寸内容 + 隐藏标题栏 + 深色外观
+    static func style(_ w: NSWindow, title: String) {
+        w.title = title
+        w.styleMask.insert(.fullSizeContentView)
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        w.isMovableByWindowBackground = true
+        w.backgroundColor = NSColor(calibratedRed: 0.075, green: 0.085, blue: 0.105, alpha: 1)
+        w.appearance = NSAppearance(named: .darkAqua)
+        w.isOpaque = true
+    }
+}

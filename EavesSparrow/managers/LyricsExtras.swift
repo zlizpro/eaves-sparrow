@@ -723,7 +723,7 @@ final class LyricsSearchWindowController: NSWindowController, NSWindowDelegate {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 420),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: false)
-        w.title = L.t("搜索歌词", "Search Lyrics")
+        EavesWindowChrome.style(w, title: L.t("搜索歌词", "Search Lyrics"))
         w.isReleasedWhenClosed = false
         w.minSize = NSSize(width: 560, height: 320)
         w.center()
@@ -758,35 +758,60 @@ struct LyricsSearchView: View {
     private var results: [LyricsManager.Candidate] { lyricsManager.searchResults }
 
     var body: some View {
-        VStack(spacing: 0) {
-            searchBar
-            Divider()
-            HStack(spacing: 0) {
-                resultList
-                Divider()
-                artworkPanel
+        ZStack {
+            EavesWindowBackground()
+            VStack(spacing: 0) {
+                header
+                searchBar
+                Divider().overlay(EavesTheme.stroke)
+                HStack(spacing: 0) {
+                    resultList
+                    Divider().overlay(EavesTheme.stroke)
+                    artworkPanel
+                }
             }
         }
         .frame(minWidth: 560, minHeight: 320)
+        .preferredColorScheme(.dark)
         .onAppear { prefillAndSearch() }
         .onReceive(NotificationCenter.default.publisher(for: LyricsSearchView.refreshNotification)) { _ in
             prefillAndSearch(force: true)
         }
     }
 
+    private var header: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(LinearGradient(colors: [Color.accentColor, Color.purple.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Image(systemName: "music.note.list").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+            }
+            .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L.t("搜索歌词", "Search Lyrics")).font(.system(size: 15, weight: .semibold)).foregroundStyle(EavesTheme.text)
+                Text(L.t("在线匹配并应用到当前歌曲", "Match lyrics online and apply to the current song")).font(.system(size: 10.5)).foregroundStyle(EavesTheme.subtext)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 28)
+        .padding(.bottom, 6)
+    }
+
     private var searchBar: some View {
         HStack(spacing: 8) {
             Text(L.t("歌曲:", "Title:"))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(EavesTheme.subtext)
             TextField(L.t("歌曲名", "Song title"), text: $queryTitle)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { runSearch() }
             Text(L.t("艺人:", "Artist:"))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(EavesTheme.subtext)
             TextField(L.t("歌手", "Artist"), text: $queryArtist)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { runSearch() }
             Button(L.t("搜索", "Search")) { runSearch() }
+                .buttonStyle(EavesPrimaryButtonStyle(compact: true))
                 .disabled(lyricsManager.isSearchingCandidates)
         }
         .padding(.horizontal, 12)

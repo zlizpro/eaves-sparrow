@@ -32,9 +32,9 @@ final class GuoDuoLoginController: ObservableObject {
 
     private func ensureWindow() {
         guard window == nil else { return }
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 400),
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 460),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.title = L.t("果多账号", "GuoDuo account")
+        EavesWindowChrome.style(w, title: L.t("果多账号", "GuoDuo account"))
         w.isReleasedWhenClosed = false
         w.center()
         w.contentView = NSHostingView(rootView: GuoDuoLoginView(controller: self))
@@ -134,36 +134,71 @@ struct GuoDuoLoginView: View {
     @ObservedObject var controller: GuoDuoLoginController
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text(L.t("果多账号", "GuoDuo account")).font(.headline)
-            if controller.loggedIn {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 56)).foregroundStyle(.secondary)
-                Text(controller.accountName.isEmpty ? L.t("已登录", "Signed in") : controller.accountName)
-                    .font(.body.weight(.semibold))
-                Button(L.t("退出登录", "Sign out")) { controller.logout() }
-            } else {
-                Group {
-                    if let img = controller.qrImage {
-                        Image(nsImage: img).interpolation(.none).resizable()
-                            .frame(width: 230, height: 230)
-                            .background(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    } else {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12))
-                                .frame(width: 230, height: 230)
-                            if controller.loading { ProgressView() }
-                        }
+        ZStack {
+            EavesWindowBackground()
+            VStack(spacing: 14) {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(LinearGradient(colors: [Color.accentColor, Color.purple.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        Image(systemName: "play.tv.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
                     }
+                    .frame(width: 36, height: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L.t("果多账号", "GuoDuo account"))
+                            .font(.system(size: 16, weight: .semibold)).foregroundStyle(EavesTheme.text)
+                        Text(L.t("扫码登录以接收果多 TV 投屏", "Scan to sign in for GuoDuo casting"))
+                            .font(.system(size: 11)).foregroundStyle(EavesTheme.subtext)
+                    }
+                    Spacer()
                 }
-                Text(controller.statusText).font(.callout).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).frame(height: 40)
-                Button(L.t("换一张", "New QR code")) { controller.refresh() }
-                    .disabled(controller.loading)
+                .padding(.top, 24)
+
+                if controller.loggedIn {
+                    VStack(spacing: 12) {
+                        ZStack {
+                            Circle().fill(EavesTheme.surfaceStrong).frame(width: 74, height: 74)
+                            Image(systemName: "person.crop.circle.fill").font(.system(size: 50)).foregroundStyle(Color.accentColor)
+                        }
+                        Text(controller.accountName.isEmpty ? L.t("已登录", "Signed in") : controller.accountName)
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(EavesTheme.text)
+                        Button(L.t("退出登录", "Sign out")) { controller.logout() }
+                            .buttonStyle(EavesSecondaryButtonStyle())
+                    }
+                    .frame(maxWidth: .infinity).eavesCard(padding: 20)
+                    Spacer()
+                } else {
+                    VStack(spacing: 12) {
+                        Group {
+                            if let img = controller.qrImage {
+                                Image(nsImage: img).interpolation(.none).resizable().scaledToFit()
+                                    .frame(width: 214, height: 214)
+                                    .padding(8).background(Color.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            } else {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08))
+                                        .frame(width: 230, height: 230)
+                                    if controller.loading { ProgressView().controlSize(.small) }
+                                }
+                            }
+                        }
+                        Text(controller.statusText)
+                            .font(.system(size: 12)).foregroundStyle(EavesTheme.subtext)
+                            .multilineTextAlignment(.center).frame(minHeight: 32)
+                            .lineLimit(2)
+                        Button(L.t("换一张", "New QR code")) { controller.refresh() }
+                            .buttonStyle(EavesPrimaryButtonStyle(compact: true))
+                            .disabled(controller.loading)
+                    }
+                    .frame(maxWidth: .infinity).eavesCard(padding: 18)
+                }
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 18)
         }
-        .padding(24)
-        .frame(width: 340, height: 400)
+        .frame(width: 380, height: 460)
+        .preferredColorScheme(.dark)
     }
 }
