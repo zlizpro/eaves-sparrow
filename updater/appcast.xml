@@ -6,6 +6,15 @@
         <description>Most recent changes with links to updates.</description>
         <language>zh-CN</language>
         <item>
+            <title>Version 0.3.44</title>
+            <pubDate>Wed, 30 Dec 2026 10:05:58 +0800</pubDate>
+            <sparkle:version>80</sparkle:version>
+            <sparkle:shortVersionString>0.3.44</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[v0.3.44：消息窗口新增网页上传入口（二维码/链接）]]></description>
+            <enclosure url="https://github.com/zlizpro/eaves-sparrow/releases/download/v0.3.44/EavesSparrow-0.3.44.zip" sparkle:edSignature="reGrKmCg0PHJ3+9MDmpUhqkMSTHaxcM6jjD4QcEWZdnwjFIuirGl1o726us6RvX9mmrnCN9Xt540yoHfm+CpAw==" length="6621342" type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.3.43</title>
             <pubDate>Wed, 30 Dec 2026 09:59:53 +0800</pubDate>
             <sparkle:version>79</sparkle:version>
