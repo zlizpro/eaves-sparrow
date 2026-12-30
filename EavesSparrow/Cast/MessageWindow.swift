@@ -648,3 +648,16 @@ enum EavesWindowChrome {
         w.isOpaque = true
     }
 }
+
+
+/// 应用内主题：跟随系统 / 浅色 / 深色
+@MainActor
+enum AppTheme {
+    static func apply(_ raw: String) {
+        switch raw {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp.appearance = nil
+        }
+    }
+}

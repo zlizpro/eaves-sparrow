@@ -66,6 +66,8 @@ extension Defaults.Keys {
     static let menubarIcon = Key<Bool>("menubarIcon", default: true)
     /// 语言：system = 跟随系统；否则为语言代码（zh-Hans / en / ...）
     static let appLanguage = Key<String>("appLanguage", default: "system")
+    /// 檐雀界面主题：system / light / dark
+    static let appTheme = Key<String>("appTheme", default: "system")
     static let showOnAllDisplays = Key<Bool>("showOnAllDisplays", default: false)
     static let automaticallySwitchDisplay = Key<Bool>("automaticallySwitchDisplay", default: true)
     static let releaseName = Key<String>("releaseName", default: "檐雀 🐦")

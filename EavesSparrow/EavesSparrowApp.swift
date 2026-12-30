@@ -487,6 +487,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        AppTheme.apply(Defaults[.appTheme])
         if let tab = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_SETTINGS"] {
             // dev/test hook: EAVESSPARROW_OPEN_SETTINGS=Cast → 启动后打开设置窗口并切到指定页
             Task { @MainActor in

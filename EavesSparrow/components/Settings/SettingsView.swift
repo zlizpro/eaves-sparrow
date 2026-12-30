@@ -1743,11 +1743,29 @@ struct Shelf: View {
 struct Appearance: View {
     @ObservedObject var coordinator = EavesSparrowViewCoordinator.shared
     @Default(.sliderColor) var sliderColor
+    @Default(.appTheme) var appTheme
 
     let icons: [String] = ["logo2"]
     @State private var selectedIcon: String = "logo2"
     var body: some View {
         Form {
+            Section {
+                Picker(L.t("主题", "Theme"), selection: $appTheme) {
+                    Text(L.t("跟随系统", "Follow System")).tag("system")
+                    Text(L.t("浅色", "Light")).tag("light")
+                    Text(L.t("深色", "Dark")).tag("dark")
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: appTheme) { newValue in
+                    AppTheme.apply(newValue)
+                }
+                Text(L.t("跟随系统时随 macOS 的浅色/深色外观自动切换。", "Follow System switches with the macOS Light/Dark appearance."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text(L.t("主题", "Theme"))
+            }
+
             Section {
                 Toggle("Always show tabs", isOn: $coordinator.alwaysShowTabs)
                 Defaults.Toggle(key: .settingsIconInNotch) {
