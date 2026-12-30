@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import CoreImage
 
 private func eavesAdaptive(dark: NSColor, light: NSColor) -> Color {
     Color(nsColor: NSColor(name: nil) { appearance in
@@ -48,6 +49,15 @@ struct MessageListView: View {
     @State private var draft = ""
     @State private var selectedDeviceID: String?
     @State private var sendError: String?
+    @State private var showWebUpload = false
+    @State private var webCopied = false
+
+    private var fixedWebURL: String {
+        guard model.isRunning, model.castPort > 0 else { return "" }
+        let host = model.addressText.split(separator: ":").first.map(String.init) ?? ""
+        guard !host.isEmpty else { return "" }
+        return "http://\(host):\(model.castPort)/files"
+    }
     @FocusState private var inputFocused: Bool
 
     private var devices: [LSDevice] { model.localSendDevices }
@@ -103,6 +113,9 @@ struct MessageListView: View {
         .onAppear {
             model.refreshLocalSendDevices()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { inputFocused = true }
+        }
+        .sheet(isPresented: $showWebUpload) {
+            WebUploadSheet(urlString: fixedWebURL, isReceiverRunning: model.isRunning, onStart: { model.start() }, copied: $webCopied)
         }
     }
 
@@ -372,6 +385,24 @@ struct MessageListView: View {
                     .disabled(selectedDevice == nil)
                     .help(L.t("选择一个或多个文件发送到所选设备", "Choose files to send"))
 
+                    Button {
+                        showWebUpload = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "qrcode")
+                                .font(.system(size: 11.5, weight: .semibold))
+                            Text(L.t("网页上传", "Web upload"))
+                                .font(.system(size: 11.5, weight: .medium))
+                        }
+                        .foregroundStyle(MessageTheme.secondary)
+                        .padding(.horizontal, 9)
+                        .frame(height: 26)
+                        .background(Capsule().fill(MessageTheme.surface))
+                        .overlay(Capsule().stroke(MessageTheme.stroke, lineWidth: 0.5))
+                    }
+                    .buttonStyle(.plain)
+                    .help(L.t("用手机网页上传文件或发消息到这台 Mac", "Upload files or send messages from a phone browser"))
+
                     if let st = model.fileSendStatus, !st.isEmpty {
                         Text(st)
                             .font(.system(size: 11))
@@ -400,6 +431,103 @@ struct MessageListView: View {
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 12)
+    }
+}
+
+private struct WebUploadSheet: View {
+    let urlString: String
+    let isReceiverRunning: Bool
+    let onStart: () -> Void
+    @Binding var copied: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            EavesWindowBackground()
+            VStack(spacing: 14) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(LinearGradient(colors: [Color.accentColor, Color.purple.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        Image(systemName: "safari.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    }
+                    .frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L.t("网页上传", "Web Upload")).font(.system(size: 15, weight: .semibold)).foregroundStyle(EavesTheme.text)
+                        Text(L.t("手机浏览器扫一扫，上传文件或发消息到这台 Mac", "Scan with a phone browser to upload files or send messages"))
+                            .font(.system(size: 10.5)).foregroundStyle(EavesTheme.subtext)
+                    }
+                    Spacer()
+                }
+                if urlString.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "wifi.exclamationmark").font(.system(size: 28)).foregroundStyle(EavesTheme.subtext)
+                        Text(L.t("投屏接收服务未运行，网页上传页暂不可用。", "Cast receiver is not running; the web upload page is unavailable."))
+                            .font(.system(size: 12.5)).foregroundStyle(EavesTheme.subtext)
+                            .multilineTextAlignment(.center)
+                        Button(L.t("开启投屏接收", "Start cast receiver")) { onStart() }
+                            .buttonStyle(EavesPrimaryButtonStyle(compact: true))
+                    }
+                    .frame(maxWidth: .infinity).eavesCard(padding: 18)
+                } else {
+                    VStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white)
+                            if let img = Self.qrImage(urlString, side: 176) {
+                                Image(nsImage: img).interpolation(.none).resizable().frame(width: 164, height: 164)
+                            }
+                        }
+                        .frame(width: 184, height: 184)
+                        Text(urlString)
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .foregroundStyle(EavesTheme.text)
+                            .textSelection(.enabled)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                            .multilineTextAlignment(.center)
+                        HStack(spacing: 8) {
+                            Button {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(urlString, forType: .string)
+                                copied = true
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                            } label: {
+                                Label(copied ? L.t("已复制 ✓", "Copied ✓") : L.t("复制链接", "Copy link"), systemImage: "doc.on.doc")
+                            }
+                            .buttonStyle(EavesSecondaryButtonStyle(compact: true))
+                            Button {
+                                if let url = URL(string: urlString) { NSWorkspace.shared.open(url) }
+                            } label: {
+                                Label(L.t("在浏览器打开", "Open"), systemImage: "arrow.up.right.square")
+                            }
+                            .buttonStyle(EavesPrimaryButtonStyle(compact: true))
+                        }
+                    }
+                    .frame(maxWidth: .infinity).eavesCard(padding: 16)
+                }
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer()
+                    Button(L.t("完成", "Done")) { dismiss() }
+                        .buttonStyle(EavesSecondaryButtonStyle(compact: true))
+                }
+            }
+            .padding(.top, 30).padding(.horizontal, 20).padding(.bottom, 16)
+        }
+        .frame(width: 380, height: 470)
+    }
+
+    private static func qrImage(_ string: String, side: CGFloat) -> NSImage? {
+        guard let data = string.data(using: .utf8), let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        filter.setValue(data, forKey: "inputMessage")
+        filter.setValue("M", forKey: "inputCorrectionLevel")
+        guard let out = filter.outputImage else { return nil }
+        let extent = out.extent
+        let scale = max(1, side / max(extent.width, extent.height))
+        let scaled = out.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        let ctx = CIContext()
+        guard let cg = ctx.createCGImage(scaled, from: scaled.extent) else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: side, height: side))
     }
 }
 
