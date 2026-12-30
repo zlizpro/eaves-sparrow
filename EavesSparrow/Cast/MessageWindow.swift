@@ -272,15 +272,28 @@ struct MessageListView: View {
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    ForEach(model.messages.reversed()) { m in
-                        MessageRow(message: m)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(model.messages) { m in
+                            MessageRow(message: m).id(m.id)
+                        }
                     }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
+                .onAppear { scrollToBottom(proxy, animated: false) }
+                .onChange(of: model.messages.last?.id) { _ in scrollToBottom(proxy) }
             }
+        }
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {
+        guard let last = model.messages.last?.id else { return }
+        if animated {
+            withAnimation(.easeOut(duration: 0.18)) { proxy.scrollTo(last, anchor: .bottom) }
+        } else {
+            DispatchQueue.main.async { proxy.scrollTo(last, anchor: .bottom) }
         }
     }
 
