@@ -545,6 +545,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        if ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_MESSAGES"] == "1" {
+            // dev/test hook: EAVESSPARROW_OPEN_MESSAGES=1 → 启动后自动打开消息窗口
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                MessageWindowController.shared.show()
+            }
+        }
         if let tabRaw = ProcessInfo.processInfo.environment["EAVESSPARROW_OPEN_TAB"], !tabRaw.isEmpty {
             // dev/test hook: EAVESSPARROW_OPEN_TAB=shelf|clipboard|home|todo|notes|cast → 启动后自动打开刘海对应 tab
             Task { @MainActor in
