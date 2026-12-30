@@ -772,7 +772,6 @@ struct LyricsSearchView: View {
             }
         }
         .frame(minWidth: 560, minHeight: 320)
-        .preferredColorScheme(.dark)
         .onAppear { prefillAndSearch() }
         .onReceive(NotificationCenter.default.publisher(for: LyricsSearchView.refreshNotification)) { _ in
             prefillAndSearch(force: true)

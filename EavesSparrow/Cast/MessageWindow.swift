@@ -1,6 +1,13 @@
 import SwiftUI
 import AppKit
 
+private func eavesAdaptive(dark: NSColor, light: NSColor) -> Color {
+    Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+    })
+}
+
+
 /// A message received via LocalSend ("message" = text/* file with `preview`) or the web page.
 struct ReceivedMessage: Identifiable, Codable, Equatable {
     let id: UUID
@@ -15,14 +22,22 @@ struct ReceivedMessage: Identifiable, Codable, Equatable {
 }
 
 private enum MessageTheme {
-    static let bgTop = Color(red: 0.105, green: 0.120, blue: 0.155)
-    static let bgBottom = Color(red: 0.060, green: 0.068, blue: 0.088)
-    static let surface = Color.white.opacity(0.055)
-    static let surfaceStrong = Color.white.opacity(0.085)
-    static let stroke = Color.white.opacity(0.09)
-    static let text = Color.white.opacity(0.94)
-    static let secondary = Color.white.opacity(0.58)
-    static let tertiary = Color.white.opacity(0.36)
+    static let bgTop = eavesAdaptive(dark: NSColor(calibratedRed: 0.105, green: 0.120, blue: 0.155, alpha: 1),
+                                     light: NSColor(calibratedRed: 0.975, green: 0.980, blue: 0.992, alpha: 1))
+    static let bgBottom = eavesAdaptive(dark: NSColor(calibratedRed: 0.060, green: 0.068, blue: 0.088, alpha: 1),
+                                        light: NSColor(calibratedRed: 0.905, green: 0.922, blue: 0.948, alpha: 1))
+    static let surface = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.055),
+                                       light: NSColor(calibratedWhite: 0.0, alpha: 0.045))
+    static let surfaceStrong = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.085),
+                                             light: NSColor(calibratedWhite: 0.0, alpha: 0.075))
+    static let stroke = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.09),
+                                      light: NSColor(calibratedWhite: 0.0, alpha: 0.09))
+    static let text = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.94),
+                                    light: NSColor(calibratedWhite: 0.12, alpha: 0.92))
+    static let secondary = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.58),
+                                         light: NSColor(calibratedWhite: 0.25, alpha: 0.62))
+    static let tertiary = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.36),
+                                        light: NSColor(calibratedWhite: 0.35, alpha: 0.45))
     static let ok = Color(red: 0.35, green: 0.86, blue: 0.58)
 }
 
@@ -445,13 +460,13 @@ struct MessageRow: View {
     private var avatar: some View {
         ZStack {
             Circle()
-                .fill(isOutgoing ? Color.accentColor.opacity(0.9) : Color.white.opacity(0.10))
+                .fill(isOutgoing ? Color.accentColor.opacity(0.9) : MessageTheme.surfaceStrong)
             Image(systemName: isOutgoing ? "paperplane.fill" : "person.fill")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(isOutgoing ? Color.white : MessageTheme.secondary)
         }
         .frame(width: 26, height: 26)
-        .overlay(Circle().stroke(Color.white.opacity(0.10), lineWidth: 0.5))
+        .overlay(Circle().stroke(MessageTheme.stroke, lineWidth: 0.5))
         .padding(.top, 2)
     }
 
@@ -529,8 +544,7 @@ final class MessageWindowController {
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
             win.isMovableByWindowBackground = true
-            win.appearance = NSAppearance(named: .darkAqua)
-            win.backgroundColor = NSColor(calibratedRed: 0.075, green: 0.085, blue: 0.11, alpha: 1)
+            win.backgroundColor = NSColor.windowBackgroundColor
             win.isOpaque = true
             win.isReleasedWhenClosed = false
             win.minSize = NSSize(width: 400, height: 500)
@@ -557,13 +571,20 @@ import SwiftUI
 
 /// 檐雀统一的深色悬浮界面风格：消息窗、直播管理、搜索歌词、果多登录、设置中心共用。
 enum EavesTheme {
-    static let bgTop = Color(red: 0.105, green: 0.118, blue: 0.148)
-    static let bgBottom = Color(red: 0.062, green: 0.070, blue: 0.088)
-    static let surface = Color.white.opacity(0.06)
-    static let surfaceStrong = Color.white.opacity(0.095)
-    static let stroke = Color.white.opacity(0.09)
-    static let text = Color.white.opacity(0.94)
-    static let subtext = Color.white.opacity(0.56)
+    static let bgTop = eavesAdaptive(dark: NSColor(calibratedRed: 0.105, green: 0.118, blue: 0.148, alpha: 1),
+                                     light: NSColor(calibratedRed: 0.975, green: 0.980, blue: 0.992, alpha: 1))
+    static let bgBottom = eavesAdaptive(dark: NSColor(calibratedRed: 0.062, green: 0.070, blue: 0.088, alpha: 1),
+                                        light: NSColor(calibratedRed: 0.905, green: 0.922, blue: 0.948, alpha: 1))
+    static let surface = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.06),
+                                       light: NSColor(calibratedWhite: 0.0, alpha: 0.045))
+    static let surfaceStrong = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.095),
+                                             light: NSColor(calibratedWhite: 0.0, alpha: 0.075))
+    static let stroke = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.09),
+                                      light: NSColor(calibratedWhite: 0.0, alpha: 0.09))
+    static let text = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.94),
+                                    light: NSColor(calibratedWhite: 0.12, alpha: 0.92))
+    static let subtext = eavesAdaptive(dark: NSColor(calibratedWhite: 1.0, alpha: 0.56),
+                                       light: NSColor(calibratedWhite: 0.25, alpha: 0.60))
     static let cardRadius: CGFloat = 14
 }
 
@@ -623,8 +644,7 @@ enum EavesWindowChrome {
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isMovableByWindowBackground = true
-        w.backgroundColor = NSColor(calibratedRed: 0.075, green: 0.085, blue: 0.105, alpha: 1)
-        w.appearance = NSAppearance(named: .darkAqua)
+        w.backgroundColor = NSColor.windowBackgroundColor
         w.isOpaque = true
     }
 }

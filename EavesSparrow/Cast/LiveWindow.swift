@@ -139,7 +139,6 @@ struct LiveWindowView: View {
             .padding(.bottom, 16)
         }
         .frame(minWidth: 580, minHeight: 420)
-        .preferredColorScheme(.dark)
         .sheet(isPresented: $showSources) { LiveSourcesSheet() }
         .onAppear {
             live.loadChannels()
@@ -292,7 +291,6 @@ struct LiveSourcesSheet: View {
         .padding(18)
         .frame(width: 620, height: 560)
         .background(EavesWindowBackground())
-        .preferredColorScheme(.dark)
     }
 
     private func sourceBadge(_ text: String, color: Color) -> some View {

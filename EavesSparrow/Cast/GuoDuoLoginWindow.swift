@@ -177,7 +177,7 @@ struct GuoDuoLoginView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             } else {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08))
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(EavesTheme.surfaceStrong)
                                         .frame(width: 230, height: 230)
                                     if controller.loading { ProgressView().controlSize(.small) }
                                 }
@@ -199,6 +199,5 @@ struct GuoDuoLoginView: View {
             .padding(.bottom, 18)
         }
         .frame(width: 380, height: 460)
-        .preferredColorScheme(.dark)
     }
 }
