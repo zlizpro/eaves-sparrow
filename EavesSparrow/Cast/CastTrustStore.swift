@@ -87,10 +87,11 @@ final class CastTrustStore: ObservableObject {
             alert.addButton(withTitle: "拒绝")
             var finished = false
             let timer = Timer(timeInterval: 6.0, repeats: false) { _ in
-                if !finished { finished = true; NSApp.abortModal() }
+                if !finished { finished = true; NSApp.stopModal(withCode: .cancel) }
             }
             RunLoop.current.add(timer, forMode: .common)
-            let resp = alert.runModal()
+            alert.layout()
+            let resp = NSApp.runModal(for: alert.window)
             finished = true
             timer.invalidate()
             alert.window.orderOut(nil)
