@@ -115,7 +115,7 @@ struct CastSettings: View {
                                     ? "127.0.0.1:0" : (model.addressText.components(separatedBy: " · ").first ?? "")) + "/pair"
         card("trust", icon: "key.fill", tint: .orange,
              title: L.t("投屏配对", "Cast pairing"),
-             subtitle: L.t("首次投屏需要配对确认；已配对设备可查看并移除", "Pair once before casting; paired devices can be viewed and removed")) {
+             subtitle: L.t("默认关闭；开启后首次投屏需先配对，已配对设备可移除", "Off by default; when enabled, new devices must pair first")) {
             Toggle(L.t("投屏需要配对", "Require pairing"), isOn: Binding(get: { trust.pairingRequired }, set: { trust.setPairingRequired($0) }))
             if let code = trust.pairingCode {
                 Text(L.t("配对码", "Pairing code") + "  " + code)

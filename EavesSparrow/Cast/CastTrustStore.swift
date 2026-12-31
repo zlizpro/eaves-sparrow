@@ -21,7 +21,7 @@ final class CastTrustStore: ObservableObject {
     static let shared = CastTrustStore(folder: "EavesSparrow/Cast")
 
     @Published private(set) var devices: [Device] = []
-    @Published private(set) var pairingRequired: Bool = true
+    @Published private(set) var pairingRequired: Bool = false
     @Published private(set) var pairingCode: String?
     @Published private(set) var pairingExpiresAt: Date?
     /// 当前投屏 HTTP 端口（配对页面地址用）。
@@ -30,7 +30,7 @@ final class CastTrustStore: ObservableObject {
     private let fileURL: URL
     private let lock = NSLock()
     private var lockedDevices: [Device] = []
-    private var lockedRequired = true
+    private var lockedRequired = false
     private var _code: String?
     private var _expires: Date?
 
