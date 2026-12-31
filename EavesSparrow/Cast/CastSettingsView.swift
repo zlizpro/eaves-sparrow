@@ -15,6 +15,7 @@ struct CastSettings: View {
     @ObservedObject private var model = AppModel.shared
     @ObservedObject private var installer = PluginInstaller.shared
     @ObservedObject private var castPlus = CastPlusService.shared
+    @ObservedObject private var trust = CastTrustStore.shared
     @State private var nameDraft: String = ""
     @State private var portDraft: String = ""
     @State private var mpvPathDraft: String = ""
@@ -27,6 +28,7 @@ struct CastSettings: View {
             VStack(alignment: .leading, spacing: 12) {
                 categoryTitle(L.t("基础", "Basics"))
                 receiverCard
+                trustCard
 
                 categoryTitle(L.t("投屏协议", "Protocols"))
                 phoneCastCard
@@ -106,6 +108,44 @@ struct CastSettings: View {
     private func caption(_ text: String) -> some View {
         Text(text).font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var trustCard: some View {
+        let pairURL = "http://" + ((model.addressText.components(separatedBy: " · ").first ?? "").isEmpty
+                                    ? "127.0.0.1:0" : (model.addressText.components(separatedBy: " · ").first ?? "")) + "/pair"
+        card("trust", icon: "key.fill", tint: .orange,
+             title: L.t("投屏配对", "Cast pairing"),
+             subtitle: L.t("首次投屏需要配对确认；已配对设备可查看并移除", "Pair once before casting; paired devices can be viewed and removed")) {
+            Toggle(L.t("投屏需要配对", "Require pairing"), isOn: Binding(get: { trust.pairingRequired }, set: { trust.setPairingRequired($0) }))
+            if let code = trust.pairingCode {
+                Text(L.t("配对码", "Pairing code") + "  " + code)
+                    .font(.system(size: 20, weight: .bold, design: .monospaced))
+                caption(L.t("在手机浏览器打开 \(pairURL) 输入配对码，5 分钟内有效", "Open \(pairURL) on the phone and enter the code (valid 5 minutes)"))
+            } else {
+                caption(L.t("Cast+ 配对成功会自动信任手机；DLNA / NVA 手机可在浏览器打开 \(pairURL) 输入配对码",
+                            "Cast+ pairing trusts the phone automatically; for DLNA / NVA open \(pairURL) in the phone browser"))
+            }
+            HStack {
+                Spacer()
+                Button(L.t("生成配对码", "New code")) { _ = trust.startPairing() }
+                    .controlSize(.small)
+            }
+            if trust.devices.isEmpty {
+                caption(L.t("暂无已配对设备", "No paired devices yet"))
+            } else {
+                ForEach(trust.devices) { dev in
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("\(dev.name) · \(dev.protocolName)").font(.system(size: 12, weight: .medium))
+                            Text(dev.ip).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(L.t("移除", "Remove")) { trust.remove(ip: dev.ip) }
+                            .controlSize(.small)
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder private var receiverCard: some View {

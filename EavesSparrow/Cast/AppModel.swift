@@ -544,6 +544,8 @@ final class AppModel: ObservableObject {
         }
 
         _ = UserScripts.dir   // make sure ~/Library/Application Support/EavesSparrow/Cast/scripts exists
+        CastTrustStore.shared.pairHTTPPort = http.port
+
 
         let ssdp = SSDPService(uuid: s.uuid, httpPort: http.port, server: serverHeader, nvaEnabled: s.nvaEnabled)
         ssdp.start()

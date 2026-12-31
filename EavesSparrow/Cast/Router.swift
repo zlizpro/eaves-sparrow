@@ -34,6 +34,8 @@ final class Router {
         self.serverHeader = serverHeader
     }
 
+    private let trust = CastTrustStore.shared
+
     func handle(_ req: HTTPRequest) -> HTTPResponse {
         var resp = route(req)
         if req.nvaProtocol {
@@ -48,6 +50,9 @@ final class Router {
     }
 
     private func route(_ req: HTTPRequest) -> HTTPResponse {
+        // 网页配对页：手机浏览器输入设置页显示的 6 位配对码
+        if req.method == "GET", req.path == "/pair" { return pairPage() }
+        if req.method == "POST", req.path == "/pair" { return handlePairSubmit(req) }
         // GuoDuo TV phone-remote API (果多): only when the protocol is enabled.
         if let gd = guoduo, GuoDuoService.claims(req.path) {
             return waitSync { await gd.handle(req) }
@@ -57,6 +62,7 @@ final class Router {
             guard nvaEnabled, let manager = nva else {
                 return HTTPResponse(status: 404, contentType: "text/plain", body: "nva disabled")
             }
+            guard trust.isTrusted(ip: req.peerIP) else { return pairRequiredResponse() }
             Log.shared.info("NVA \(req.method) from \(req.peerIP) session=\(String((req.headers["session"] ?? "").suffix(4))) uuid=\(String((req.headers["uuid"] ?? "").suffix(4)))")
             let headers = req.headers
             let restore = req.method != "SETUP"
@@ -109,6 +115,7 @@ final class Router {
             return handleMessage(req)
         }
         if req.method == "POST", req.path.hasSuffix("/action") {
+            guard trust.isTrusted(ip: req.peerIP) else { return pairRequiredResponse() }
             return handleSOAP(req)
         }
         if req.method == "SUBSCRIBE", req.path.hasSuffix("/event") {
@@ -118,6 +125,67 @@ final class Router {
             return handleUnsubscribe(req)
         }
         return HTTPResponse(status: 404, contentType: "text/plain", body: "not found")
+    }
+
+    // MARK: - Cast 配对
+
+    private func pairRequiredResponse() -> HTTPResponse {
+        let html = """
+        <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>需要配对</title>
+        <body style="font-family:-apple-system,sans-serif;padding:24px">
+        <h2>这台设备尚未配对</h2>
+        <p>请在 Mac 的「设置 → 投屏」里生成配对码，然后用手机浏览器打开：<br><b>http://\(pairHost()):\(pairPort())/pair</b></p>
+        <p>输入配对码后，本机所有投屏方式（DLNA / NVA 等）都会允许这台设备。</p>
+        </body>
+        """
+        return HTTPResponse(status: 403, contentType: "text/html; charset=utf-8", body: html)
+    }
+
+    private func pairHost() -> String {
+        var address = "127.0.0.1"
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return address }
+        defer { freeifaddrs(ifaddr) }
+        for ptr in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            guard let sa = ptr.pointee.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET) else { continue }
+            let name = String(cString: ptr.pointee.ifa_name)
+            if name == "lo0" { continue }
+            var addr = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
+            var buf = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+            inet_ntop(AF_INET, &addr, &buf, socklen_t(INET_ADDRSTRLEN))
+            let ip = String(cString: buf)
+            if !ip.hasPrefix("169.254.") { address = ip; break }
+        }
+        return address
+    }
+
+    private func pairPort() -> UInt16 { CastTrustStore.shared.pairHTTPPort }
+    private func pairPage() -> HTTPResponse {
+        let html = """
+        <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>配对 \(friendlyName)</title>
+        <body style="font-family:-apple-system,sans-serif;padding:24px;max-width:420px;margin:auto">
+        <h2>配对 \(friendlyName)</h2>
+        <p>在 Mac 的「设置 → 投屏 → 投屏配对」里点击「生成配对码」，然后输入：</p>
+        <form method="post" action="/pair">
+          <input name="code" inputmode="numeric" maxlength="6" placeholder="6 位配对码" style="font-size:24px;padding:10px;width:180px;letter-spacing:4px">
+          <button type="submit" style="font-size:16px;padding:10px 16px">配对</button>
+        </form>
+        </body>
+        """
+        return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: html)
+    }
+
+    private func handlePairSubmit(_ req: HTTPRequest) -> HTTPResponse {
+        let body = String(decoding: req.body, as: UTF8.self)
+        let code = body.split(separator: "&").first(where: { $0.hasPrefix("code=") })?
+            .dropFirst(5).replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? ""
+        let ok = trust.verifyAndApprove(code: code, ip: req.peerIP, userAgent: req.headers["user-agent"])
+        let html = ok
+            ? "<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:-apple-system,sans-serif;padding:24px'><h2>配对成功</h2><p>已允许这台设备投屏到 \(friendlyName)，可以关闭本页面。</p></body>"
+            : "<!doctype html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:-apple-system,sans-serif;padding:24px'><h2>配对码错误或已过期</h2><p>请在 Mac 上重新生成配对码再试。</p><p><a href='/pair'>返回</a></p></body>"
+        return HTTPResponse(status: ok ? 200 : 403, contentType: "text/html; charset=utf-8", body: html)
     }
 
     // MARK: - Cast receiver forwarding

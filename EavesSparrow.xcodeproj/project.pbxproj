@@ -95,6 +95,7 @@
 		FA7000000000000000002B01 /* MPVAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001B01 /* MPVAPI.swift */; };
 		FA7000000000000000002B02 /* PluginStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001B02 /* PluginStore.swift */; };
 		FA7000000000000000002C01 /* CastPlusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C01 /* CastPlusService.swift */; };
+		FA7000000000000000002D01 /* CastTrustStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001D01 /* CastTrustStore.swift */; };
 		FA7000000000000000002C02 /* NativeChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C02 /* NativeChannel.swift */; };
 		FA7000000000000000002C03 /* NativeMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C03 /* NativeMedia.swift */; };
 		FA7000000000000000002C04 /* NativeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7000000000000000001C04 /* NativeWindow.swift */; };
@@ -331,6 +332,7 @@
 		FA7000000000000000001B01 /* MPVAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPVAPI.swift; sourceTree = "<group>"; };
 		FA7000000000000000001B02 /* PluginStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginStore.swift; sourceTree = "<group>"; };
 		FA7000000000000000001C01 /* CastPlusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastPlusService.swift; sourceTree = "<group>"; };
+		FA7000000000000000001D01 /* CastTrustStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastTrustStore.swift; sourceTree = "<group>"; };
 		FA7000000000000000001C02 /* NativeChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeChannel.swift; sourceTree = "<group>"; };
 		FA7000000000000000001C03 /* NativeMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMedia.swift; sourceTree = "<group>"; };
 		FA7000000000000000001C04 /* NativeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeWindow.swift; sourceTree = "<group>"; };
@@ -914,6 +916,7 @@
 				FA7000000000000000001B01 /* MPVAPI.swift */,
 				FA7000000000000000001B02 /* PluginStore.swift */,
 				FA7000000000000000001C01 /* CastPlusService.swift */,
+				FA7000000000000000001D01 /* CastTrustStore.swift */,
 				FA7000000000000000001C02 /* NativeChannel.swift */,
 				FA7000000000000000001C03 /* NativeMedia.swift */,
 				FA7000000000000000001C04 /* NativeWindow.swift */,
@@ -1176,6 +1179,7 @@
 				FA7000000000000000002B01 /* MPVAPI.swift in Sources */,
 				FA7000000000000000002B02 /* PluginStore.swift in Sources */,
 				FA7000000000000000002C01 /* CastPlusService.swift in Sources */,
+				FA7000000000000000002D01 /* CastTrustStore.swift in Sources */,
 				FA7000000000000000002C02 /* NativeChannel.swift in Sources */,
 				FA7000000000000000002C03 /* NativeMedia.swift in Sources */,
 				FA7000000000000000002C04 /* NativeWindow.swift in Sources */,

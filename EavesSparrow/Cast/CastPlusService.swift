@@ -332,6 +332,9 @@ final class CastPlusService: ObservableObject {
             pairWindow.show(pin: code, ip: ip)
             Notifier.notify(title: L.t("Cast+ 投屏配对码", "Cast+ pairing PIN"), body: "\(code) · \(ip)")
         case "paired":
+            if let ip = pairingIP, !ip.isEmpty {
+                CastTrustStore.shared.approve(ip: ip, name: "Cast+ 手机", protocolName: "Cast+")
+            }
             status = L.t("已配对，正在建立画面连接…", "Paired, connecting video…")
             pairWindow.close()
             pin = nil
