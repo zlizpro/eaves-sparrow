@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 
@@ -21,7 +22,7 @@ final class CastTrustStore: ObservableObject {
     static let shared = CastTrustStore(folder: "EavesSparrow/Cast")
 
     @Published private(set) var devices: [Device] = []
-    @Published private(set) var pairingRequired: Bool = false
+    @Published private(set) var pairingRequired: Bool = true
     @Published private(set) var pairingCode: String?
     @Published private(set) var pairingExpiresAt: Date?
     /// 当前投屏 HTTP 端口（配对页面地址用）。
@@ -30,7 +31,7 @@ final class CastTrustStore: ObservableObject {
     private let fileURL: URL
     private let lock = NSLock()
     private var lockedDevices: [Device] = []
-    private var lockedRequired = false
+    private var lockedRequired = true
     private var _code: String?
     private var _expires: Date?
 
@@ -55,6 +56,52 @@ final class CastTrustStore: ObservableObject {
         lock.lock(); defer { lock.unlock() }
         if !lockedRequired { return true }
         return lockedDevices.contains { Self.normalize($0.ip) == ip }
+    }
+
+    private let confirmLock = NSLock()
+    private var confirmingIP: String?
+
+    /// 首次确认：新设备第一次投屏时在 Mac 弹窗，允许后自动记住；6 秒无操作自动拒绝。
+    func confirmNewDevice(ip: String, userAgent: String?, protocolName: String) -> Bool {
+        let normalized = Self.normalize(ip)
+        if isTrusted(ip: normalized) { return true }
+        confirmLock.lock()
+        if confirmingIP != nil { confirmLock.unlock(); return false }
+        confirmingIP = normalized
+        confirmLock.unlock()
+        defer { confirmLock.lock(); confirmingIP = nil; confirmLock.unlock() }
+
+        let ua = userAgent ?? ""
+        let detail = "\(normalized) · \(protocolName)" + (ua.isEmpty ? "" : "\n\(Self.deviceName(from: ua))")
+        var allowed = false
+        let sem = DispatchSemaphore(value: 0)
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            NSSound.beep()
+            NSApp.requestUserAttention(.criticalRequest)
+            let alert = NSAlert()
+            alert.messageText = "新设备请求投屏"
+            alert.informativeText = "\(detail)\n\n允许后会自动记住这台设备，以后不再询问。"
+            alert.alertStyle = .informational
+            alert.addButton(withTitle: "允许并记住")
+            alert.addButton(withTitle: "拒绝")
+            var finished = false
+            let timer = Timer(timeInterval: 6.0, repeats: false) { _ in
+                if !finished { finished = true; NSApp.abortModal() }
+            }
+            RunLoop.current.add(timer, forMode: .common)
+            let resp = alert.runModal()
+            finished = true
+            timer.invalidate()
+            alert.window.orderOut(nil)
+            allowed = (resp == .alertFirstButtonReturn)
+            sem.signal()
+        }
+        if sem.wait(timeout: .now() + 7) == .success, allowed {
+            approve(ip: normalized, name: Self.deviceName(from: userAgent), protocolName: protocolName, userAgent: userAgent)
+            return true
+        }
+        return false
     }
 
     func startPairing() -> String {

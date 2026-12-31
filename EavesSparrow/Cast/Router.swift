@@ -50,9 +50,6 @@ final class Router {
     }
 
     private func route(_ req: HTTPRequest) -> HTTPResponse {
-        // 网页配对页：手机浏览器输入设置页显示的 6 位配对码
-        if req.method == "GET", req.path == "/pair" { return pairPage() }
-        if req.method == "POST", req.path == "/pair" { return handlePairSubmit(req) }
         // GuoDuo TV phone-remote API (果多): only when the protocol is enabled.
         if let gd = guoduo, GuoDuoService.claims(req.path) {
             return waitSync { await gd.handle(req) }
@@ -62,7 +59,7 @@ final class Router {
             guard nvaEnabled, let manager = nva else {
                 return HTTPResponse(status: 404, contentType: "text/plain", body: "nva disabled")
             }
-            guard trust.isTrusted(ip: req.peerIP) else { return pairRequiredResponse() }
+            guard trust.confirmNewDevice(ip: req.peerIP, userAgent: req.headers["user-agent"], protocolName: "NVA") else { return pairRequiredResponse() }
             Log.shared.info("NVA \(req.method) from \(req.peerIP) session=\(String((req.headers["session"] ?? "").suffix(4))) uuid=\(String((req.headers["uuid"] ?? "").suffix(4)))")
             let headers = req.headers
             let restore = req.method != "SETUP"
@@ -115,7 +112,7 @@ final class Router {
             return handleMessage(req)
         }
         if req.method == "POST", req.path.hasSuffix("/action") {
-            guard trust.isTrusted(ip: req.peerIP) else { return pairRequiredResponse() }
+            guard trust.confirmNewDevice(ip: req.peerIP, userAgent: req.headers["user-agent"], protocolName: "DLNA") else { return pairRequiredResponse() }
             return handleSOAP(req)
         }
         if req.method == "SUBSCRIBE", req.path.hasSuffix("/event") {
@@ -132,11 +129,9 @@ final class Router {
     private func pairRequiredResponse() -> HTTPResponse {
         let html = """
         <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>需要配对</title>
         <body style="font-family:-apple-system,sans-serif;padding:24px">
-        <h2>这台设备尚未配对</h2>
-        <p>请在 Mac 的「设置 → 投屏」里生成配对码，然后用手机浏览器打开：<br><b>http://\(pairHost()):\(pairPort())/pair</b></p>
-        <p>输入配对码后，本机所有投屏方式（DLNA / NVA 等）都会允许这台设备。</p>
+        <h2>新设备投屏需要确认</h2>
+        <p>请在 Mac 的弹窗中点击「允许并记住」。如果 Mac 没有弹窗或已关闭确认，请在「设置 → 投屏 → 投屏配对」检查开关。</p>
         </body>
         """
         return HTTPResponse(status: 403, contentType: "text/html; charset=utf-8", body: html)
