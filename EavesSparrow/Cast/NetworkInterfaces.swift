@@ -24,13 +24,16 @@ func getIPv4Interfaces(includeTunnels: Bool = false) -> [NetInterface] {
 
         let name = String(cString: p.pointee.ifa_name)
         // skip point-to-point tunnels and Apple peer-to-peer radios: not LAN media endpoints
-        if !includeTunnels && (name.hasPrefix("utun") || name.hasPrefix("awdl") || name.hasPrefix("llw")) { continue }
+        if !includeTunnels {
+            let skipped = ["utun", "awdl", "llw", "anpi", "feth", "bridge", "ap", "gif", "stf"]
+            if skipped.contains(where: { name.hasPrefix($0) }) { continue }
+        }
 
         var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
         guard getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count),
                           nil, 0, NI_NUMERICHOST) == 0 else { continue }
         let ip = String(cString: host)
-        if ip.hasPrefix("169.254.") || ip.hasPrefix("127.") { continue }
+        if ip.hasPrefix("169.254.") || ip.hasPrefix("127.") || ip.hasPrefix("198.18.") || ip.hasPrefix("198.19.") { continue }
 
         var mask = "255.255.255.0"
         if let nm = p.pointee.ifa_netmask {
