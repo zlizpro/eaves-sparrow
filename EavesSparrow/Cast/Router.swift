@@ -220,7 +220,7 @@ final class Router {
         return HTTPResponse(status: 200, contentType: "application/json", body: "{\"ok\":true}")
     }
 
-    /// POST /api/files/upload?name=<fileName>  raw body → EavesSparrow/Inbox/<date>/
+    /// POST /api/files/upload?name=<fileName>  raw body → ~/Downloads/檐雀/
     private func handleFileUpload(_ req: HTTPRequest) -> HTTPResponse {
         let name = WebAdmin.queryValue(req.query, "name")
         let dest = FileInbox.uniqueURL(for: name.isEmpty ? "file" : name)
@@ -241,7 +241,7 @@ final class Router {
 
     // MARK: - 免 token 的网页上传接口（与扫码网页传共用页面/收件箱）
 
-    /// 收件箱（今天的 Inbox 目录）里的文件，按修改时间新→旧排序。
+    /// 收件箱（~/Downloads/檐雀/）里的文件，按修改时间新→旧排序。
     private func inboxFiles() -> [(name: String, url: URL, size: Int64)] {
         let fm = FileManager.default
         let dir = FileInbox.dir

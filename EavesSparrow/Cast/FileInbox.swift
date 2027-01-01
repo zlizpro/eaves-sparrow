@@ -1,15 +1,13 @@
 import Foundation
 
-/// Shared "files inbox" for received files: `~/Library/Application Support/EavesSparrow/Inbox/<date>/`.
-/// Used by the LocalSend receiver (LocalSendService) and the web upload page (Router /api/files/upload).
+/// Shared "files inbox" for received files: `~/Downloads/檐雀/`（与幕投 `~/Downloads/幕投/` 一致）.
+/// Used by the LocalSend receiver (LocalSendService), the web upload page (Router /api/files/upload)
+/// and the QR web transfer session (TransferSession).
 enum FileInbox {
     static var dir: URL {
-        // [eavesparrow] 与扫码网页传共用收件箱：Application Support/EavesSparrow/Inbox/<date>/
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd"
-        return FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/EavesSparrow/Inbox", isDirectory: true)
-            .appendingPathComponent(df.string(from: Date()), isDirectory: true)
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Downloads", isDirectory: true)
+            .appendingPathComponent("檐雀", isDirectory: true)
     }
 
     static func ensureDir() {

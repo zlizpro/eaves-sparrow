@@ -210,12 +210,8 @@ final class TransferSession: ObservableObject {
     }
 
     static func inboxDirectory() -> URL {
-        let fm = FileManager.default
-        let support = (try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
-            ?? fm.temporaryDirectory
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd"
-        return support.appendingPathComponent("EavesSparrow/Inbox/\(df.string(from: Date()))", isDirectory: true)
+        // 与 LocalSend / 网页上传共用同一个下载目录：~/Downloads/檐雀/
+        FileInbox.dir
     }
 
     /// 局域网 IPv4：跳过 loopback / link-local / 虚拟网卡（utun、awdl 等）

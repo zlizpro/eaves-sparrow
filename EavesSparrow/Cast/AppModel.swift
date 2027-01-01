@@ -501,7 +501,7 @@ final class AppModel: ObservableObject {
                    let n = attrs[.size] as? Int64 { sz = n }
                 self?.receiveFile(from: L.t("网页", "Web"), url: url, size: sz, source: "web")
                 Notifier.notify(title: AppIdentity.name,
-                                body: L.t("收到文件：\(url.lastPathComponent) → 檐雀收件箱",
+                                body: L.t("收到文件：\(url.lastPathComponent) → 下载/檐雀/",
                                           "File received: \(url.lastPathComponent) → Inbox"), target: .inbox)
             }
         }
@@ -1023,7 +1023,7 @@ final class AppModel: ObservableObject {
         svc.onFilesReceived = { count, bytes, from in
             let mb = String(format: "%.1f", Double(bytes) / 1_048_576.0)
             Notifier.notify(title: AppIdentity.name,
-                            body: L.t("收到 \(count) 个文件（\(from)，\(mb) MB）→ 檐雀收件箱",
+                            body: L.t("收到 \(count) 个文件（\(from)，\(mb) MB）→ 下载/檐雀/",
                                       "Received \(count) file(s) from \(from), \(mb) MB → Inbox"), target: .inbox)
         }
         svc.onIncoming = { from, n in
