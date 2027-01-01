@@ -1010,7 +1010,9 @@ final class AppModel: ObservableObject {
         guard isRunning, httpPort > 0 else { return "" }
         let hostPart = addressText.components(separatedBy: " · ").first ?? addressText
         let ipPort = hostPart.split(separator: ":").first.map(String.init) ?? hostPart
-        let ip = ipPort.split(separator: "/").first.map(String.init) ?? ipPort
+        let fallback = ipPort.split(separator: "/").first.map(String.init) ?? ipPort
+        // 优先使用与「扫码网页传」相同的局域网 IP 选择逻辑（跳过 utun/Tailscale/FlClash/198.18 等虚拟网卡）
+        let ip = TransferSession.lanIPv4Address() ?? fallback
         guard !ip.isEmpty else { return "" }
         return "http://\(ip):\(httpPort)/files"
     }
