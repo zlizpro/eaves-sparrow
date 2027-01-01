@@ -216,9 +216,6 @@ struct TransferSettings: View {
 
     /// 固定网页上传地址（投屏端口 /files，无需扫码，与扫码页同一个页面）
     private var fixedWebURL: String {
-        guard castModel.isRunning, castModel.castPort > 0 else { return "" }
-        let host = castModel.addressText.split(separator: ":").first.map(String.init) ?? ""
-        guard !host.isEmpty else { return "" }
-        return "http://\(host):\(castModel.castPort)/files"
+        castModel.isRunning ? castModel.webUploadURL : ""
     }
 }

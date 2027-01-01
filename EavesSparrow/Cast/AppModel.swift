@@ -18,6 +18,8 @@ final class AppModel: ObservableObject {
     @Published var settings: AppSettings
     @Published var playerKind: PlayerKind
     @Published var castPort: UInt16 = 0
+    /// DLNA / 网页上传页使用的 HTTP 服务端口（与 Google Cast 的 castPort 区分）
+    @Published var httpPort: UInt16 = 0
     /// GuoDuo (果多) account nickname when signed in via QR; empty when logged out.
     @Published var guoduoAccountName = ""
     @Published var localSendRunning = false
@@ -605,6 +607,7 @@ final class AppModel: ObservableObject {
         isRunning = true
 
         let ips = getIPv4Interfaces().map { $0.ip }
+        httpPort = http.port
         addressText = "\(ips.isEmpty ? "127.0.0.1" : ips.joined(separator: "/")):\(http.port) · DLNA"
         Log.shared.info("EavesSparrow cast started http=\(http.port) name=\(s.friendlyName) player=\(s.player)")
 
@@ -745,6 +748,7 @@ final class AppModel: ObservableObject {
         nva?.stop()
         engine?.shutdownSync()
         http?.stop()
+        httpPort = 0
         Log.shared.info("EavesSparrow cast stopSync done")
     }
 
@@ -1001,10 +1005,14 @@ final class AppModel: ObservableObject {
 
     // MARK: - 文件传送（LocalSend 兼容接收 + 网页上传）
 
-    /// 手机浏览器上传页地址（示例 http://192.168.0.114:55680/files）。
+    /// 手机浏览器上传页地址（示例 http://192.168.0.114:49152/files）。
     var webUploadURL: String {
-        let host = addressText.components(separatedBy: " · ").first ?? addressText
-        return "http://\(host)/files"
+        guard isRunning, httpPort > 0 else { return "" }
+        let hostPart = addressText.components(separatedBy: " · ").first ?? addressText
+        let ipPort = hostPart.split(separator: ":").first.map(String.init) ?? hostPart
+        let ip = ipPort.split(separator: "/").first.map(String.init) ?? ipPort
+        guard !ip.isEmpty else { return "" }
+        return "http://\(ip):\(httpPort)/files"
     }
 
     private func startLocalSendIfNeeded() {

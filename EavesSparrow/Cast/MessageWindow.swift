@@ -53,10 +53,7 @@ struct MessageListView: View {
     @State private var webCopied = false
 
     private var fixedWebURL: String {
-        guard model.isRunning, model.castPort > 0 else { return "" }
-        let host = model.addressText.split(separator: ":").first.map(String.init) ?? ""
-        guard !host.isEmpty else { return "" }
-        return "http://\(host):\(model.castPort)/files"
+        model.isRunning ? model.webUploadURL : ""
     }
     @FocusState private var inputFocused: Bool
 

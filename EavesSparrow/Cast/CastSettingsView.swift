@@ -141,7 +141,7 @@ struct CastSettings: View {
         card("receiver", icon: "dot.radiowaves.left.and.right", tint: .green,
              title: L.t("接收服务", "Cast receiver"),
              subtitle: model.isRunning
-                ? L.t("运行中", "Running") + (model.castPort != 0 ? " · HTTP \(model.castPort)" : "") + (model.addressText.isEmpty ? "" : " · \(model.addressText)")
+                ? L.t("运行中", "Running") + (model.httpPort != 0 ? " · HTTP \(model.httpPort)" : "") + (model.addressText.isEmpty ? "" : " · \(model.addressText)")
                 : L.t("已停止", "Stopped")) {
             Toggle(L.t("接收服务", "Cast receiver"), isOn: Binding(
                 get: { model.isRunning },
@@ -155,7 +155,7 @@ struct CastSettings: View {
             }
             if model.isRunning {
                 LabeledContent(L.t("DLNA HTTP 端口", "DLNA HTTP port")) {
-                    Text(verbatim: String(model.castPort)).monospacedDigit()
+                    Text(verbatim: String(model.httpPort)).monospacedDigit()
                 }
                 if !model.addressText.isEmpty {
                     LabeledContent(L.t("地址", "Address")) {
