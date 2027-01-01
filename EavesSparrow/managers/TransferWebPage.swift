@@ -43,6 +43,11 @@ h2{font-size:15px;margin:0 0 10px;color:#b9c2d0;font-weight:600}
 .file .nm{font-size:14px;word-break:break-all}
 .file .meta{font-size:12px;color:#8b93a3;margin-top:2px}
 .file a{color:#7fb1ff;text-decoration:none;font-size:14px;white-space:nowrap;padding:6px 2px}
+textarea{width:100%;box-sizing:border-box;background:#0e0f13;color:#f2f4f8;border:1px solid #2b3240;border-radius:10px;padding:10px;font:inherit;font-size:14px;resize:vertical;min-height:76px}
+textarea:focus{outline:none;border-color:#2f6bff}
+.msgrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+#sendmsg{background:#2f6bff;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+#sendmsg:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -51,6 +56,11 @@ h2{font-size:15px;margin:0 0 10px;color:#b9c2d0;font-weight:600}
   <label id="pick" for="file">选择文件（可多选）</label>
   <input id="file" type="file" multiple>
   <div id="uploads"></div>
+</section>
+<section>
+  <h2>发消息到电脑</h2>
+  <textarea id="msg" rows="3" placeholder="输入文字，发送后显示在 Mac 的「檐雀 · 消息」窗口…"></textarea>
+  <div class="msgrow"><button id="sendmsg" type="button">发送消息</button><span id="mst" class="stat"></span></div>
 </section>
 <section>
   <h2>Mac 上的文件</h2>
@@ -133,6 +143,22 @@ async function loadFiles(){
     }
   }catch(err){ filesEl.textContent = '无法获取文件列表'; }
 }
+const mbtn = document.getElementById('sendmsg');
+mbtn.addEventListener('click', async function(){
+  const ta = document.getElementById('msg');
+  const txt = ta.value.trim();
+  if(!txt) return;
+  const st = document.getElementById('mst');
+  st.textContent = '发送中…';
+  st.className = 'stat';
+  mbtn.disabled = true;
+  try{
+    const r = await fetch(q('/api/message'), { method:'POST', headers:{'Content-Type':'text/plain; charset=utf-8'}, body: txt });
+    if(r.ok){ ta.value = ''; st.className = 'stat ok'; st.textContent = '已发送 ✓'; }
+    else { st.className = 'stat err'; st.textContent = '失败 ' + r.status; }
+  }catch(err){ st.className = 'stat err'; st.textContent = '网络错误'; }
+  finally{ mbtn.disabled = false; setTimeout(function(){ if(st.textContent !== '已发送 ✓') return; st.textContent = ''; }, 2400); }
+});
 loadFiles();
 setInterval(loadFiles, 5000);
 </script>
